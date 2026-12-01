@@ -3,6 +3,16 @@ import threading
 from django.core.wsgi import get_wsgi_application
 
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'e_stores.settings')
+
+# Run migrations before the app starts serving requests.
+# This is needed because Render's releaseCommand is not used on manually-created services.
+try:
+    from django.core.management import call_command
+    call_command('migrate', '--noinput', verbosity=0)
+except Exception as exc:
+    import logging
+    logging.getLogger(__name__).warning('Startup migrate failed: %s', exc)
+
 application = get_wsgi_application()
 
 
