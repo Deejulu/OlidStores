@@ -17,17 +17,9 @@ tzdata==2025.3
 urllib3==1.26.16
 webencodings==0.5.1
 whitenoise==6.4.0
-# pin a django-storages release available on PyPI (1.16.1 not available in this environment)
 django-storages[boto3]==1.14.6
 boto3==1.28.0
-# Redis caching for production performance (optional but recommended)
 django-redis==5.4.0
 redis==5.0.1
-# AI chat fallback
 anthropic==0.69.0
-# PDF to Word converter
-pdf2docx==0.5.13
-# DOCX to PDF conversion (uses MS Word on Windows, LibreOffice on Linux)
-docx2pdf==0.1.8
-# DOCX generation for document converter
 python-docx==1.1.2
