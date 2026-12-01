@@ -25,7 +25,7 @@ def _create_or_update_admin_user():
         return
 
     # Only create/update admin in production-style deployments.
-    if os.getenv('DJANGO_DEBUG', 'True').lower() in ('1', 'true', 'yes'):
+    if os.getenv('DJANGO_DEBUG', 'False').lower() in ('1', 'true', 'yes'):
         return
 
     email = os.getenv('DJANGO_ADMIN_EMAIL', 'admin@example.com')
@@ -54,8 +54,9 @@ def _create_or_update_admin_user():
                 admin.save()
         else:
             User.objects.create_superuser(username=username, email=email, password=password)
-    except Exception:
-        # Ignore failures during startup if migrations are not yet applied.
-        pass
+    except Exception as exc:
+        import logging
+        logging.getLogger(__name__).warning('Admin user creation failed: %s', exc)
 
-threading.Thread(target=_create_or_update_admin_user, daemon=True).start()
+# Run synchronously so the admin exists before the first request.
+_create_or_update_admin_user()
