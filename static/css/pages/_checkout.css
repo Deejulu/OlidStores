@@ -1,0 +1,393 @@
+/* ========================================
+   💳 Page: Checkout
+   Layer: components (page-specific)
+   Source: static/css/checkout.css
+   Legacy tokens migrated:
+     --shadow-soft, --shadow-deep → --shadow-lg
+     --glass-bg → --color-overlay-light
+     --gold, --gold-dark → --color-accent, --color-accent-dark
+     --gray-* → --color-ink-*
+     --primary, --primary-dark → --color-primary, --color-primary-dark
+     --card-radius → --radius-lg
+======================================== */
+
+@layer components;
+/* ----- Checkout container ----- */
+.checkout-page {
+  background: var(--color-bg-primary);
+  color: var(--color-text-primary);
+}
+
+.checkout-page .container {
+  max-width: var(--layout-content-width);
+  margin: 0 auto;
+  padding: var(--space-lg);
+}
+
+@media (min-width: 1200px) {
+  .checkout-page .container {
+    padding: var(--space-2xl);
+  }
+}
+
+/* ----- Checkout Stepper ----- */
+.ck-stepper {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: var(--space-3xl);
+  counter-reset: step;
+  position: relative;
+}
+
+.ck-stepper::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--color-border-subtle);
+  transform: translateY(-50%);
+  z-index: -1;
+}
+
+.ck-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+  counter-increment: step;
+}
+
+.ck-step-label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-tertiary);
+  margin-top: var(--space-xs);
+  transition: color var(--duration-normal) ease;
+}
+
+.ck-step--active .ck-step-label {
+  color: var(--color-accent);
+}
+
+.ck-step--done .ck-step-label {
+  color: var(--color-success);
+}
+
+.ck-step__circle {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-2);
+  border: 2px solid var(--color-border-default);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-tertiary);
+  transition: all var(--duration-normal) ease;
+  z-index: 2;
+}
+
+.ck-step--active .ck-step__circle {
+  background: var(--color-accent);
+  color: var(--color-ink-950);
+  border-color: var(--color-accent);
+}
+
+.ck-step--done .ck-step__circle {
+  background: var(--color-success);
+  color: var(--color-ink-50);
+  border-color: var(--color-success);
+}
+
+/* ----- Checkout Layout ----- */
+.ck-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3xl);
+}
+
+@media (min-width: 992px) {
+  .ck-layout {
+    grid-template-columns: 2fr 1fr;
+    gap: var(--space-4xl);
+  }
+}
+
+/* ----- Checkout Form ----- */
+.ck-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xl);
+}
+
+.ck-form-section {
+  background: var(--color-surface-0);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-xl);
+  box-shadow: var(--shadow-sm);
+}
+
+@media (min-width: 992px) {
+  .ck-form-section {
+    padding: var(--space-2xl);
+  }
+}
+
+.ck-form-section--bordered {
+  position: relative;
+}
+
+.ck-form-section--bordered::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -40px;
+  right: -40px;
+  height: 2px;
+  background: var(--gradient-primary);
+  opacity: 0.5;
+}
+
+.ck-form-group {
+  margin-bottom: var(--space-md);
+}
+
+.ck-form-row {
+  display: flex;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+}
+
+.ck-form-row > .ck-form-group {
+  flex: 1;
+  min-width: 150px;
+}
+
+.ck-form-label {
+  display: block;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-3xs);
+}
+
+.ck-form-input {
+  width: 100%;
+  padding: var(--space-sm) var(--space-md);
+  border: 1.5px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  font-family: var(--font-body);
+  font-size: var(--font-size-base);
+  transition: border-color var(--duration-normal) ease,
+              box-shadow var(--duration-normal) ease;
+}
+
+.ck-form-input:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.2);
+}
+
+.ck-form-input::placeholder {
+  color: var(--color-text-tertiary);
+}
+
+/* ----- Payment Method ----- */
+.ck-payment-methods {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.ck-payment-method {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  border: 2px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-secondary);
+  cursor: pointer;
+  transition: all var(--duration-normal) ease;
+}
+
+.ck-payment-method:hover {
+  border-color: var(--color-accent);
+  background: var(--color-overlay-light);
+}
+
+.ck-payment-method input {
+  accent-color: var(--color-accent);
+}
+
+.ck-payment-method-label {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+}
+
+/* ----- Order Summary ----- */
+.ck-order-summary {
+  background: var(--color-surface-0);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-xl);
+  box-shadow: var(--shadow-sm);
+}
+
+@media (max-width: 991.98px) {
+  .ck-order-summary {
+    .position-lg-sticky {
+      box-shadow: var(--shadow-md);
+    }
+  }
+}
+
+.ck-order-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-md) 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.ck-order-item:last-child {
+  border-bottom: none;
+}
+
+.ck-order-item-image {
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.ck-order-item-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.ck-order-item-name {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-base);
+}
+
+.ck-order-item-meta {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-tertiary);
+  margin-top: var(--space-3xs);
+}
+
+.ck-order-item-price {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+}
+
+/* ----- Totals ----- */
+.ck-totals {
+  margin-top: var(--space-xl);
+  border-top: 2px solid var(--color-border-subtle);
+  padding-top: var(--space-xl);
+}
+
+.ck-total-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-sm) 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.ck-total-row:last-child {
+  border-bottom: none;
+}
+
+.ck-total-label {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.ck-total-value {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.ck-total--grand {
+  font-weight: var(--font-weight-black);
+  color: var(--color-accent);
+}
+
+.ck-total--grand .ck-total-value {
+  font-size: 1.25rem;
+  background: var(--gradient-primary);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ----- Checkout CTA ----- */
+.ck-cta {
+  margin-top: var(--space-xl);
+}
+
+.ck-cta-button {
+  width: 100%;
+  padding: var(--space-lg);
+  border-radius: var(--radius-lg);
+  border: none;
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-base);
+  cursor: pointer;
+  transition: all var(--duration-normal) ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+}
+
+.ck-cta-button--primary {
+  background: var(--gradient-primary);
+  color: var(--color-ink-950);
+  box-shadow: var(--shadow-accent-md);
+}
+
+.ck-cta-button--primary:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-accent-lg);
+}
+
+.ck-cta-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+/* ----- Dark mode overrides ----- */
+[data-theme="dark"] .ck-form-section,
+[data-theme="dark"] .ck-order-summary {
+  background: var(--color-surface-2);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="dark"] .ck-payment-method {
+  background: var(--color-surface-1);
+  border-color: var(--color-border-default);
+}
+
+[data-theme="dark"] .ck-payment-method:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+[data-theme="dark"] .ck-form-input {
+  background: var(--color-surface-1);
+  border-color: var(--color-border-default);
+  color: var(--color-text-primary);
+}

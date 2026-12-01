@@ -1,0 +1,318 @@
+{% extends "base.html" %}
+{% comment %}
+The admin's vendor inbox, laid out like a messaging app: a searchable list of
+vendors on the left, the open conversation on the right.
+
+Two panes rather than a list that navigates away, because switching between three
+vendors mid-conversation is the normal way this page is used and a page load per
+switch loses the thread you were in. The left pane is still real links with real
+hrefs, so it is deep-linkable, bookmarkable and works without JavaScript; the
+right pane is empty until a vendor is chosen.
+
+Active vendors lead. The others stay listed underneath rather than being hidden,
+because a suspended shop is often exactly the one that needs a message.
+{% endcomment %}
+
+{% block title %}Vendor chat inbox{% endblock %}
+
+{% block content %}
+{% include 'admin_dashboard/_admin_cards_style.html' %}
+<div class="container-fluid px-3 px-lg-4 py-4 vcx">
+
+	<style>
+		.vcx {
+			--vcx-ink: #1f2937;
+			--vcx-muted: #6b7280;
+			--vcx-line: rgba(31, 41, 55, .1);
+			--vcx-accent: #667eea;
+		}
+		.vcx__head {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: flex-end;
+			justify-content: space-between;
+			gap: .75rem 1.5rem;
+			margin-bottom: 1rem;
+		}
+		.vcx__title {
+			font-size: 1.5rem;
+			font-weight: 700;
+			letter-spacing: -.015em;
+			color: var(--vcx-ink);
+			margin: 0 0 .2rem;
+		}
+		.vcx__sub { font-size: .85rem; color: var(--vcx-muted); margin: 0; }
+
+		/* The two panes. The grid is the layout: one column on a phone, where
+		   the list is the page and the thread replaces it once a vendor is
+		   picked; two columns from large up, where both are visible together.
+
+		   The height is capped rather than fixed. A fixed viewport-minus-offset
+		   height pushes the composer off the bottom on a short screen, which is
+		   exactly where you most need to type. */
+		.vcx__grid {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr);
+			gap: 1rem;
+			height: min(calc(100vh - 13rem), 54rem);
+			min-height: 26rem;
+		}
+		@media (max-width: 991.98px) {
+			.vcx__grid { height: auto; }
+		}
+		@media (min-width: 992px) {
+			.vcx__grid { grid-template-columns: minmax(15rem, 21rem) minmax(0, 1fr); }
+		}
+
+		/* ---- left pane ---- */
+		.vcx__pane {
+			display: flex;
+			flex-direction: column;
+			min-height: 0;
+			border: 1px solid var(--vcx-line);
+			border-radius: 16px;
+			background: #fff;
+			box-shadow: 0 2px 12px rgba(0, 0, 0, .05);
+			overflow: hidden;
+		}
+		.vcx__search {
+			display: flex;
+			align-items: center;
+			gap: .5rem;
+			padding: .7rem .8rem;
+			border-bottom: 1px solid var(--vcx-line);
+			background: #f8fafc;
+			flex: 0 0 auto;
+		}
+		.vcx__search i { color: var(--vcx-muted); font-size: .85rem; }
+		.vcx__search input {
+			flex: 1 1 auto;
+			min-width: 0;
+			border: 0;
+			background: transparent;
+			font-size: .9rem;
+			padding: .3rem 0;
+		}
+		.vcx__search input:focus { outline: none; }
+		.vcx__search input::placeholder { color: #9ca3af; }
+
+		.vcx__list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+
+		.vcx__group {
+			padding: .5rem .9rem .25rem;
+			font-size: .66rem;
+			font-weight: 700;
+			letter-spacing: .07em;
+			text-transform: uppercase;
+			color: var(--vcx-muted);
+			background: #fff;
+			position: sticky;
+			top: 0;
+			z-index: 1;
+		}
+
+		.vcx__row {
+			display: flex;
+			align-items: center;
+			gap: .7rem;
+			width: 100%;
+			padding: .6rem .9rem;
+			text-decoration: none;
+			color: inherit;
+			border-bottom: 1px solid rgba(31, 41, 55, .05);
+			transition: background .16s ease, box-shadow .16s ease;
+		}
+		.vcx__row:hover { background: rgba(102, 126, 234, .06); }
+		.vcx__row:focus-visible { outline: 2px solid var(--vcx-accent); outline-offset: -2px; }
+		.vcx__row.is-active {
+			background: rgba(102, 126, 234, .1);
+			box-shadow: inset 3px 0 0 var(--vcx-accent);
+		}
+		.vcx__mark {
+			flex: 0 0 auto;
+			width: 38px;
+			height: 38px;
+			border-radius: 50%;
+			display: grid;
+			place-items: center;
+			font-weight: 700;
+			font-size: .9rem;
+			color: #fff;
+			background: linear-gradient(135deg, var(--vcx-accent) 0%, #764ba2 100%);
+		}
+		.vcx__id { min-width: 0; flex: 1 1 auto; }
+		.vcx__name {
+			font-size: .9rem;
+			font-weight: 620;
+			color: var(--vcx-ink);
+			margin: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+		.vcx__meta {
+			display: flex;
+			align-items: center;
+			gap: .35rem;
+			font-size: .73rem;
+			color: var(--vcx-muted);
+			margin: .05rem 0 0;
+		}
+		.vcx__meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+		.vcx__pill {
+			flex: 0 0 auto;
+			font-size: .68rem;
+			font-weight: 700;
+			padding: .1rem .45rem;
+			border-radius: 99px;
+		}
+		.vcx__pill--open { background: rgba(102, 126, 234, .14); color: #4c51bf; }
+		.vcx__pill--quiet { background: rgba(107, 114, 128, .11); color: var(--vcx-muted); }
+		.vcx__dot {
+			width: .45rem;
+			height: .45rem;
+			border-radius: 50%;
+			display: inline-block;
+			flex: 0 0 auto;
+		}
+		.vcx__dot--active { background: #10b981; }
+		.vcx__dot--suspended { background: #ef4444; }
+		.vcx__dot--submitted { background: #f59e0b; }
+		.vcx__dot--draft { background: #9ca3af; }
+
+		.vcx__empty {
+			padding: 2.25rem 1rem;
+			text-align: center;
+			color: var(--vcx-muted);
+			font-size: .85rem;
+		}
+
+		/* On a phone the thread replaces the list rather than stacking under it,
+		   so the vendor's name and the list are not pushed off-screen. Each
+		   pane scrolls internally and the page itself is free to scroll, so the
+		   composer is never stranded below a fixed height. */
+		@media (max-width: 991.98px) {
+			.vcx__pane--list { height: 60vh; min-height: 20rem; }
+			.vcx__pane--thread { height: 75vh; min-height: 26rem; }
+			.vcx__pane--thread.is-idle { display: none; }
+			.vcx__head { align-items: flex-start; }
+		}
+		@media (max-width: 575.98px) {
+			.vcx { padding-left: .75rem; padding-right: .75rem; }
+			.vcx__head .btn { font-size: .78rem; }
+			.vcx__row { padding: .65rem .75rem; }
+		}
+	</style>
+
+	<div class="vcx__head">
+		<div>
+			<a href="{% url 'admin_dashboard:management_center' %}" class="small">&larr; Management Center</a>
+			<h1 class="vcx__title mt-1">Vendor chat inbox</h1>
+			<p class="vcx__sub">
+				Pick a vendor to open the thread. Anything you send is pinned to the top
+				of their inbox until it is closed.
+			</p>
+		</div>
+		<div class="d-flex gap-2 flex-shrink-0">
+			<a href="{% url 'stores_admin:admin_business_owners' %}" class="btn btn-sm btn-outline-secondary">
+				All vendors
+			</a>
+			<a href="{% url 'stores_admin:admin_adjustments' %}" class="btn btn-sm btn-outline-secondary">
+				Ledger adjustments
+			</a>
+		</div>
+	</div>
+
+	<div class="vcx__grid">
+		{# ---------------- left pane: the vendor list ---------------- #}
+		<section class="vcx__pane vcx__pane--list" aria-label="Vendors">
+			<form class="vcx__search" method="get" role="search">
+				<i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+				<label class="visually-hidden" for="vcxSearch">Search vendors</label>
+				<input id="vcxSearch" type="search" name="q" value="{{ search }}"
+					   placeholder="Search vendor, slug or owner"
+					   autocomplete="off">
+				{% if conversation %}
+					{# keep the open thread while searching #}
+					<input type="hidden" name="shop" value="{{ selected_slug }}">
+				{% endif %}
+				{% if search %}
+					<a href="{% url 'stores_admin:admin_vendor_messages' %}" class="btn btn-sm btn-link p-0" aria-label="Clear search">
+						<i class="fas fa-xmark" aria-hidden="true"></i>
+					</a>
+				{% endif %}
+			</form>
+
+			<div class="vcx__list" data-vc-list>
+				{% if stores %}
+					<div class="vcx__group">Active vendors &middot; {{ stores|length }}</div>
+					{% for store in stores %}
+						<a class="vcx__row{% if store.slug == selected_slug %} is-active{% endif %}"
+						   href="?shop={{ store.slug }}{% if search %}&amp;q={{ search|urlencode }}{% endif %}">
+							<span class="vcx__mark" aria-hidden="true">{{ store.name|first|upper }}</span>
+							<span class="vcx__id">
+								<p class="vcx__name">{{ store.name }}</p>
+								<p class="vcx__meta">
+									<span class="vcx__dot vcx__dot--{{ store.status }}" title="{{ store.get_status_display }}"></span>
+									<span>{{ store.owner.username }}</span>
+									&middot;
+									<span>
+										{% if store.last_message_at %}{{ store.last_message_at|timesince }} ago{% else %}never written in{% endif %}
+									</span>
+								</p>
+							</span>
+							{% if store.open_threads %}
+								<span class="vcx__pill vcx__pill--open">{{ store.open_threads }}</span>
+							{% elif store.customer_threads %}
+								<span class="vcx__pill vcx__pill--quiet">{{ store.customer_threads }}</span>
+							{% endif %}
+						</a>
+					{% endfor %}
+				{% endif %}
+
+				{% if other_stores %}
+					<div class="vcx__group">Other shops &middot; {{ other_stores|length }}</div>
+					{% for store in other_stores %}
+						<a class="vcx__row{% if store.slug == selected_slug %} is-active{% endif %}"
+						   href="?shop={{ store.slug }}{% if search %}&amp;q={{ search|urlencode }}{% endif %}">
+							<span class="vcx__mark" aria-hidden="true">{{ store.name|first|upper }}</span>
+							<span class="vcx__id">
+								<p class="vcx__name">{{ store.name }}</p>
+								<p class="vcx__meta">
+									<span class="vcx__dot vcx__dot--{{ store.status }}" title="{{ store.get_status_display }}"></span>
+									<span>{{ store.get_status_display|default:store.owner.username }}</span>
+								</p>
+							</span>
+						</a>
+					{% endfor %}
+				{% endif %}
+
+				{% if not stores and not other_stores %}
+					<div class="vcx__empty">
+						{% if search %}
+							No vendor matches &ldquo;{{ search }}&rdquo;.
+						{% else %}
+							There are no shops on the platform yet.
+						{% endif %}
+					</div>
+				{% endif %}
+			</div>
+		</section>
+
+		{# ---------------- right pane: the open thread ---------------- #}
+		<section class="vcx__pane vcx__pane--thread{% if not conversation %} is-idle{% endif %}"
+				 aria-label="Conversation">
+			{% if conversation %}
+				{% comment %}
+				One line per tag: Django's lexer finds {% ... %} with a
+				non-newline-spanning pattern, so a multi-line {% include %} is
+				echoed as literal text instead of being executed.
+				{% endcomment %}
+				{% with wa_title=conversation.store.name wa_subtitle=conversation.store.owner.username wa_initial=conversation.store.name|slice:":1"|upper wa_messages=conversation.messages.all wa_form=form wa_can_reply=True wa_back_url='' wa_action=reply_action wa_next=reply_next %}{% include 'includes/whatsapp_chat.html' %}{% endwith %}
+			{% else %}
+				{% with wa_initial='?' %}{% include 'includes/whatsapp_chat.html' %}{% endwith %}
+			{% endif %}
+		</section>
+	</div>
+</div>
+{% endblock %}

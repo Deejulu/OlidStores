@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% comment %}
+Reached only by a superuser with no StoreMembership. The vendor dashboard is
+scoped by membership, so there is no store to report on - saying so beats five
+zeros that look like a broken query. The operator's own screens are one click
+away, because for this account they are the only thing here.
+
+Deliberately NOT extending stores/vendor/_base.html: that chrome renders the
+shop's own storefront links, which need a store slug, and there is no store
+here to render.
+{% endcomment %}
+{% block title %}Your shop{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+	<div class="row justify-content-center">
+		<div class="col-12 col-md-8 col-lg-6">
+			<div class="card border-0 shadow-sm text-center">
+				<div class="card-body py-5">
+					<i class="bi bi-shop-window fs-1 text-muted"></i>
+					<h1 class="h4 mt-3 mb-2">You have no shop of your own yet</h1>
+					<p class="text-muted mb-4">
+						A vendor dashboard reports on a shop you own. You can run the whole
+						platform from the oversight screens instead &mdash; every vendor's
+						shop, orders, payments and customers live there.
+					</p>
+					<div class="d-flex gap-2 justify-content-center flex-wrap">
+						{% if platform_overview_url %}
+						<a href="{{ platform_overview_url }}" class="btn btn-primary">
+							<i class="bi bi-people me-1"></i>View Vendors
+						</a>
+						{% endif %}
+						<a href="{% url 'core:home' %}" class="btn btn-outline-secondary">Back to site</a>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+{% endblock %}

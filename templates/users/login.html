@@ -1,0 +1,388 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Login - Olid Stores{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --as-earth-deep: #140c06;
+        --as-clay: #c15a3c;
+        --as-ochre: #c98a2d;
+        --as-gold: #d4a017;
+        --as-sun: #e5b03a;
+        --as-ivory: #fbf6ee;
+        --as-sand: #e8dcc8;
+        --as-ink: #3b2412;
+        --as-warm-shadow: 0 20px 60px rgba(20, 12, 6, 0.5);
+        --as-radius: 24px;
+        --as-transition: 200ms cubic-bezier(.2,.8,.2,1);
+    }
+
+    .auth-page {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        padding: 2rem 0;
+        position: relative;
+        overflow: hidden;
+        background: linear-gradient(160deg, #140c06 0%, #2b1a12 45%, #3b2412 100%);
+    }
+
+    .auth-page::before,
+    .auth-page::after {
+        content: '';
+        position: absolute;
+        border-radius: 50%;
+        opacity: .55;
+        pointer-events: none;
+        z-index: 0;
+        animation: as-pulse 8s ease-in-out infinite;
+    }
+
+    .auth-page::before {
+        width: 700px; height: 700px;
+        background: radial-gradient(circle, #c15a3c26 0%, transparent 55%);
+        top: -260px; left: -220px;
+        animation-delay: -2s;
+    }
+
+    .auth-page::after {
+        width: 600px; height: 600px;
+        background: radial-gradient(circle, #d4a01722 0%, transparent 55%);
+        bottom: -220px; right: -160px;
+        animation-delay: -5s;
+    }
+
+    .auth-container {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        max-width: 480px;
+        margin: 0 auto;
+        padding: 0 1rem;
+    }
+
+    .auth-card {
+        background: var(--as-ivory);
+        border-radius: var(--as-radius);
+        box-shadow: var(--as-warm-shadow);
+        overflow: hidden;
+        border: 1px solid var(--as-sand);
+    }
+
+    .auth-header {
+        text-align: center;
+        padding: 3rem 2rem 2rem;
+        background: linear-gradient(135deg, #b5542d 0%, #c15a3c 40%, #c98a2d 100%);
+        color: #fff;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .auth-header::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: url("data:image/svg+xml,%3Csvg width='28' height='28' viewBox='0 0 28 28' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M14 2a12 12 0 1 0 0 24 12 12 0 0 0 0-24zm0 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20zm0-18a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm0 14a6 6 0 1 1 0-12 6 6 0 0 1 0 12zm0-10a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 6a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm0-2a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM7 7a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm14 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm0 14a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM7 21a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm14 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2z' fill='%23ffffff' fill-opacity='.16'/%3E%3C/svg%3E");
+        opacity: .25;
+    }
+
+    .auth-header::after {
+        content: '';
+        position: absolute;
+        bottom: 0; left: 0; right: 0;
+        height: 14px;
+        background: repeating-linear-gradient(90deg, transparent, transparent 12px, rgba(255,255,255,.35) 12px, rgba(255,255,255,.35) 16px);
+    }
+
+    .auth-icon {
+        width: 80px; height: 80px;
+        background: rgba(255,255,255,.18);
+        border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        margin: 0 auto 1.5rem;
+        border: 3px solid rgba(255,255,255,.35);
+        box-shadow: 0 8px 24px rgba(20,12,6,.35);
+    }
+
+    .auth-icon i { font-size: 2.5rem; color: #f4e4c1; }
+
+    .auth-title { font-size: 2rem; font-weight: 800; margin: 0 0 .5rem; letter-spacing: -.5px; }
+
+    .auth-subtitle { font-size: 1rem; opacity: .95; margin: 0; color: #f4e4c1; }
+
+    .auth-body { padding: 2.5rem 2rem; }
+
+    .form-group { margin-bottom: 1.5rem; }
+
+    .form-label {
+        display: block; font-weight: 700; color: var(--as-ink);
+        margin-bottom: .5rem; font-size: .875rem; text-transform: uppercase; letter-spacing: .5px;
+    }
+
+    .form-control {
+        width: 100%; padding: .875rem 1rem; border: 2px solid var(--as-sand);
+        border-radius: 12px; font-size: 1rem; transition: var(--as-transition); background: #fff; color: var(--as-ink);
+    }
+
+    #id_password { padding-right: 2.75rem; }
+
+    .form-control:focus {
+        outline: none; border-color: var(--as-ochre);
+        box-shadow: 0 0 0 4px var(--as-gold)1A;
+    }
+
+    .form-control.is-invalid { border-color: #c15a3c; }
+
+    .invalid-feedback { color: #c15a3c; font-size: .875rem; margin-top: .25rem; }
+
+    .helptext { font-size: .8125rem; color: #6b5744; margin-top: .25rem; }
+
+    .btn-auth {
+        width: 100%; padding: 1rem;
+        background: linear-gradient(135deg, var(--as-clay) 0%, var(--as-ochre) 100%);
+        color: #fff; border: none; border-radius: 12px; font-weight: 700; font-size: 1rem;
+        text-transform: uppercase; letter-spacing: .5px; cursor: pointer;
+        transition: transform var(--as-transition), box-shadow var(--as-transition);
+        display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+    }
+
+    .btn-auth:hover { transform: translateY(-2px); box-shadow: 0 8px 24px #c15a3c88; }
+
+    .btn-auth:active { transform: translateY(0); }
+
+    .auth-divider { border: 0; border-top: 1px solid var(--as-sand); margin: 2rem 0; }
+
+    .auth-links { text-align: center; }
+
+    .auth-link {
+        color: var(--as-clay); text-decoration: none; font-weight: 700;
+        transition: color var(--as-transition); display: inline-flex; align-items: center; gap: .375rem;
+    }
+
+    .auth-link:hover { color: var(--as-ochre); text-decoration: underline; }
+
+    .alert-modern {
+        padding: 1rem 1.25rem; border-radius: 12px; border: none; margin-bottom: 1.5rem;
+        display: flex; align-items: center; gap: .75rem;
+    }
+
+    .alert-modern.alert-danger {
+        background: rgba(193,90,60,.12); color: #c15a3c; border: 1px solid rgba(193,90,60,.25);
+    }
+
+    .alert-modern.alert-success {
+        background: rgba(61,90,63,.12); color: #3d5a3f; border: 1px solid rgba(61,90,63,.25);
+    }
+
+    [data-theme="dark"] .auth-card { background: #1c1008; border-color: #4a321f; box-shadow: 0 20px 50px rgba(0,0,0,.6); }
+    [data-theme="dark"] .auth-body { background: transparent; }
+    [data-theme="dark"] .form-label { color: #e8dcc8; }
+    [data-theme="dark"] .form-control { background: #1c1008; border-color: #4a321f; color: #fbf6ee; }
+    [data-theme="dark"] .form-control::placeholder { color: #a6855c; }
+    [data-theme="dark"] .form-control:focus { border-color: #d4a017; box-shadow: 0 0 0 4px rgba(212,160,23,.25); }
+    [data-theme="dark"] .helptext { color: #a6855c; }
+    [data-theme="dark"] .auth-divider { border-top-color: #4a321f; }
+    [data-theme="dark"] .auth-links p { color: #c9b594 !important; }
+    [data-theme="dark"] .auth-link { color: #e5b03a; }
+    [data-theme="dark"] .auth-link:hover { color: #f4e4c1; }
+
+    @keyframes as-pulse {
+        0%,100% { transform: translate(0,0) scale(1); opacity: .55; }
+        50% { transform: translate(30px,-30px) scale(1.08); opacity: .4; }
+    }
+
+    .auth-loader-overlay { position: fixed; inset: 0; z-index: 300000; display: flex; align-items: center; justify-content: center; background: rgba(20,12,6,.96); opacity: 0; pointer-events: none; transition: opacity 200ms ease; overflow: hidden; }
+    .auth-loader-overlay.show { opacity: 1; pointer-events: auto; }
+    .auth-loader-overlay.show .auth-loader-card { transform: translateY(0) scale(1); opacity: 1; }
+    .auth-loader-card { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; color: #fbf6ee; background: none; border: none; box-shadow: none; padding: 0; transform: translateY(40px) scale(.94); opacity: 0; transition: transform 540ms cubic-bezier(.34,1.56,.64,1), opacity 380ms ease; z-index: 1; }
+    .auth-loader-logo-ring { position: relative; width: 200px; height: 200px; margin: 0 auto 2rem; }
+    .auth-loader-logo-ring::before { content: ''; position: absolute; inset: -12px; border-radius: 50%; border: 2px solid rgba(212,160,23,.55); animation: as-logoRingPulse 2.4s ease-out infinite; pointer-events: none; }
+    .auth-loader-logo-ring::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; border: 3px solid transparent; border-top-color: #d4a017; border-right-color: rgba(212,160,23,.35); animation: as-logoArc 1.7s linear infinite; pointer-events: none; }
+    @keyframes as-logoRingPulse { 0% { transform: scale(.88); opacity: .80; } 100% { transform: scale(1.55); opacity: 0; } }
+    @keyframes as-logoArc { to { transform: rotate(360deg); } }
+    .auth-loader-logo { width: 200px; height: 200px; border-radius: 50%; background: #fff; padding: .5rem; box-shadow: 0 0 0 4px rgba(212,160,23,.5), 0 0 0 9px rgba(212,160,23,.14), 0 0 70px rgba(212,160,23,.45), 0 16px 48px rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; z-index: 1; }
+    .auth-loader-logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .auth-loader-divider { width: 80px; height: 1.5px; margin: 1rem auto 1.3rem; background: linear-gradient(90deg, transparent, rgba(212,160,23,.85), transparent); }
+    .auth-loader-title { margin: 0; font-size: 1.55rem; font-weight: 800; letter-spacing: .2px; color: #fbf6ee; line-height: 1.25; text-shadow: 0 2px 24px rgba(0,0,0,.6); }
+    .auth-loader-sub { margin: .6rem 0 1.8rem; color: #d4a017; font-size: .83rem; letter-spacing: 1.3px; font-weight: 700; text-transform: uppercase; }
+    .auth-loader-dots { display: flex; align-items: center; justify-content: center; gap: 13px; }
+    .auth-loader-dots span { width: 12px; height: 12px; border-radius: 50%; background: #d4a017; display: block; animation: as-dotBounce 1.4s ease-in-out infinite; }
+    .auth-loader-dots span:nth-child(2) { animation-delay: .22s; }
+    .auth-loader-dots span:nth-child(3) { animation-delay: .44s; }
+    @keyframes as-dotBounce { 0%,80%,100% { transform: scale(.5); opacity: .28; } 40% { transform: scale(1.15); opacity: 1; } }
+
+    @media (max-width: 480px) {
+        .auth-page { padding: 1rem 0; }
+        .auth-container { padding: 0 .75rem; }
+        .auth-card { border-radius: 16px; }
+        .auth-header { padding: 1.5rem 1rem 1rem; }
+        .auth-icon { width: 60px; height: 60px; margin-bottom: 1rem; }
+        .auth-icon i { font-size: 2rem; }
+        .auth-title { font-size: 1.375rem; margin-bottom: .25rem; }
+        .auth-subtitle { font-size: .875rem; }
+        .auth-body { padding: 1.5rem 1rem; }
+        .form-group { margin-bottom: 1.25rem; }
+        .form-label { font-size: .8125rem; margin-bottom: .375rem; }
+        .form-control { padding: .75rem .875rem; font-size: .9375rem; border-radius: 10px; min-height: 44px; }
+        .btn-auth { padding: .875rem; font-size: .9375rem; border-radius: 10px; min-height: 48px; }
+        .invalid-feedback { font-size: .8125rem; }
+        .auth-divider { margin: 1.5rem 0; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <div class="auth-icon">
+                    <i class="bi bi-moon-stars-fill"></i>
+                </div>
+                <h1 class="auth-title">Welcome Back</h1>
+                <p class="auth-subtitle">Sign in to continue shopping</p>
+            </div>
+
+            <div class="auth-body">
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert-modern alert-{{ message.tags }}">
+                            <i class="bi bi-{% if message.tags == 'error' or message.tags == 'danger' %}exclamation-circle-fill{% else %}check-circle-fill{% endif %}"></i>
+                            <span>{{ message }}</span>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                {% if form.non_field_errors %}
+                    <div class="alert-modern alert-danger">
+                        <i class="bi bi-exclamation-circle-fill"></i>
+                        <span>{{ form.non_field_errors }}</span>
+                    </div>
+                {% endif %}
+
+                <form method="post" action="" id="authLoginForm" data-skip-loader="true">
+                    {% csrf_token %}
+
+                    <div class="form-group">
+                        <label for="id_username" class="form-label">
+                            <i class="bi bi-person"></i> Username
+                        </label>
+                        <input type="text"
+                               name="username"
+                               id="id_username"
+                               class="form-control {% if form.username.errors %}is-invalid{% endif %}"
+                                placeholder="Enter your username"
+                               required
+                               autofocus>
+                        {% if form.username.errors %}
+                            <div class="invalid-feedback">{{ form.username.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-group" style="position: relative;">
+                        <label for="id_password" class="form-label">
+                            <i class="bi bi-lock"></i> Password
+                        </label>
+                        <div style="position: relative;">
+                            <input type="password"
+                                   name="password"
+                                   id="id_password"
+                                   class="form-control {% if form.password.errors %}is-invalid{% endif %}"
+                                   placeholder="Enter your password"
+                                   required>
+                            <button type="button" class="password-toggle" data-target="id_password" aria-label="Toggle password visibility" style="position:absolute; right:0.9rem; top:50%; transform:translateY(-50%); border:none; background:transparent; color:#6b7280; cursor:pointer; padding:.25rem;">
+                                <i class="bi bi-eye-slash-fill"></i>
+                            </button>
+                        </div>
+                        {% if form.password.errors %}
+                            <div class="invalid-feedback">{{ form.password.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <button type="submit" class="btn-auth">
+                        <i class="bi bi-box-arrow-in-right"></i>
+                        <span>Sign In</span>
+                    </button>
+                </form>
+
+                <div class="auth-links mt-3">
+                    <a href="{% url 'users:account_recovery' %}" class="auth-link">
+                        <i class="bi bi-key"></i>
+                        <span>Forgot Password?</span>
+                    </a>
+                </div>
+
+                <hr class="auth-divider">
+
+                <div class="auth-links">
+                    <p class="mb-2" style="color: #6b5744;">Don't have an account?</p>
+                    <a href="{% url 'users:signup' %}" class="auth-link">
+                        <i class="bi bi-person-plus"></i>
+                        <span>Create Account</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="auth-loader-overlay" id="authLoader" aria-live="polite" aria-hidden="true">
+    <div class="auth-loader-card" role="status">
+        <div class="auth-loader-logo-ring">
+            <div class="auth-loader-arc2"></div>
+            <div class="auth-loader-logo">
+                <img src="{% static 'images/logo.svg' %}?v=3" alt="Olid Stores logo">
+            </div>
+        </div>
+        <div class="auth-loader-brand" style="display:none;">
+            <span class="auth-loader-brand-olid">{{ site_name|default:'Olid Stores' }}</span>
+            <span class="auth-loader-brand-stores">Stores</span>
+        </div>
+        <div class="auth-loader-divider"></div>
+        <p class="auth-loader-title" id="authLoaderTitle">Welcome back</p>
+        <p class="auth-loader-sub">Signing you in securely</p>
+        <div class="auth-loader-dots" aria-hidden="true">
+            <span></span><span></span><span></span>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.querySelectorAll('.password-toggle').forEach(button => {
+        button.addEventListener('click', function() {
+            const targetId = this.dataset.target;
+            const input = document.getElementById(targetId);
+            if (!input) return;
+            const icon = this.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                if (icon) icon.className = 'bi bi-eye-fill';
+            } else {
+                input.type = 'password';
+                if (icon) icon.className = 'bi bi-eye-slash-fill';
+            }
+        });
+    });
+
+    (function () {
+        const form = document.getElementById('authLoginForm');
+        const loader = document.getElementById('authLoader');
+        const loaderTitle = document.getElementById('authLoaderTitle');
+        const usernameInput = document.getElementById('id_username');
+
+        if (!form || !loader || !loaderTitle) return;
+
+        form.addEventListener('submit', function () {
+            if (!form.checkValidity()) return;
+
+            const rawName = usernameInput ? usernameInput.value.trim() : '';
+            const cleanName = rawName ? rawName.replace(/\s+/g, ' ').slice(0, 40) : 'there';
+            loaderTitle.textContent = 'Welcome back, ' + cleanName;
+            loader.classList.add('show');
+            loader.setAttribute('aria-hidden', 'false');
+        });
+    })();
+</script>
+{% endblock %}

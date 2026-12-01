@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}{{ store.name }} &middot; Record Payout{% endblock %}
+
+{% block content %}
+<div class="container py-4 vendors-page">
+	{% include 'stores/admin/_vendors_style.html' %}
+
+	<a class="vd-back" href="{% url 'stores_admin:admin_store_payouts' store.slug %}">
+		<i class="bi bi-arrow-left"></i> Back to payouts
+	</a>
+	<div class="vd-record-head">
+		<h1 class="vd-record-title">Record Payout</h1>
+		<span class="v-chip">{{ store.name }}</span>
+	</div>
+
+	<div class="row justify-content-center">
+		<div class="col-md-7">
+			<div class="card" style="border-color: var(--v-line);">
+				<div class="card-body p-4">
+					{% if messages %}
+					{% for message in messages %}
+					<div class="alert alert-{{ message.tags }}">{{ message }}</div>
+					{% endfor %}
+					{% endif %}
+
+					<p class="text-muted mb-4">
+						Record a payout that has already been paid to <strong>{{ store.name }}</strong>.
+						Outstanding: <strong>&#8358;{{ entitlement.outstanding|floatformat:2 }}</strong>.
+					</p>
+
+					<form method="post">
+						{% csrf_token %}
+						<div class="mb-3">
+							<label class="form-label">Amount (₦)</label>
+							<input type="number" name="amount" step="0.01" min="0.01"
+							       class="form-control" required
+							       placeholder="e.g. 50000.00">
+						</div>
+						<div class="mb-3">
+							<label class="form-label">Note / transfer reference</label>
+							<input type="text" name="note" class="form-control"
+							       placeholder="Paystack transfer id or note">
+						</div>
+						<div class="d-flex gap-2">
+							<button type="submit" class="btn btn-primary">
+								<i class="bi bi-check-circle me-1"></i> Record payout
+							</button>
+							<a href="{% url 'stores_admin:admin_store_payouts' store.slug %}" class="btn btn-outline-secondary">Cancel</a>
+						</div>
+					</form>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+{% endblock %}

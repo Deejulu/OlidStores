@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}{% if payout_retry %}Correct payout details{% else %}Vendor application{% endif %}{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width: 760px;">
+	<h1 class="h3">{% if payout_retry %}Correct payout details{% else %}Open your shop{% endif %}</h1>
+	<p class="text-muted">
+		{% if payout_retry %}
+			Update the bank details Paystack could not verify. Your shop remains private while verification is retried.
+		{% else %}
+			Save a draft while you prepare your business and payout details, then submit it for platform review.
+		{% endif %}
+	</p>
+
+	{% if payout_error %}
+	<div class="alert alert-danger"><strong>Verification issue:</strong> {{ payout_error }}</div>
+	{% endif %}
+	{% if form.non_field_errors %}
+	<div class="alert alert-danger">{{ form.non_field_errors }}</div>
+	{% endif %}
+
+	<form method="post">
+		{% csrf_token %}
+		{% for field in form %}
+		{% if field.name != 'terms_accepted' %}
+		<div class="mb-3">
+			<label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+			{{ field }}
+			{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+			{% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+		</div>
+		{% endif %}
+		{% endfor %}
+
+		{% if can_submit %}
+		<div class="form-check mb-3">
+			{{ form.terms_accepted }}
+			<label class="form-check-label" for="{{ form.terms_accepted.id_for_label }}">
+				I have read and agree to the
+				<a href="{% url 'stores_vendor:application_terms' %}" target="_blank" rel="noopener">Vendor Terms of Service (version {{ terms_version }})</a>.
+			</label>
+			{% for error in form.terms_accepted.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+		</div>
+		{% endif %}
+
+		{% for error in form.social_links_text.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+		<button class="btn btn-outline-secondary" type="submit" name="action" value="save_draft">
+			{% if payout_retry %}Save corrected details{% else %}Save draft{% endif %}
+		</button>
+		{% if can_submit %}
+		<button class="btn btn-primary" type="submit" name="action" value="submit">Submit application</button>
+		{% else %}
+			{% if payout_retries_enabled %}
+			<button class="btn btn-primary" type="submit" name="action" value="retry_payout">Save details and retry verification</button>
+			{% else %}
+			<p class="small text-muted mt-3">Payout verification retries are unavailable while split payouts are disabled.</p>
+			{% endif %}
+		{% endif %}
+	</form>
+</div>
+{% endblock %}

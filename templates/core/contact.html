@@ -1,0 +1,240 @@
+﻿{% extends 'base.html' %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/contact.css' %}">
+{% endblock %}
+
+
+{% block content %}
+<!-- Hero Section -->
+<div class="contact-hero">
+    <div class="hero-orb hero-orb-1"></div>
+    <div class="hero-orb hero-orb-2"></div>
+    
+    <div class="container contact-hero-content">
+        <h1>
+            <i class="bi bi-chat-dots-fill"></i>
+            <span>{{ contact_title|default:"Contact Us" }}</span>
+        </h1>
+        {% with sub=contact_content|default:""|striptags %}
+        {% if sub and sub|length > 15 and sub|wordcount >= 3 %}
+        <p>{{ sub }}</p>
+        {% else %}
+        <p>We’d love to hear from you. Send us a message and we’ll get back to you as soon as possible.</p>
+        {% endif %}
+        {% endwith %}
+        <!-- Trust strip -->
+        <div class="contact-trust-strip">
+            <div class="trust-item"><i class="bi bi-clock"></i><span>Replies within 24 h</span></div>
+            <div class="trust-item"><i class="bi bi-shield-check"></i><span>100% secure &amp; private</span></div>
+            <div class="trust-item"><i class="bi bi-whatsapp"></i><span>WhatsApp support</span></div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Content -->
+<div class="container contact-container">
+    <div class="row g-4">
+                <!-- Live Chat CTA -->
+        <div class="col-lg-6">
+            <div class="contact-form-card">
+                <h3>
+                    <i class="bi bi-chat-dots-fill"></i>
+                    <span>Chat With Us</span>
+                </h3>
+                <p style="color:#4a5568;line-height:1.7;margin-bottom:1.75rem;">
+                    Have a question about an order, a product, or anything else?
+                    Start a live chat and our support team will help you right away &mdash;
+                    it is the fastest way to reach us.
+                </p>
+                <button type="button" class="btn-submit" id="startChatBtn"
+                        onclick="document.getElementById('fcFabIcon').click()"
+                        style="width:100%;display:flex;align-items:center;justify-content:center;gap:.75rem;background:var(--gradient-primary);border:none;padding:1.125rem 2.5rem;font-weight:700;font-size:1.1rem;border-radius:12px;color:white;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.08);">
+                    <i class="bi bi-chat-dots-fill"></i>
+                    <span>Start Chat</span>
+                </button>
+                <p class="text-center mt-3 mb-0" style="font-size:.82rem;color:#9ca3af;">
+                    <i class="bi bi-clock-fill me-1"></i>We typically reply within 24 hours
+                </p>
+            </div>
+        </div>
+<!-- Contact Information -->
+        <div class="col-lg-6">
+            <div class="contact-info-card">
+                <h3>
+                    <i class="bi bi-info-circle-fill"></i>
+                    <span>Contact Information</span>
+                </h3>
+                
+                {% if contact_phone %}
+                <div class="contact-info-item">
+                    <div class="icon">
+                        <i class="bi bi-telephone-fill"></i>
+                    </div>
+                    <div class="content">
+                        <strong>Phone</strong>
+                        <a href="tel:{{ contact_phone }}">{{ contact_phone }}</a>
+                    </div>
+                </div>
+                {% endif %}
+                
+                {% if contact_email %}
+                <div class="contact-info-item">
+                    <div class="icon">
+                        <i class="bi bi-envelope-fill"></i>
+                    </div>
+                    <div class="content">
+                        <strong>Email</strong>
+                        <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Store Address -->
+                <div class="contact-info-item addr-contact">
+                    <div class="icon">
+                        <i class="bi bi-geo-alt-fill"></i>
+                    </div>
+                    <div class="content">
+                        <strong>Visit Our Store</strong>
+                        <span class="value" style="font-size:.97rem;line-height:1.5;display:block;">
+                            Express Junction near BON Hotel,<br>Ekpan, Warri, Delta State, Nigeria
+                        </span>
+                    </div>
+                </div>
+                
+                <!-- WhatsApp Contact -->
+                <div class="whatsapp-cta-card-enhanced">
+                    <div class="whatsapp-header">
+                        <div class="whatsapp-icon-wrapper">
+                            <i class="bi bi-whatsapp"></i>
+                        </div>
+                        <div class="whatsapp-text">
+                            <h4>Chat With Us on WhatsApp</h4>
+                            <p>Get instant replies and personalized help</p>
+                        </div>
+                    </div>
+                    <a href="https://wa.me/2348037105898?text=Hi!%20I'm%20interested%20in%20your%20products" 
+                       target="_blank" 
+                       rel="noopener noreferrer" 
+                       class="whatsapp-mega-btn" 
+                       title="Chat with us on WhatsApp">
+                        <span class="btn-icon-pulse">
+                            <i class="bi bi-chat-dots-fill"></i>
+                        </span>
+                        <span class="btn-content">
+                            <strong>Start Conversation</strong>
+                            <small>We typically reply instantly</small>
+                        </span>
+                        <span class="btn-arrow">
+                            <i class="bi bi-arrow-right-circle-fill"></i>
+                        </span>
+                    </a>
+                    <div class="whatsapp-number">
+                        <i class="bi bi-phone-fill"></i>
+                        <span>+234 803 710 5898</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FAQ Section -->
+    <div class="faq-section" style="margin-top: 4rem;">
+        <h2 style="text-align: center; font-weight: 900; font-size: 2.5rem; color: #1a1a1a; margin-bottom: 1rem;">
+            <i class="bi bi-question-circle-fill" style="color: var(--accent-color); margin-right: 0.75rem;"></i>
+            Frequently Asked Questions
+        </h2>
+        <p style="text-align: center; color: #6b7280; font-size: 1.1rem; margin-bottom: 3rem; max-width: 700px; margin-left: auto; margin-right: auto;">
+            Find quick answers to common questions
+        </p>
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <div class="faq-item" style="background: white; border-radius: 16px; padding: 2rem; border: 2px solid #e5e7eb; box-shadow: 0 4px 12px rgba(0,0,0,0.05); transition: all 0.3s ease;">
+                    <h4 style="color: var(--accent-color); font-weight: 700; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.5rem;">
+                        <i class="bi bi-clock-history" style="font-size: 1.25rem;"></i>
+                        What are your business hours?
+                    </h4>
+                    <p style="color: #4a5568; line-height: 1.7; margin: 0;">
+                        We're open Monday to Saturday, 9:00 AM - 7:00 PM (WAT). Our customer support via WhatsApp and email is available 24/7. We respond to all messages within 24 hours.
+                    </p>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="faq-item" style="background: white; border-radius: 16px; padding: 2rem; border: 2px solid #e5e7eb; box-shadow: 0 4px 12px rgba(0,0,0,0.05); transition: all 0.3s ease;">
+                    <h4 style="color: var(--accent-color); font-weight: 700; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.5rem;">
+                        <i class="bi bi-truck" style="font-size: 1.25rem;"></i>
+                        Do you offer delivery?
+                    </h4>
+                    <p style="color: #4a5568; line-height: 1.7; margin: 0;">
+                            Yes! We deliver across Nigeria. Orders arrive within {{ delivery_time_estimate }} of dispatch, and the delivery fee depends on your location and order size. Check our <a href="{% url 'core:shipping_policy' %}" style="color: var(--accent-color); text-decoration: underline;">shipping policy</a> for details.
+                    </p>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="faq-item" style="background: white; border-radius: 16px; padding: 2rem; border: 2px solid #e5e7eb; box-shadow: 0 4px 12px rgba(0,0,0,0.05); transition: all 0.3s ease;">
+                    <h4 style="color: var(--accent-color); font-weight: 700; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.5rem;">
+                        <i class="bi bi-credit-card" style="font-size: 1.25rem;"></i>
+                        What payment methods do you accept?
+                    </h4>
+                    <p style="color: #4a5568; line-height: 1.7; margin: 0;">
+                        We accept online payments via Paystack (cards, bank transfer), manual bank transfer, and pay on delivery for select locations. All online payments are secure and encrypted.
+                    </p>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="faq-item" style="background: white; border-radius: 16px; padding: 2rem; border: 2px solid #e5e7eb; box-shadow: 0 4px 12px rgba(0,0,0,0.05); transition: all 0.3s ease;">
+                    <h4 style="color: var(--accent-color); font-weight: 700; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.5rem;">
+                        <i class="bi bi-arrow-return-left" style="font-size: 1.25rem;"></i>
+                        Can I return or exchange items?
+                    </h4>
+                    <p style="color: #4a5568; line-height: 1.7; margin: 0;">
+                        Absolutely! We offer a 14-day return policy on unused items in original packaging. See our <a href="{% url 'core:returns_policy' %}" style="color: var(--accent-color); text-decoration: underline;">returns policy</a> for complete details.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  /* â”€â”€ Character counter â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+  var textarea = document.querySelector('#id_message');
+  var counter  = document.getElementById('msgCounter');
+  var MAX = 2000;
+
+  function updateCounter() {
+    if (!textarea || !counter) return;
+    var len = textarea.value.length;
+    counter.textContent = len + ' / ' + MAX + ' characters';
+    counter.className = 'char-counter';
+    if (len > MAX * 0.9) counter.classList.add('warn');
+    if (len > MAX)       counter.classList.add('over');
+  }
+
+  if (textarea) {
+    textarea.addEventListener('input', updateCounter);
+    textarea.setAttribute('maxlength', MAX);
+    updateCounter();
+  }
+
+  /* â”€â”€ Submit button loading state â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+  var form      = document.querySelector('.contact-form');
+  var submitBtn = document.getElementById('contactSubmitBtn');
+
+  if (form && submitBtn) {
+    form.addEventListener('submit', function () {
+      // Basic client-side guard: don't lock if there are visible errors
+      var errors = form.querySelectorAll('.field-error');
+      if (errors.length) return;
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span><span>Sending…</span>';
+    });
+  }
+})();
+</script>
+{% endblock %}

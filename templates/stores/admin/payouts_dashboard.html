@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Payouts Dashboard{% endblock %}
+
+{% block content %}
+<div class="container py-4 vendors-page">
+	{% include 'stores/admin/_vendors_style.html' %}
+
+	<div class="vd-record-head">
+		<h1 class="vd-record-title">Payouts Dashboard</h1>
+		<span class="v-chip">{% if payouts_wired %}<i class="bi bi-check-circle text-success"></i> Wired{% else %}<i class="bi bi-x-circle text-danger"></i> Not wired{% endif %}</span>
+	</div>
+
+	<form method="get" class="row g-2 mb-4">
+		<div class="col-md-6">
+			<input type="search" name="q" value="{{ search }}" class="form-control"
+				   placeholder="Search vendor name, slug, or owner">
+		</div>
+		<div class="col-md-3">
+			<select name="status" class="form-select">
+				<option value="">All statuses</option>
+				{% for key, label in statuses %}
+				<option value="{{ key }}" {% if status == key %}selected{% endif %}>{{ label }}</option>
+				{% endfor %}
+			</select>
+		</div>
+		<div class="col-md-3">
+			<button type="submit" class="btn btn-primary w-100">Filter</button>
+		</div>
+	</form>
+
+	<div class="card" style="border-color: var(--v-line);">
+		<div class="table-responsive">
+			<table class="table v-table mb-0">
+				<thead>
+					<tr>
+						<th>Vendor</th>
+						<th>Status</th>
+						<th class="v-num">Earned</th>
+						<th class="v-num">Refunds</th>
+						<th class="v-num">Paid Out</th>
+						<th class="v-num">Outstanding</th>
+						<th>Last Payout</th>
+						<th>Split</th>
+						<th>Subaccount</th>
+					</tr>
+				</thead>
+				<tbody>
+					{% for row in rows %}
+					<tr>
+						<td>
+							<a class="vd-row-title" href="{% url 'stores_admin:admin_store_payouts' row.store.slug %}">
+								{{ row.store.name }}
+							</a>
+							<div class="vd-row-sub">{{ row.store.slug }} &middot; {{ row.store.owner.username }}</div>
+						</td>
+						<td>
+							<span class="badge
+								{% if row.store.status == 'ACTIVE' %} bg-success
+								{% elif row.store.status == 'SUBMITTED' %} bg-warning text-dark
+								{% elif row.store.status == 'PAYOUT_SETUP_PENDING' %} bg-info text-dark
+								{% elif row.store.status == 'VERIFICATION_FAILED' %} bg-danger
+								{% elif row.store.status == 'SUSPENDED' %} bg-secondary
+								{% else %} bg-light text-dark{% endif %}">
+								{{ row.store.get_status_display }}
+							</span>
+						</td>
+						<td class="v-num">&#8358;{{ row.earned|floatformat:2 }}</td>
+						<td class="v-num">&#8358;{{ row.refunds|floatformat:2 }}</td>
+						<td class="v-num">&#8358;{{ row.paid_out|floatformat:2 }}</td>
+						<td class="v-num {% if row.outstanding > 0 %}text-success{% elif row.outstanding < 0 %}text-danger{% endif %}">
+							&#8358;{{ row.outstanding|floatformat:2 }}
+						</td>
+						<td>
+							{% if row.last_payout_at %}
+							<div>{{ row.last_payout_at|date:"j M Y" }}</div>
+							<div class="vd-row-sub">&#8358;{{ row.last_payout_amount|floatformat:2 }}</div>
+							{% else %}
+							<span class="text-muted">Never</span>
+							{% endif %}
+						</td>
+						<td>
+							{% if row.split_is_stale %}
+							<span class="badge bg-warning text-dark">Stale</span>
+							{% elif row.has_split_code %}
+							<span class="badge bg-success">OK</span>
+							{% else %}
+							<span class="badge bg-secondary">Not set</span>
+							{% endif %}
+						</td>
+						<td>
+							{% if row.has_subaccount %}
+							<span class="badge bg-success">Verified</span>
+							{% else %}
+							<span class="badge bg-secondary">Not set</span>
+							{% endif %}
+						</td>
+					</tr>
+					{% empty %}
+					<tr><td colspan="9" class="text-center text-muted py-4">No vendors match.</td></tr>
+					{% endfor %}
+				</tbody>
+			</table>
+		</div>
+	</div>
+
+	{% if rows.has_other_pages %}
+	<nav aria-label="Payout pages" class="mt-3">
+		<ul class="pagination">
+			{% if rows.has_previous %}
+			<li class="page-item"><a class="page-link"
+				href="?q={{ search|urlencode }}&status={{ status|urlencode }}&page={{ rows.previous_page_number }}">Previous</a></li>
+			{% endif %}
+			<li class="page-item active"><span class="page-link">Page {{ rows.number }} of {{ rows.paginator.num_pages }}</span></li>
+			{% if rows.has_next %}
+			<li class="page-item"><a class="page-link"
+				href="?q={{ search|urlencode }}&status={{ status|urlencode }}&page={{ rows.next_page_number }}">Next</a></li>
+			{% endif %}
+		</ul>
+	</nav>
+	{% endif %}
+</div>
+{% endblock %}

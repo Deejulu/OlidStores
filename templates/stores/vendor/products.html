@@ -1,0 +1,68 @@
+{% extends "stores/vendor/_base.html" %}
+{% block title %}Products{% endblock %}
+{% block panel_title %}Products{% endblock %}
+
+{% block panel %}
+<div class="d-flex justify-content-end mb-3">
+	<a href="{% url 'stores_vendor:categories' %}" class="btn btn-outline-secondary">Manage categories</a>
+	<a href="{% url 'stores_vendor:product_create' %}" class="btn btn-primary ms-2">Add product</a>
+	<a href="{% url 'stores_vendor:product_bulk_create' %}" class="btn btn-outline-primary ms-2">Bulk add</a>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+	<div class="col-md-6">
+		<input type="search" name="q" value="{{ search }}" class="form-control" placeholder="Search your products">
+	</div>
+	<div class="col-md-4">
+		<select name="category" class="form-select">
+			<option value="">All categories</option>
+			{% for c in categories %}
+				<option value="{{ c.slug }}" {% if category == c.slug %}selected{% endif %}>{{ c.name }}</option>
+			{% endfor %}
+		</select>
+	</div>
+	<div class="col-md-2"><button class="btn btn-secondary w-100" type="submit">Filter</button></div>
+</form>
+
+<div class="table-responsive">
+	<table class="table align-middle">
+		<thead>
+			<tr>
+				<th>Product</th>
+				<th>Category</th>
+				<th class="text-end">Price</th>
+				<th class="text-end">Stock</th>
+				<th>Visibility</th>
+				<th></th>
+			</tr>
+		</thead>
+		<tbody>
+			{% for product in products %}
+			<tr>
+				<td>
+					{{ product.name }}
+					<div class="small text-muted">/{{ product.slug }}</div>
+				</td>
+				<td class="small">{{ product.category.name }}</td>
+				<td class="text-end">&#8358;{{ product.price }}</td>
+				<td class="text-end">
+					{{ product.stock }}
+					{% if product.stock <= product.reorder_level %}
+						<span class="badge bg-warning text-dark">low</span>
+					{% endif %}
+				</td>
+				<td class="small text-muted">
+					{% if product.is_listed_in_catalog is None %}Follows the shop{% elif product.is_listed_in_catalog %}In catalog{% else %}Hidden from catalog{% endif %}
+				</td>
+				<td class="text-end">
+					<a href="{% url 'stores_vendor:product_edit' product.id %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+					<a href="{% url 'stores_vendor:product_delete' product.id %}" class="btn btn-sm btn-outline-danger">Remove</a>
+				</td>
+			</tr>
+			{% empty %}
+			<tr><td colspan="6" class="text-muted small">No products yet.</td></tr>
+			{% endfor %}
+		</tbody>
+	</table>
+</div>
+{% endblock %}

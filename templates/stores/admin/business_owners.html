@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% comment %}
+The platform's vendor page: the numbers at the top, the shops they describe
+below. One page, because "Platform Overview" and "All Vendors" used to be two
+screens and choosing between them to see either was the same problem as two
+dashboard links in the nav.
+
+Every shop is listed the same way, including the operator's own. The admin's
+shop is not special-cased here: it gets a row, it gets a drill-down, and its
+own numbers live in the Personal Shop page. Treating it specially on this page
+would mean an operator comparing shops quietly reading their own row differently
+from the rest.
+
+Colour comes from the site theme (--accent-color and friends), which Content
+Management sets, so this page follows whatever colour the platform is wearing
+instead of hard-coding a second palette.
+{% endcomment %}
+{% block title %}Vendors{% endblock %}
+
+{% block content %}
+{% include 'stores/admin/_vendors_style.html' %}
+
+<div class="container py-4 vendors-page">
+
+	<div class="v-hero">
+		<div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+			<div>
+				<h1>Vendors</h1>
+				<p>
+					{{ vendor_count }} shop{{ vendor_count|pluralize }} on the platform.
+					Admin access here is cross-store by design, and every view of a shop
+					is written to the activity log.
+				</p>
+			</div>
+			<div class="d-flex gap-2 flex-wrap">
+				<a href="{% url 'stores_admin:admin_activity' %}" class="btn btn-sm">Activity</a>
+				<a href="{% url 'stores_admin:admin_vendor_messages' %}" class="btn btn-sm">Vendor messages</a>
+				<a href="{% url 'stores_admin:admin_adjustments' %}" class="btn btn-sm">Ledger adjustments</a>
+				<a href="{% url 'stores_admin:admin_commission' %}" class="btn btn-sm">Commission</a>
+			</div>
+		</div>
+	</div>
+
+	{# ---- The platform in numbers. Tiles link into the list below. ---- #}
+	<div class="v-tiles">
+		<a class="v-tile" href="{% url 'stores_admin:admin_business_owners' %}">
+			<div class="v-tile-label">All shops</div>
+			<div class="v-tile-value is-accent">{{ vendor_count }}</div>
+		</a>
+		<a class="v-tile" href="?status=submitted">
+			<div class="v-tile-label">Awaiting approval</div>
+			<div class="v-tile-value {% if awaiting_approval %}is-warning{% endif %}">{{ awaiting_approval }}</div>
+		</a>
+		<a class="v-tile" href="?status=payout_setup_pending">
+			<div class="v-tile-label">Need payout setup</div>
+			<div class="v-tile-value {% if needs_payout %}is-warning{% endif %}">{{ needs_payout }}</div>
+		</a>
+		<a class="v-tile" href="?status=active">
+			<div class="v-tile-label">Live</div>
+			<div class="v-tile-value is-success">{{ live_count }}</div>
+		</a>
+		<a class="v-tile" href="?status=suspended">
+			<div class="v-tile-label">Suspended</div>
+			<div class="v-tile-value {% if suspended %}is-danger{% endif %}">{{ suspended }}</div>
+		</a>
+	</div>
+
+	<div class="v-tiles">
+		<div class="v-tile">
+			<div class="v-tile-label">Commission this month</div>
+			<div class="v-tile-value is-accent">&#8358;{{ commission_period|floatformat:0 }}</div>
+			<div class="v-tile-foot">since {{ period_start|date:"j M Y" }}</div>
+		</div>
+		<div class="v-tile">
+			<div class="v-tile-label">Commission all time</div>
+			<div class="v-tile-value is-accent">&#8358;{{ commission_all|floatformat:0 }}</div>
+			<div class="v-tile-foot">at {{ commission_rate }}%</div>
+		</div>
+		<div class="v-tile">
+			<div class="v-tile-label">Payouts wired</div>
+			<div class="v-tile-value {% if payouts_wired %}is-success{% else %}is-warning{% endif %}">
+				{{ payouts_wired|yesno:"Yes,No" }}
+			</div>
+			<div class="v-tile-foot">
+				{% if payouts_wired %}split payments are routing{% else %}SPLIT_ENABLED is off{% endif %}
+			</div>
+		</div>
+	</div>
+
+	{# ---- Filters, then the shops those numbers describe. ---- #}
+	<form method="get" class="row g-2 mb-3">
+		<div class="col-md-6">
+			<label class="form-label small mb-1" for="vendorSearch">Search</label>
+			<input type="search" name="q" value="{{ search }}" class="form-control"
+				   placeholder="Search shop, slug or owner">
+		</div>
+		<div class="col-md-4">
+			<label class="form-label small mb-1" for="statusFilter">Status</label>
+			<select name="status" class="form-select" id="statusFilter">
+				<option value="">All statuses</option>
+				{% for value, label in statuses %}
+					<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
+				{% endfor %}
+			</select>
+		</div>
+		<div class="col-md-2 d-flex align-items-end gap-2">
+			<button type="submit" class="btn btn-primary w-100">Filter</button>
+			{% if search or status %}
+				<a href="{% url 'stores_admin:admin_business_owners' %}" class="btn btn-outline-secondary">Clear</a>
+			{% endif %}
+		</div>
+	</form>
+
+	{% if rows %}
+	<div class="v-table-wrap">
+		<table class="v-table">
+			<thead>
+				<tr>
+					<th>Shop</th>
+					<th>Owner</th>
+					<th>Status</th>
+					<th class="v-num">Products</th>
+					<th class="v-num">Orders</th>
+					<th class="v-num">Revenue</th>
+					<th></th>
+				</tr>
+			</thead>
+			<tbody>
+				{% for row in rows %}
+				<tr>
+					<td>
+						<a href="{% url 'stores_admin:admin_store' row.store.slug %}" class="v-shop">{{ row.store.name }}</a>
+						<div class="v-slug">/{{ row.store.slug }}</div>
+						{% if row.is_platform_shop %}
+							{% comment %}
+							The operator's own shop, said plainly so it never reads as a
+							vendor waiting for approval. It trades on the platform account,
+							so there is nothing to split and nothing pending.
+							{% endcomment %}
+							<div class="v-chip mt-1">your platform shop</div>
+						{% endif %}
+					</td>
+					<td class="small">{{ row.store.owner.username }}</td>
+					<td>
+						<span class="badge {% if row.store.status == 'active' %}bg-success{% elif row.store.status == 'suspended' or row.store.status == 'verification_failed' %}bg-danger{% elif row.store.status == 'submitted' or row.store.status == 'payout_setup_pending' %}bg-warning text-dark{% else %}bg-light text-dark{% endif %}">
+							{{ row.store.get_status_display }}
+						</span>
+						{% if row.store.is_listed_in_directory %}<span class="v-chip">directory</span>{% endif %}
+						{% if row.store.is_listed_in_catalog %}<span class="v-chip">catalog</span>{% endif %}
+					</td>
+					<td class="v-num">{{ row.product_count }}</td>
+					<td class="v-num">{{ row.order_count }}</td>
+					<td class="v-num">&#8358;{{ row.revenue|floatformat:0 }}</td>
+					<td class="text-end">
+						<a href="{% url 'stores_admin:admin_store' row.store.slug %}" class="btn btn-sm btn-outline-secondary">Open</a>
+					</td>
+				</tr>
+				{% endfor %}
+			</tbody>
+		</table>
+	</div>
+	<p class="text-muted small mt-3 mb-0">
+		Commission is summed per order and then added, the way payouts are made, so it
+		matches a settlement rather than approximating one.
+	</p>
+	{% else %}
+	<div class="v-tile text-center py-5">
+		<p class="mb-1 fw-semibold">No shops match</p>
+		<p class="text-muted small mb-0">
+			{% if search or status %}
+				Nothing matches that search or status.
+				<a href="{% url 'stores_admin:admin_business_owners' %}">Clear the filters</a>.
+			{% else %}
+				There are no shops on the platform yet.
+			{% endif %}
+		</p>
+	</div>
+	{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,191 @@
+{% extends "stores/vendor/_base.html" %}
+{% block title %}Vendor Approval{% endblock %}
+{% block panel_title %}Vendor Approval{% endblock %}
+
+{% block panel %}
+<style>
+    .vendor-approval-card {
+        border-radius: 18px;
+        box-shadow: 0 8px 28px -16px rgba(15, 23, 42, 0.14);
+        border: 1px solid rgba(15, 23, 42, 0.06);
+        overflow: hidden;
+        background: #fff;
+    }
+    .vendor-approval-card .card-header {
+        background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+        color: #fff;
+        padding: 1.25rem 1.5rem;
+        border: none;
+    }
+    .vendor-approval-card .card-header h2 {
+        color: #fff;
+        font-weight: 700;
+        letter-spacing: -.01em;
+        margin: 0;
+    }
+    .detail-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.9rem 0;
+        border-bottom: 1px solid #f1f5f9;
+        gap: 1rem;
+    }
+    .detail-row:last-child { border-bottom: none; }
+    .detail-label {
+        font-weight: 700;
+        color: #64748b;
+        font-size: 0.82rem;
+        text-transform: uppercase;
+        letter-spacing: .06em;
+        min-width: 140px;
+    }
+    .detail-value {
+        color: #0f172a;
+        font-size: 0.95rem;
+        text-align: right;
+        font-weight: 500;
+    }
+    .detail-value a { color: var(--pg-accent, #8B7355); font-weight: 600; text-decoration: none; }
+    .detail-value a:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .status-badge {
+        padding: 0.375rem 0.75rem;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+    .approval-actions {
+        margin-top: 1.5rem;
+        padding-top: 1.5rem;
+        border-top: 1px solid #f1f5f9;
+    }
+    [data-theme="dark"] .vendor-approval-card { background: #1e293b; border-color: rgba(255,255,255,0.08); }
+    [data-theme="dark"] .detail-label { color: #94a3b8; }
+    [data-theme="dark"] .detail-value { color: #f1f5f9; }
+    [data-theme="dark"] .detail-row { border-bottom-color: rgba(255,255,255,0.08); }
+    [data-theme="dark"] .approval-actions { border-top-color: rgba(255,255,255,0.08); }
+</style>
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card border-0 vendor-approval-card">
+            <div class="card-header"><h2 class="h6 mb-0">Submitted Details</h2></div>
+            <div class="card-body p-4">
+                <div class="detail-row">
+                    <span class="detail-label">Shop name</span>
+                    <span class="detail-value">{{ store.name }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Status</span>
+                    <span class="detail-value">
+                        {% if store.status == 'active' %}<span class="status-badge bg-success text-white">Approved ✓</span>
+                        {% elif store.status == 'draft' %}<span class="status-badge bg-warning text-dark">Pending approval</span>
+                        {% elif store.status == 'verification_failed' %}<span class="status-badge bg-danger text-white">Verification failed</span>
+                        {% elif store.status == 'suspended' %}<span class="status-badge bg-danger text-white">Suspended</span>
+                        {% else %}<span class="status-badge bg-secondary text-white">{{ store.status }}</span>{% endif %}
+                    </span>
+                </div>
+                {% if store.contact_email or store.owner.email %}
+                <div class="detail-row">
+                    <span class="detail-label">Email</span>
+                    <span class="detail-value">{{ store.contact_email|default:store.owner.email }}</span>
+                </div>
+                {% endif %}
+                {% if store.phone %}
+                <div class="detail-row">
+                    <span class="detail-label">Phone</span>
+                    <span class="detail-value">{{ store.phone }}</span>
+                </div>
+                {% endif %}
+                {% if store.social_links %}
+                <div class="detail-row">
+                    <span class="detail-label">Social links</span>
+                    <span class="detail-value">
+                        {% for platform, url in store.social_links.items %}
+                            <a href="{{ url }}" target="_blank" rel="noopener" class="me-2">{{ platform }}</a>
+                        {% endfor %}
+                    </span>
+                </div>
+                {% endif %}
+                <div class="detail-row">
+                    <span class="detail-label">Payout details</span>
+                    <span class="detail-value">
+                        {% if store.account_number %}
+                            {{ store.account_holder_name }} · {{ store.bank_name|default:store.bank_code }} · {{ store.account_number }}
+                        {% else %}
+                            <span class="text-muted">Not yet provided</span>
+                        {% endif %}
+                    </span>
+                </div>
+                {% if store.delivery_settings %}
+                <div class="detail-row">
+                    <span class="detail-label">Delivery base</span>
+                    <span class="detail-value">{{ store.delivery_settings.base_state }} / {{ store.delivery_settings.base_lga }} · ₦{{ store.delivery_settings.base_price }}</span>
+                </div>
+                {% if store.delivery_settings.base_price_medium or store.delivery_settings.base_price_large %}
+                <div class="detail-row">
+                    <span class="detail-label">Per-size base</span>
+                    <span class="detail-value">
+                        Small ₦{{ store.delivery_settings.base_price|floatformat:0 }}
+                        {% if store.delivery_settings.base_price_medium %} · Medium ₦{{ store.delivery_settings.base_price_medium|floatformat:0 }}{% endif %}
+                        {% if store.delivery_settings.base_price_large %} · Large ₦{{ store.delivery_settings.base_price_large|floatformat:0 }}{% endif %}
+                    </span>
+                </div>
+                {% endif %}
+                {% endif %}
+                <div class="detail-row">
+                    <span class="detail-label">Payout approved</span>
+                    <span class="detail-value">
+                        {% if store.paystack_subaccount_code %}
+                            <span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>Yes — subaccount created</span>
+                        {% elif store.status == 'verification_failed' or store.status == 'suspended' %}
+                            <span class="text-danger"><i class="bi bi-x-circle-fill me-1"></i>Failed — admin needs to retry</span>
+                        {% else %}
+                            <span class="text-warning"><i class="bi bi-clock me-1"></i>Waiting for approval</span>
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="approval-actions">
+                    {% if store.status == 'draft' %}
+                    <a href="{% url 'stores_vendor:application' %}" class="btn btn-sm btn-primary me-2">
+                        <i class="bi bi-send me-1"></i>Submit application for approval
+                    </a>
+                    {% endif %}
+                    {% if store.status == 'verification_failed' or store.status == 'suspended' %}
+                    <form method="post" action="{% url 'stores_vendor:payout_submit' %}" class="d-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-primary me-2">
+                            <i class="bi bi-arrow-repeat me-1"></i>Reapply for approval
+                        </button>
+                    </form>
+                    {% endif %}
+                    <button type="button" class="btn btn-sm btn-outline-primary me-2" onclick="if(confirm('Are you sure you want to change contents? Changing content will require re-approval.')){ document.getElementById('edit-form').style.display='block'; this.style.display='none'; }">
+                        <i class="bi bi-pencil me-1"></i>Edit details
+                    </button>
+                    <div id="edit-form" style="display:none;" class="mt-3">
+                        <form method="post" action="{% url 'stores_vendor:content_management' %}">
+                            {% csrf_token %}
+                            <div class="mb-3">
+                                <label class="form-label small">Account name</label>
+                                <input type="text" name="account_holder_name" class="form-control form-control-sm" value="{{ store.account_holder_name }}">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small">Bank</label>
+                                <input type="text" name="bank_name" class="form-control form-control-sm" value="{{ store.bank_name }}">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small">Account number</label>
+                                <input type="text" name="account_number" class="form-control form-control-sm" value="{{ store.account_number }}">
+                            </div>
+                            <button type="submit" class="btn btn-sm btn-primary">Save changes</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ms-2" onclick="document.getElementById('edit-form').style.display='none'; document.querySelector('[onclick*=confirm]').style.display='inline-block';">Cancel</button>
+                        </form>
+                    </div>
+                    <p class="small text-muted mb-0 mt-2">
+                        Editing your details will require re-approval from the admin.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

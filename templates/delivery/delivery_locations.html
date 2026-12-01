@@ -1,0 +1,188 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load humanize %}
+{% block content %}
+<style>
+.dp-header { background: linear-gradient(135deg, #059669 0%, #0d9488 100%); padding: 2.5rem 0; margin: -2rem -2rem 2rem -2rem; color: #fff; border-radius: 0; }
+.dp-header h1 { font-size: 2rem; font-weight: 700; margin: 0 0 .5rem; display: flex; align-items: center; gap: 1rem; }
+.dp-header h1 i { font-size: 2.5rem; opacity: .9; }
+.dp-header p { margin: 0; opacity: .95; }
+.dp-card { background: #fff; border-radius: 16px; box-shadow: 0 2px 12px rgba(0,0,0,.08); padding: 2rem; border: 1px solid #e5e7eb; margin-bottom: 2rem; }
+.dp-card h3 { font-size: 1.2rem; font-weight: 700; color: #1f2937; margin: 0 0 1rem; padding-bottom: .75rem; border-bottom: 2px solid #f3f4f6; display: flex; align-items: center; gap: .6rem; }
+.dp-card h3 i { color: #059669; }
+.dp-nav { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.dp-nav a { padding: .5rem 1rem; border-radius: 999px; background: #f3f4f6; color: #374151; text-decoration: none; font-weight: 600; font-size: .88rem; }
+.dp-nav a:hover { background: #059669; color: #fff; }
+.dp-nav a.active { background: #059669; color: #fff; }
+.dp-table { width: 100%; border-collapse: collapse; }
+.dp-table th, .dp-table td { padding: .7rem .9rem; text-align: left; border-bottom: 1px solid #e5e7eb; }
+.dp-table thead th { font-size: .78rem; text-transform: uppercase; letter-spacing: .5px; color: #6b7280; background: #f9fafb; position: sticky; top: 0; }
+.dp-badge { display: inline-block; padding: .2rem .55rem; border-radius: 999px; font-size: .72rem; font-weight: 700; }
+.dp-off { background: #fee2e2; color: #b91c1c; }
+.dp-on { background: #dcfce7; color: #15803d; }
+.dp-input { width: 100%; padding: .5rem .65rem; border: 2px solid #e5e7eb; border-radius: 8px; font-size: .9rem; }
+.dp-btn { padding: .7rem 1.4rem; border-radius: 10px; font-weight: 700; border: none; cursor: pointer; font-size: .95rem; display: inline-flex; align-items: center; gap: .5rem; }
+.dp-btn-primary { background: linear-gradient(135deg, #059669 0%, #0d9488 100%); color: #fff; }
+.dp-btn-ghost { background: #f3f4f6; color: #374151; }
+.dp-scroll { max-height: 70vh; overflow-y: auto; }
+</style>
+
+<div class="dp-header">
+    <div class="container">
+        <h1><i class="bi bi-geo-alt"></i> Delivery Locations</h1>
+        <p>{{ total_locations }} State/LGA pairs mapped to zones across 37 states and the FCT.</p>
+    </div>
+</div>
+
+<div class="container pb-5">
+    <div class="dp-nav">
+        <a href="{% url 'admin_dashboard:delivery_pricing' %}"><i class="bi bi-calculator"></i> Pricing</a>
+        <a href="{% url 'admin_dashboard:delivery_zones' %}"><i class="bi bi-signpost-split"></i> Zones</a>
+        <a href="{% url 'admin_dashboard:delivery_locations' %}" class="active"><i class="bi bi-geo-alt"></i> Locations</a>
+        <a href="{% url 'admin_dashboard:delivery_cities' %}"><i class="bi bi-buildings"></i> Cities</a>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'success' }}">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="dp-card">
+        <h3><i class="bi bi-filter"></i> Move a location to another zone</h3>
+        <form method="post" class="row g-3 align-items-end">
+            {% csrf_token %}
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">State</label>
+                {{ location_form.state }}
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">LGA</label>
+                {{ location_form.lga }}
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Zone</label>
+                {{ location_form.zone }}
+            </div>
+            <div class="col-md-1">
+                <button type="submit" class="dp-btn dp-btn-primary w-100 justify-content-center">
+                    <i class="bi bi-check-lg"></i>
+                </button>
+            </div>
+        </form>
+        <div class="form-text mt-2">
+            Pick a state and LGA, choose the zone it belongs in, and save. Use this when
+            your own knowledge of an area differs from the default mapping.
+        </div>
+    </div>
+
+    <div class="dp-card">
+        <h3><i class="bi bi-list-ul"></i> Locations</h3>
+        <form method="get" class="row g-3 align-items-end mb-3">
+            <div class="col-md-5">
+                <label class="form-label fw-semibold">Filter by state</label>
+                <select name="state" class="dp-input" onchange="this.form.submit()">
+                    <option value="">All states</option>
+                    {% for s in states %}
+                    <option value="{{ s }}" {% if s == selected_state %}selected{% endif %}>{{ s }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-5">
+                <label class="form-label fw-semibold">Filter by zone</label>
+                <select name="zone" class="dp-input" onchange="this.form.submit()">
+                    <option value="">All zones</option>
+                    {% for z in zones %}
+                    <option value="{{ z.pk }}" {% if z.pk|stringformat:'s' == selected_zone %}selected{% endif %}>
+                        {{ z.name }} ({{ z.location_total }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </form>
+
+        <div class="dp-scroll">
+            <table class="dp-table">
+                <thead>
+                    <tr>
+                        <th>LGA</th>
+                        <th>State</th>
+                        <th>Zone</th>
+                        <th>Checkout</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for loc in locations %}
+                    <tr>
+                        <td class="fw-semibold">{{ loc.lga }}</td>
+                        <td>{{ loc.state }}</td>
+                        <td>
+                            {{ loc.zone.name }}
+                            <span class="text-muted">&times;{{ loc.zone.multiplier }}</span>
+                            {% if loc.zone_source == 'manual' %}
+                                <span class="dp-badge dp-inherit" title="Set by hand - recalculation will not overwrite this">manual</span>                            {% endif %}
+                            {% if loc.distance_km %}
+                                <div class="text-muted small">{{ loc.distance_km|floatformat:0 }} km from base</div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <form method="post" class="d-inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="toggle_lga" value="{{ loc.pk }}">
+                                <button type="submit" class="dp-btn py-1 px-2 {% if loc.is_active %}dp-btn-primary{% else %}dp-btn-ghost{% endif %}"
+                                        title="{% if loc.is_active %}Hide from checkout{% else %}Show at checkout{% endif %}">
+                                    <i class="bi bi-{% if loc.is_active %}eye-fill{% else %}eye-slash{% endif %}"></i>
+                                </button>
+                            </form>
+                            {% if loc.zone.is_available %}
+                                <span class="dp-badge dp-on">Zone on</span>
+                            {% else %}
+                                <span class="dp-badge dp-off">Zone off</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4" class="text-center text-muted py-4">No locations match this filter.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    // The LGA list depends on the chosen state, so fetch it on change.
+    const stateSel = document.querySelector('select[name="state"]');
+    const lgaSel = document.querySelector('select[name="lga"]');
+    if (!stateSel || !lgaSel) return;
+
+    const initialState = stateSel.value;
+
+    function fillLGAs(state) {
+        lgaSel.innerHTML = '<option value="">Loading...</option>';
+        if (!state) {
+            lgaSel.innerHTML = '<option value="">Select a state first</option>';
+            return;
+        }
+        fetch('/delivery/lgas/?state=' + encodeURIComponent(state))
+            .then(r => r.json())
+            .then(data => {
+                lgaSel.innerHTML = '<option value="">Select an LGA</option>';
+                (data.lgas || []).forEach(item => {
+                    const opt = document.createElement('option');
+                    opt.value = item.lga;
+                    opt.textContent = item.lga;
+                    lgaSel.appendChild(opt);
+                });
+            })
+            .catch(() => {
+                lgaSel.innerHTML = '<option value="">Could not load LGAs</option>';
+            });
+    }
+
+    stateSel.addEventListener('change', () => fillLGAs(stateSel.value));
+    if (initialState) fillLGAs(initialState);
+})();
+</script>
+{% endblock %}

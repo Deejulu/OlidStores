@@ -1,0 +1,967 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<style>
+:root {
+    /* Light mode colors */
+    --bg-primary: #ffffff;
+    --bg-secondary: #f8f9fa;
+    --bg-tertiary: #e9ecef;
+    --text-primary: #212529;
+    --text-secondary: #6c7580;
+    --text-muted: #868e96;
+    --border-color: #dee2e6;
+    --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1);
+    --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+    --accent-primary: #667eea;
+    --accent-secondary: #764ba2;
+    --success-bg: #d1fae5;
+    --success-text: #065f46;
+    --warning-bg: #fef3c7;
+    --warning-text: #92400e;
+    --info-bg: #dbeafe;
+    --info-text: #1e40af;
+    --danger-bg: #fee2e2;
+    --danger-text: #991b1b;
+}
+
+[data-theme="dark"] {
+    /* Dark mode colors */
+    --bg-primary: #1a1d24;
+    --bg-secondary: #22252c;
+    --bg-tertiary: #2b2e36;
+    --text-primary: #e9ecef;
+    --text-secondary: #adb5bd;
+    --text-muted: #6c757d;
+    --border-color: #3d4148;
+    --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.3);
+    --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.3);
+    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.4);
+    --success-bg: #064e3b;
+    --success-text: #a7f3d0;
+    --warning-bg: #78350f;
+    --warning-text: #fde68a;
+    --info-bg: #1e3a8a;
+    --info-text: #bfdbfe;
+    --danger-bg: #7f1d1d;
+    --danger-text: #fecaca;
+}
+
+/* Base Styles */
+.order-detail-wrapper {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: var(--bg-secondary);
+    min-height: 100vh;
+    padding: 1.5rem 0 3rem;
+}
+
+/* Header */
+.order-page-header {
+    background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+    border-radius: 12px;
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+    box-shadow: var(--shadow-lg);
+    color: white;
+}
+
+.order-title {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0 0 0.5rem 0;
+    font-weight: 700;
+    font-size: 1.75rem;
+}
+
+.order-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+    opacity: 0.9;
+    margin-bottom: 1rem;
+}
+
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: rgba(255, 255, 255, 0.9);
+    text-decoration: none;
+    font-weight: 500;
+    transition: all 0.2s;
+}
+
+.back-link:hover {
+    color: white;
+    transform: translateX(-3px);
+}
+
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.5rem 1rem;
+    border-radius: 50px;
+    font-weight: 600;
+    font-size: 0.875rem;
+    margin-left: auto;
+}
+
+.status-pending { background: linear-gradient(135deg, #f59e0b, #d97706); color: white; }
+.status-processing { background: rgba(6, 182, 212, 0.9); color: white; }
+.status-shipped { background: rgba(59, 130, 246, 0.9); color: white; }
+.status-delivered, .status-completed { background: rgba(16, 185, 129, 0.9); color: white; }
+.status-cancelled { background: rgba(239, 68, 68, 0.9); color: white; }
+
+/* Grid Layout */
+.order-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 1.5rem;
+}
+
+/* Cards */
+.card {
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 1.5rem;
+    overflow: hidden;
+    transition: box-shadow 0.3s;
+}
+
+.card:hover {
+    box-shadow: var(--shadow-md);
+}
+
+.card-header {
+    background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+    color: white;
+    padding: 1rem 1.25rem;
+    font-weight: 700;
+    font-size: 1.1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.card-icon {
+    width: 36px;
+    height: 36px;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.card-body {
+    padding: 1.25rem;
+}
+
+/* Info Rows */
+.info-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.info-row:last-child {
+    border-bottom: none;
+}
+
+.info-label {
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.info-value {
+    color: var(--text-primary);
+    font-weight: 600;
+    text-align: right;
+    word-break: break-word;
+    max-width: 60%;
+}
+
+.info-value-highlight {
+    color: var(--accent-primary);
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
+/* Status Badge Small */
+.badge-sm {
+    padding: 0.25rem 0.75rem;
+    border-radius: 50px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.badge-success { background: var(--success-bg); color: var(--success-text); }
+.badge-warning { background: var(--warning-bg); color: var(--warning-text); }
+.badge-info { background: var(--info-bg); color: var(--info-text); }
+.badge-danger { background: var(--danger-bg); color: var(--danger-text); }
+
+/* Alert Boxes */
+.alert-box {
+    padding: 1rem 1.25rem;
+    border-radius: 10px;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: start;
+    gap: 0.75rem;
+}
+
+.alert-warning {
+    background: var(--warning-bg);
+    color: var(--warning-text);
+    border-left: 4px solid #f59e0b;
+}
+
+.alert-info {
+    background: var(--info-bg);
+    color: var(--info-text);
+    border-left: 4px solid #3b82f6;
+}
+
+.alert-icon {
+    font-size: 1.5rem;
+    flex-shrink: 0;
+}
+
+.alert-title {
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+    font-size: 0.95rem;
+}
+
+.alert-text {
+    font-size: 0.85rem;
+    line-height: 1.5;
+}
+
+/* Customer Card */
+.customer-profile {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    background-color: var(--bg-secondary);
+    border-radius: 10px;
+    margin-bottom: 1rem;
+}
+
+.customer-avatar {
+    width: 48px;
+    height: 48px;
+    background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1.2rem;
+}
+
+.customer-name {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.customer-role {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.contact-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.contact-item:last-child {
+    border-bottom: none;
+}
+
+.contact-icon {
+    width: 32px;
+    height: 32px;
+    background: var(--bg-secondary);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent-primary);
+}
+
+.contact-link {
+    color: var(--accent-primary);
+    text-decoration: none;
+    font-weight: 600;
+    transition: color 0.2s;
+}
+
+.contact-link:hover {
+    color: var(--accent-secondary);
+}
+
+/* Form Styles */
+.form-group {
+    margin-bottom: 1.25rem;
+}
+
+.form-label {
+    display: block;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 0.5rem;
+    font-size: 0.9rem;
+}
+
+.form-control {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border: 2px solid var(--border-color);
+    border-radius: 8px;
+    font-size: 0.95rem;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    transition: all 0.2s;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+.form-control::placeholder {
+    color: var(--text-muted);
+}
+
+textarea.form-control {
+    min-height: 80px;
+    resize: vertical;
+}
+
+/* Button */
+.btn-primary {
+    width: 100%;
+    padding: 0.85rem;
+    background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    transition: all 0.3s;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+}
+
+/* Items Table */
+.items-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.items-table thead {
+    background-color: var(--bg-secondary);
+}
+
+.items-table th {
+    padding: 0.85rem 1rem;
+    text-align: left;
+    font-weight: 700;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-secondary);
+    border-bottom: 2px solid var(--border-color);
+}
+
+.items-table td {
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--border-color);
+    color: var(--text-primary);
+}
+
+.items-table tbody tr:hover {
+    background-color: var(--bg-secondary);
+}
+
+.product-name {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.product-variant {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+/* Product thumbnails in order line items */
+.item-thumb,
+.item-thumb-placeholder {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 6px;
+    object-fit: cover;
+    flex-shrink: 0;
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    color: var(--text-muted);
+    font-weight: 700;
+    font-size: 0.9rem;
+    letter-spacing: 0.5px;
+}
+
+                                    .item-image-cell,
+    .item-image {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding-right: 0.25rem;
+    }
+    .thumb-link { cursor: zoom-in; }
+
+.text-center {
+    text-align: center !important;
+}
+
+.text-right {
+    text-align: right !important;
+}
+
+.font-bold {
+    font-weight: 700;
+}
+
+/* Table Footer Summary */
+.table-summary {
+    padding: 1rem;
+    background-color: var(--bg-secondary);
+}
+
+.summary-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.4rem 0;
+    font-size: 0.95rem;
+}
+
+.summary-row.total {
+    border-top: 2px solid var(--border-color);
+    padding-top: 0.75rem;
+    margin-top: 0.5rem;
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+.summary-label {
+    color: var(--text-secondary);
+}
+
+.summary-value {
+    color: var(--text-primary);
+    font-weight: 700;
+}
+
+.summary-value-total {
+    color: var(--accent-primary);
+    font-size: 1.25rem;
+}
+
+/* Responsive Design */
+@media (max-width: 992px) {
+    .order-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .order-title {
+        font-size: 1.5rem;
+    }
+}
+
+@media (max-width: 768px) {
+    .order-detail-wrapper {
+        padding: 1rem 0 2rem;
+    }
+    
+    .order-page-header {
+        padding: 1.5rem;
+    }
+    
+    .order-title {
+        font-size: 1.3rem;
+    }
+    
+    .order-meta {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.25rem;
+    }
+    
+    .status-badge {
+        margin-left: 0;
+        margin-top: 0.5rem;
+    }
+    
+    .card-body {
+        padding: 1rem;
+    }
+    
+    .info-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.25rem;
+    }
+    
+    .info-value {
+        text-align: left;
+        max-width: 100%;
+    }
+    
+    .items-table {
+        display: none;
+    }
+    
+    .items-mobile {
+        display: block;
+    }
+}
+
+@media (min-width: 769px) {
+    .items-mobile {
+        display: none;
+    }
+}
+
+/* Mobile Item Cards */
+.item-card {
+    background-color: var(--bg-secondary);
+    border-radius: 10px;
+    padding: 1rem;
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--border-color);
+}
+
+.item-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+}
+
+.item-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.3rem 0;
+    font-size: 0.9rem;
+}
+
+.item-row-label {
+    color: var(--text-secondary);
+}
+
+.item-row-value {
+    color: var(--text-primary);
+    font-weight: 600;
+}
+</style>
+
+<div class="order-detail-wrapper">
+    <div class="container">
+        <!-- Header -->
+        <div class="order-page-header">
+            <div class="d-flex justify-content-between align-items-start flex-wrap">
+                <div>
+                    <h1 class="order-title">
+                        <i class="bi bi-receipt"></i>
+                        Order #{{ order.id }}
+                    </h1>
+                    <div class="order-meta">
+                        <i class="bi bi-calendar3"></i>
+                        {{ order.created_at|date:"M d, Y" }} at {{ order.created_at|date:"H:i" }}
+                        {% if order.updated_at != order.created_at %}
+                        &nbsp;•&nbsp; Updated {{ order.updated_at|date:"M d, Y H:i" }}
+                        {% endif %}
+                    </div>
+                </div>
+                <span class="status-badge status-{{ order.status|lower }}">
+                    {% if order.status == 'Pending' %}
+                        <i class="bi bi-clock"></i> Pending
+                    {% elif order.status == 'Processing' %}
+                        <i class="bi bi-arrow-repeat"></i> Processing
+                    {% elif order.status == 'Shipped' %}
+                        <i class="bi bi-truck"></i> Shipped
+                    {% elif order.status == 'Delivered' %}
+                        <i class="bi bi-check-circle"></i> Delivered
+                    {% elif order.status == 'Completed' %}
+                        <i class="bi bi-check-circle-fill"></i> Completed
+                    {% else %}
+                        <i class="bi bi-x-circle"></i> {{ order.status }}
+                    {% endif %}
+                </span>
+            </div>
+            <a href="{% url 'admin_dashboard:order_list' %}" class="back-link">
+                <i class="bi bi-arrow-left"></i> Back to Orders
+            </a>
+        </div>
+        
+        <!-- Grid Layout -->
+        <div class="order-grid">
+            <!-- Left Column -->
+            <div>
+                <!-- Order Summary -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon"><i class="bi bi-info-circle"></i></div>
+                        Order Summary
+                    </div>
+                    <div class="card-body">
+                        <div class="info-row">
+                            <span class="info-label"><i class="bi bi-hash"></i> Order ID</span>
+                            <span class="info-value">#{{ order.id }}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label"><i class="bi bi-currency-exchange"></i> Subtotal</span>
+                            <span class="info-value">₦{{ order.total|floatformat:2 }}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label"><i class="bi bi-truck"></i> Delivery Fee</span>
+                            <span class="info-value">₦{{ order.delivery_fee|floatformat:2 }}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label"><i class="bi bi-cash-stack"></i> Grand Total</span>
+                            <span class="info-value info-value-highlight">₦{{ order.grand_total|floatformat:2 }}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label"><i class="bi bi-geo-alt"></i> Address</span>
+                            <span class="info-value">{{ order.delivery_address }}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label"><i class="bi bi-box-seam"></i> Delivery</span>
+                            <span class="info-value">{{ order.get_delivery_option_display }}</span>
+                        </div>
+                        {% if order.notes %}
+                        <div class="info-row">
+                            <span class="info-label"><i class="bi bi-sticky"></i> Notes</span>
+                            <span class="info-value">{{ order.notes }}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <!-- Payment Information -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon"><i class="bi bi-credit-card"></i></div>
+                        Payment Information
+                    </div>
+                    <div class="card-body">
+                        <div class="info-row">
+                            <span class="info-label"><i class="bi bi-wallet2"></i> Method</span>
+                            <span class="info-value">
+                                {% if payment_method == 'paystack' %}
+                                    <span style="color: #059669;"><i class="bi bi-credit-card-fill"></i> Paystack</span>
+                                {% elif payment_method == 'manual' %}
+                                    <span style="color: #3b82f6;"><i class="bi bi-file-earmark-text-fill"></i> Manual Receipt</span>
+                                {% else %}
+                                    <span style="color: var(--text-muted);">Not specified</span>
+                                {% endif %}
+                            </span>
+                        </div>
+                        
+                        {% if payment_method == 'paystack' %}
+                        <div class="info-row">
+                            <span class="info-label"><i class="bi bi-upc-scan"></i> Reference</span>
+                            <span class="info-value" style="font-family: monospace; font-size: 0.9rem;">{{ paystack_payment.reference }}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label"><i class="bi bi-credit-card-2-front"></i> Channel</span>
+                            <span class="info-value" style="text-transform: capitalize;">{{ paystack_payment.payment_method|default:'N/A' }}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label"><i class="bi bi-patch-check"></i> Status</span>
+                            <span class="info-value">
+                                <span class="badge-sm badge-success"><i class="bi bi-check-circle-fill"></i> Success</span>
+                            </span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label"><i class="bi bi-cash"></i> Amount Paid</span>
+                            <span class="info-value" style="color: #059669;">₦{{ paystack_payment.amount|floatformat:2 }}</span>
+                        </div>
+                        {% elif payment_method == 'manual' %}
+                        <div class="info-row">
+                            <span class="info-label"><i class="bi bi-file-earmark-check"></i> Receipt</span>
+                            <span class="info-value">
+                                <a href="{{ order.receipt.url }}" target="_blank" class="contact-link">
+                                    <i class="bi bi-download"></i> View Receipt
+                                </a>
+                            </span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label"><i class="bi bi-patch-check"></i> Verification</span>
+                            <span class="info-value">
+                                {% if order.status == 'Pending' %}
+                                    <span class="badge-sm badge-warning"><i class="bi bi-hourglass-split"></i> Pending</span>
+                                {% else %}
+                                    <span class="badge-sm badge-success"><i class="bi bi-check-circle-fill"></i> Verified</span>
+                                {% endif %}
+                            </span>
+                        </div>
+                        {% else %}
+                        <div class="info-row">
+                            <span class="info-label">Status</span>
+                            <span class="info-value">
+                                <span class="badge-sm badge-warning">Payment method not specified</span>
+                            </span>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <!-- Order Items -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon"><i class="bi bi-cart3"></i></div>
+                        Order Items ({{ order.items.count }})
+                    </div>
+                    <div class="card-body p-0">
+                        <!-- Desktop Table -->
+                        <table class="items-table">
+                            <thead>
+                                <tr>
+                                    <th></th>
+                                    <th>Product</th>
+                                    <th>Variant</th>
+                                    <th class="text-center">Qty</th>
+                                    <th class="text-right">Price</th>
+                                    <th class="text-right">Subtotal</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in order.items.all %}
+                                <tr>
+                                    <td class="item-image-cell">
+                                        {% if item.product and item.product.image %}
+                                            <a href="{{ item.product.image.url }}" target="_blank" rel="noopener noreferrer" class="thumb-link"><img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" class="item-thumb"></a>
+                                        {% else %}
+                                            {% if item.product %}
+                                                <span class="item-thumb-placeholder">{{ item.product.name|first|upper }}</span>
+                                            {% else %}<span class="item-thumb-placeholder">—</span>{% endif %}
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="product-name">{{ item.product.name }}</div>
+                                    </td>
+                                    <td>
+                                        <div class="product-variant">{{ item.variant.name|default:"—" }}</div>
+                                    </td>
+                                    <td class="text-center font-bold">{{ item.quantity }}</td>
+                                    <td class="text-right">₦{{ item.price|floatformat:2 }}</td>
+                                    <td class="text-right font-bold">₦{{ item.subtotal|floatformat:2 }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        
+                        <!-- Mobile Cards -->
+                        <div class="items-mobile" style="padding: 1rem;">
+                            {% for item in order.items.all %}
+                            <div class="item-card">
+                                <div class="item-header">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="item-image">
+                                            {% if item.product and item.product.image %}
+                                                <a href="{{ item.product.image.url }}" target="_blank" rel="noopener noreferrer" class="thumb-link"><img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" class="item-thumb"></a>
+                                            {% else %}
+                                                {% if item.product %}
+                                                    <span class="item-thumb-placeholder">{{ item.product.name|first|upper }}</span>
+                                                {% else %}<span class="item-thumb-placeholder">—</span>{% endif %}
+                                            {% endif %}
+                                        </div>
+                                        <div class="product-name">{{ item.product.name }}</div>
+                                    </div>
+                                    <div class="font-bold">₦{{ item.subtotal|floatformat:2 }}</div>
+                                </div>
+                                <div class="item-row">
+                                    <span class="item-row-label">Variant:</span>
+                                    <span class="item-row-value">{{ item.variant.name|default:"—" }}</span>
+                                </div>
+                                <div class="item-row">
+                                    <span class="item-row-label">Quantity:</span>
+                                    <span class="item-row-value">{{ item.quantity }}</span>
+                                </div>
+                                <div class="item-row">
+                                    <span class="item-row-label">Price:</span>
+                                    <span class="item-row-value">₦{{ item.price|floatformat:2 }}</span>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        
+                        <!-- Summary -->
+                        <div class="table-summary">
+                            <div class="summary-row">
+                                <span class="summary-label">Delivery Fee</span>
+                                <span class="summary-value">₦{{ order.delivery_fee|floatformat:2 }}</span>
+                            </div>
+                            <div class="summary-row total">
+                                <span class="summary-label">Total</span>
+                                <span class="summary-value summary-value-total">₦{{ order.grand_total|floatformat:2 }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Right Column -->
+            <div>
+                <!-- Customer -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon"><i class="bi bi-person"></i></div>
+                        Customer
+                    </div>
+                    <div class="card-body">
+                        <div class="customer-profile">
+                            <div class="customer-avatar">{{ order.user.first_name.0|upper }}</div>
+                            <div>
+                                <h4 class="customer-name">{{ order.user.get_full_name }}</h4>
+                                <div class="customer-role">@{{ order.user.username }}{% if order.user.is_staff %} • admin{% endif %}</div>
+                            </div>
+                        </div>
+                        
+                        <div class="contact-item">
+                            <div class="contact-icon"><i class="bi bi-telephone"></i></div>
+                            <span>{{ order.phone }}</span>
+                        </div>
+                        
+                        <div class="contact-item">
+                            <div class="contact-icon"><i class="bi bi-envelope"></i></div>
+                            <a href="mailto:{{ order.user.email }}" class="contact-link">{{ order.user.email }}</a>
+                        </div>
+                        
+                        <div class="contact-item">
+                            <div class="contact-icon"><i class="bi bi-whatsapp"></i></div>
+                            <a href="https://wa.me/{{ order.phone }}" target="_blank" class="contact-link">WhatsApp</a>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Update Order -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon"><i class="bi bi-pencil-square"></i></div>
+                        Update Order
+                    </div>
+                    <div class="card-body">
+                        {% if payment_method == 'paystack' %}
+                        <div class="alert-box alert-warning">
+                            <i class="bi bi-shield-lock-fill alert-icon"></i>
+                            <div>
+                                <div class="alert-title">
+                                    <i class="bi bi-credit-card-fill"></i> Paystack Payment Confirmed
+                                </div>
+                                <div class="alert-text">
+                                    This order has a <strong>successful Paystack payment</strong> ({{ paystack_payment.reference }}) for <strong>₦{{ paystack_payment.amount|floatformat:2 }}</strong>.
+                                    <br>Status is locked to prevent reversing confirmed payment.
+                                </div>
+                            </div>
+                        </div>
+                        {% elif payment_method == 'manual' %}
+                        <div class="alert-box alert-info">
+                            <i class="bi bi-file-earmark-text-fill alert-icon"></i>
+                            <div>
+                                <div class="alert-title">
+                                    <i class="bi bi-upload"></i> Manual Payment Receipt
+                                </div>
+                                <div class="alert-text">
+                                    Customer uploaded payment receipt. 
+                                    <a href="{{ order.receipt.url }}" target="_blank" style="font-weight: 700; text-decoration: underline;">View Receipt</a>
+                                    <br><strong>Verify payment before updating to Processing/Shipped.</strong>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        <form method="post">
+                            {% csrf_token %}
+                            
+                            <div class="form-group">
+                                <label for="id_status" class="form-label">
+                                    <i class="bi bi-flag me-1"></i> Status
+                                </label>
+                                {{ form.status }}
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="id_notes" class="form-label">
+                                    <i class="bi bi-sticky me-1"></i> Notes
+                                </label>
+                                {{ form.notes }}
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="id_delivery_fee" class="form-label">
+                                    <i class="bi bi-truck me-1"></i> Delivery Fee (₦)
+                                </label>
+                                {{ form.delivery_fee }}
+                            </div>
+                            
+                            <button type="submit" class="btn-primary">
+                                <i class="bi bi-check-circle"></i> Update Order
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Style form fields
+document.querySelectorAll('form select, form textarea, form input[type="text"], form input[type="number"]').forEach(el => {
+    el.classList.add('form-control');
+});
+
+// Hide default Django form labels
+document.querySelectorAll('form p > label').forEach(l => l.style.display = 'none');
+document.querySelectorAll('form p').forEach(p => {
+    p.style.margin = '0';
+    p.style.padding = '0';
+});
+</script>
+{% endblock %}

@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% comment %}
+The vendor's dashboard: the admin's "Personal Shop" page, personalised.
+
+It is not a copy of that page. The cards come from stores/dashboard_cards.py and
+are rendered by templates/shops/_dashboard_cards.html, which the admin's page
+uses too - one grid, two datasets. Personalisation is data: which URLs a card
+points at, the shop's name, and the figures in the stats partial.
+
+Cards whose destination has no vendor equivalent are rendered inert with a note
+rather than aimed at something unrelated or dropped. Dropping them would make
+the two grids different lengths, which is what makes two dashboards read as two
+different products; pointing "View Analytics" at the activity log is worse
+still, because the vendor only discovers it by clicking.
+{% endcomment %}
+
+{% block extra_css %}
+{% if store.shop_font_family and store.shop_font_family != 'inherit' %}
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family={{ store.shop_font_family|urlencode }}:wght@400;600;700&display=swap">
+{% endif %}
+{% endblock %}
+
+{% block content %}
+{% include 'admin_dashboard/_admin_cards_style.html' %}
+<div class="admin-dashboard">
+    <div class="container py-4">
+        <div class="admin-header">
+            {% comment %}
+Titled "My Dashboard", not "My Shop". This page is the tool panel: the cards
+that manage products, orders and payments. "My Shop" is the storefront - the
+second header link - and calling this one that sent the owner to their
+management screen when they asked to see their shop.
+{% endcomment %}
+<h1>🏪 My Dashboard</h1>
+            <p class="d-flex align-items-center gap-2">
+                {% if store.logo %}<img src="{{ store.logo.url }}" alt="{{ store.name }} logo" style="max-height:32px;max-width:80px;object-fit:contain;">{% endif %}
+                <span style="font-family: {% if store.shop_font_family and store.shop_font_family != 'inherit' %}'{{ store.shop_font_family }}', {% endif %}inherit; font-style: {% if store.shop_font_style == 'italic' %}italic{% else %}normal{% endif %}; font-weight: {% if store.shop_font_style == 'bold' %}700{% else %}600{% endif %};">Your shop, <strong>{{ store.name }}</strong> &mdash; and the tools that go with it</span>
+                <span class="badge {% if store.status == 'active' %}bg-success{% elif store.status == 'draft' %}bg-warning text-dark{% elif store.status == 'submitted' %}bg-info text-dark{% elif store.status == 'suspended' %}bg-danger{% else %}bg-secondary{% endif %} ms-2">{{ store.get_status_display }}</span>
+            </p>
+        </div>
+
+        {% if store.status == 'draft' %}
+        <div class="alert alert-info">
+            <strong>Your shop is in draft.</strong>
+            Complete your payout details and submit your shop for approval so an admin can review it.
+            <a href="{% url 'stores_vendor:application' %}" class="alert-link">Submit application</a>
+            or
+            <a href="{% url 'stores_vendor:payout' %}" class="alert-link">Vendor Approval</a>.
+        </div>
+        {% elif store.status == 'submitted' %}
+        <div class="alert alert-info">
+            <strong>Your shop has been submitted.</strong>
+            An admin will review it. You can still update details from your dashboard while you wait.
+        </div>
+        {% endif %}
+        {% if suspended %}
+        <div class="alert alert-warning">
+            <strong>Your shop is not public right now.</strong>
+            Customers cannot reach your storefront. Everything below still works so you
+            can see where things stand.
+        </div>
+        {% endif %}
+
+        <div class="shop-url-bar mb-4 d-flex align-items-center gap-2" style="background:#f8fafc;padding:.5rem;border-radius:8px;border:1px solid #e2e8f0;">
+            <input type="text" readonly value="{{ request.scheme }}://{{ request.get_host }}{% url 'stores:shop_home' store.slug %}" class="form-control form-control-sm" id="vendorShopUrlInput">
+            <button class="btn btn-sm btn-outline-secondary" onclick="navigator.clipboard.writeText(document.getElementById('vendorShopUrlInput').value);this.textContent='Copied!';setTimeout(()=>this.textContent='Copy',1500);">Copy</button>
+        </div>
+            {% comment %}
+            The owner's own storefront, served whatever the shop's status. The
+            public /shops/<slug>/ page refuses a shop that is not ACTIVE, so
+            linking there sent every new vendor to a "shop is not currently
+            available" page for their own shop.
+            {% endcomment %}
+            <a href="{% url 'stores_vendor:shop_preview' %}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-shop me-1"></i>{% if store.status == 'active' %}My storefront{% else %}Preview my shop{% endif %}
+            </a>
+            {% if store.status == 'active' %}
+            {% comment %}
+            The public shop pages only resolve for an ACTIVE shop, so on a draft
+            they would be dead links. Preview covers the storefront; the gallery
+            and contact pages wait until the shop is actually open.
+            {% endcomment %}
+            <a href="{% url 'stores:shop_lookbook' store.slug %}" class="btn btn-sm btn-outline-secondary">
+                Lookbook
+            </a>
+            <a href="{% url 'stores:shop_contact' store.slug %}" class="btn btn-sm btn-outline-secondary">
+                Contact
+            </a>
+            {% else %}
+            <span class="align-self-center small text-muted">
+                Your shop is a {{ store.get_status_display|lower }} shop, so customers cannot open it yet.
+            </span>
+            {% endif %}
+        </div>
+
+{% comment %}
+No figures strip above the cards. There was one here while the vendor had no
+analytics page of their own, and it was the wrong answer twice over: it pushed
+the numbers above the tools that change them, and it made this page differ from
+the admin's, which is the one page the two are supposed to share. The Analytics
+card now opens the same analytics screen the admin uses, scoped to this shop.
+{% endcomment %}
+{% include 'shops/_dashboard_cards.html' %}
+    </div>
+</div>
+{% endblock %}

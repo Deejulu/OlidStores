@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Universal Search{% endblock %}
+
+{% block content %}
+{% include 'admin_dashboard/_admin_cards_style.html' %}
+<div class="admin-dashboard">
+<div class="container py-4">
+	<div class="admin-header mb-4">
+		<h1><i class="fas fa-magnifying-glass"></i> Universal Search</h1>
+		<p class="text-muted">Search across all vendors, products, orders, payments, refunds, categories, customers and reviews</p>
+	</div>
+
+	<form method="get" class="row g-2 mb-4">
+		<div class="col-md-9">
+			<input type="search" name="q" value="{{ query }}" class="form-control form-control-lg"
+				placeholder="Search vendors, products, orders, payments, customers..." autofocus>
+		</div>
+		<div class="col-md-3 d-grid">
+			<button type="submit" class="btn btn-primary btn-lg">Search</button>
+		</div>
+	</form>
+
+	{% if query %}
+	<h4 class="mb-3">Results for "{{ query }}" — <strong>{{ total }}</strong> match{{ total|pluralize }}</h4>
+
+	{% if results.vendors %}
+	<div class="card mb-3">
+		<div class="card-header bg-primary text-white"><i class="fas fa-store"></i> Vendors ({{ results.vendors|length }})</div>
+		<div class="card-body p-0">
+			<table class="table table-sm table-hover m-0">
+				<thead><tr><th>Shop</th><th>Owner</th><th>Status</th></tr></thead>
+				<tbody>
+					{% for store in results.vendors %}
+					<tr>
+						<td><a href="{% url 'stores_admin:admin_store' store.slug %}">{{ store.name }}</a><div class="text-muted small">/{{ store.slug }}</div></td>
+						<td>{{ store.owner.username }}</td>
+						<td><span class="badge bg-{% if store.status == 'active' %}success{% elif store.status == 'suspended' %}danger{% elif store.status == 'submitted' %}warning text-dark{% else %}light text-dark{% endif %}">{{ store.get_status_display }}</span></td>
+					</tr>
+					{% endfor %}
+				</tbody>
+			</table>
+		</div>
+	</div>
+	{% endif %}
+
+	{% if results.products %}
+	<div class="card mb-3">
+		<div class="card-header"><i class="fas fa-box"></i> Products ({{ results.products|length }})</div>
+		<div class="card-body p-0">
+			<table class="table table-sm table-hover m-0">
+				<thead><tr><th>Name</th><th>Shop</th></tr></thead>
+				<tbody>
+					{% for product in results.products %}
+					<tr>
+						<td>{{ product.name }}</td>
+						<td class="text-muted small">{{ product.store.name }}</td>
+					</tr>
+					{% endfor %}
+				</tbody>
+			</table>
+		</div>
+	</div>
+	{% endif %}
+
+	{% if results.categories %}
+	<div class="card mb-3">
+		<div class="card-header"><i class="fas fa-layer-group"></i> Categories ({{ results.categories|length }})</div>
+		<div class="card-body p-0">
+			<table class="table table-sm table-hover m-0">
+				<thead><tr><th>Name</th><th>Shop</th></tr></thead>
+				<tbody>
+					{% for cat in results.categories %}
+					<tr>
+						<td>{{ cat.name }}</td>
+						<td class="text-muted small">{{ cat.store.name }}</td>
+					</tr>
+					{% endfor %}
+				</tbody>
+			</table>
+		</div>
+	</div>
+	{% endif %}
+
+	{% if results.orders %}
+	<div class="card mb-3">
+		<div class="card-header"><i class="fas fa-receipt"></i> Orders ({{ results.orders|length }})</div>
+		<div class="card-body p-0">
+			<table class="table table-sm table-hover m-0">
+				<thead><tr><th>Order #</th><th>Customer</th><th>Shop</th><th>Status</th></tr></thead>
+				<tbody>
+					{% for order in results.orders %}
+					<tr>
+						<td>{{ order.number|default:order.id }}</td>
+						<td>{{ order.full_name }}</td>
+						<td class="text-muted small">{{ order.store.name }}</td>
+						<td><span class="badge bg-secondary">{{ order.get_status_display }}</span></td>
+					</tr>
+					{% endfor %}
+				</tbody>
+			</table>
+		</div>
+	</div>
+	{% endif %}
+
+	{% if results.payments %}
+	<div class="card mb-3">
+		<div class="card-header"><i class="fas fa-credit-card"></i> Payments ({{ results.payments|length }})</div>
+		<div class="card-body p-0">
+			<table class="table table-sm table-hover m-0">
+				<thead><tr><th>Reference</th><th>Shop</th><th>Amount</th><th>Status</th></tr></thead>
+				<tbody>
+					{% for payment in results.payments %}
+					<tr>
+						<td class="text-monospace">{{ payment.reference|truncatechars:30 }}</td>
+						<td class="text-muted small">{{ payment.store.name|default:"—" }}</td>
+						<td>{{ payment.amount|default:'—' }}</td>
+						<td><span class="badge bg-{% if payment.status == 'success' %}success{% elif payment.status == 'pending' %}warning text-dark{% else %}danger{% endif %}">{{ payment.status }}</span></td>
+					</tr>
+					{% endfor %}
+				</tbody>
+			</table>
+		</div>
+	</div>
+	{% endif %}
+
+	{% if results.refunds %}
+	<div class="card mb-3">
+		<div class="card-header"><i class="fas fa-undo"></i> Refunds ({{ results.refunds|length }})</div>
+		<div class="card-body p-0">
+			<table class="table table-sm table-hover m-0">
+				<thead><tr><th>Reference</th><th>Shop</th><th>Amount</th></tr></thead>
+				<tbody>
+					{% for refund in results.refunds %}
+					<tr>
+						<td class="text-monospace">{{ refund.reference|default:"manual"|truncatechars:30 }}</td>
+						<td class="text-muted small">{{ refund.store.name }}</td>
+						<td>{{ refund.amount }}</td>
+					</tr>
+					{% endfor %}
+				</tbody>
+			</table>
+		</div>
+	</div>
+	{% endif %}
+
+	{% if results.customers %}
+	<div class="card mb-3">
+		<div class="card-header"><i class="fas fa-user"></i> Customers ({{ results.customers|length }})</div>
+		<div class="card-body p-0">
+			<table class="table table-sm table-hover m-0">
+				<thead><tr><th>Username</th><th>Email</th><th>Name</th><th>Phone</th></tr></thead>
+				<tbody>
+					{% for user in results.customers %}
+					<tr>
+						<td>{{ user.username }}</td>
+						<td>{{ user.email|default:"—" }}</td>
+						<td>{{ user.get_full_name|default:"—" }}</td>
+						<td>{{ user.phone|default:"—" }}</td>
+					</tr>
+					{% endfor %}
+				</tbody>
+			</table>
+		</div>
+	</div>
+	{% endif %}
+
+	{% if results.reviews %}
+	<div class="card mb-3">
+		<div class="card-header"><i class="fas fa-star"></i> Reviews ({{ results.reviews|length }})</div>
+		<div class="card-body p-0">
+			<table class="table table-sm table-hover m-0">
+				<thead><tr><th>Rating</th><th>Title</th><th>Product</th><th>Shop</th></tr></thead>
+				<tbody>
+					{% for review in results.reviews %}
+					<tr>
+						<td>{{ review.rating }}/5</td>
+						<td>{{ review.title }}</td>
+						<td class="text-muted small">{{ review.product.name }}</td>
+						<td class="text-muted small">{{ review.product.store.name }}</td>
+					</tr>
+					{% endfor %}
+				</tbody>
+			</table>
+		</div>
+	</div>
+	{% endif %}
+
+	{% if total == 0 %}
+	<div class="text-center py-5 text-muted">
+		<i class="fas fa-search fa-2x mb-3"></i>
+		<p>No results found for "{{ query }}". Try a different search term.</p>
+	</div>
+	{% endif %}
+	{% else %}
+	<div class="text-center py-5 text-muted">
+		<i class="fas fa-search fa-2x mb-3"></i>
+		<p>Enter a search term to search across vendors, products, orders, payments, customers and more.</p>
+	</div>
+	{% endif %}
+
+	<div class="alert alert-warning mt-4">
+		<strong>Security notice:</strong> This search never indexes or displays
+		bank account details, KYC documents, payout subaccount codes, or other
+		secrets. All searches are logged.
+	</div>
+</div>
+</div>
+{% endblock %}

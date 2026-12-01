@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}{{ store.name }} &middot; Orders{% endblock %}
+
+{% block content %}
+<div class="container py-4 vendors-page">
+	{% include 'stores/admin/_vendors_style.html' %}
+
+	<a class="vd-back" href="{% url 'stores_admin:admin_store' store.slug %}">
+		<i class="bi bi-arrow-left"></i> Back to {{ store.name }}
+	</a>
+	<div class="vd-record-head">
+		<h1 class="vd-record-title">Orders</h1>
+		<span class="v-chip">{{ section_counts.orders }} order{{ section_counts.orders|pluralize }}</span>
+	</div>
+
+	{% include 'stores/admin/_store_sections_nav.html' %}
+
+	<form method="get" class="row g-2 mb-3">
+		<div class="col-md-6">
+			<input type="search" name="q" value="{{ query }}" class="form-control"
+				   placeholder="Search order number, customer, email or phone">
+		</div>
+		<div class="col-md-3">
+			<select name="status" class="form-select">
+				<option value="">All statuses</option>
+				{% for value, label in statuses %}
+				<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
+				{% endfor %}
+			</select>
+		</div>
+		<div class="col-md-3">
+			<button type="submit" class="btn btn-primary w-100">Filter</button>
+		</div>
+	</form>
+
+	<div class="card" style="border-color: var(--v-line);">
+		<div class="table-responsive">
+			<table class="table v-table mb-0">
+				<thead>
+					<tr>
+						<th>Order</th>
+						<th>Customer</th>
+						<th>Date</th>
+						<th>Status</th>
+						<th class="v-num">Items</th>
+						<th class="v-num">Total</th>
+					</tr>
+				</thead>
+				<tbody>
+					{% for order in page_obj %}
+					<tr>
+						<td>
+							<a class="vd-row-title"
+							   href="{% url 'stores_admin:admin_store_order' store.slug order.pk %}">
+								{{ order.number|default:"Order #" }}{% if not order.number %}{{ order.pk }}{% endif %}
+							</a>
+							{% if order.is_sample %}<span class="v-chip">Sample</span>{% endif %}
+						</td>
+						<td>
+							{{ order.full_name }}
+							<div class="vd-row-sub">{{ order.email|default:order.phone }}</div>
+						</td>
+						<td class="vd-row-sub">{{ order.created_at|date:"j M Y" }}</td>
+						<td>{{ order.get_status_display }}</td>
+						<td class="v-num">{{ order.items.count }}</td>
+						<td class="v-num">&#8358;{{ order.grand_total|floatformat:2 }}</td>
+					</tr>
+					{% empty %}
+					<tr><td colspan="6" class="text-center text-muted py-4">No orders match.</td></tr>
+					{% endfor %}
+				</tbody>
+			</table>
+		</div>
+	</div>
+
+	{% if page_obj.has_other_pages %}
+	<nav aria-label="Order pages" class="mt-3">
+		<ul class="pagination">
+			{% if page_obj.has_previous %}
+			<li class="page-item"><a class="page-link"
+				href="?q={{ query|urlencode }}&amp;status={{ status|urlencode }}&amp;page={{ page_obj.previous_page_number }}">Previous</a></li>
+			{% endif %}
+			<li class="page-item active"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+			{% if page_obj.has_next %}
+			<li class="page-item"><a class="page-link"
+				href="?q={{ query|urlencode }}&amp;status={{ status|urlencode }}&amp;page={{ page_obj.next_page_number }}">Next</a></li>
+			{% endif %}
+		</ul>
+	</nav>
+	{% endif %}
+</div>
+{% endblock %}

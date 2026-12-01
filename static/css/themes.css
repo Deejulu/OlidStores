@@ -1,0 +1,726 @@
+/* ==========================================================================
+   Olid Stores — Theme & Contrast Normalisation
+   --------------------------------------------------------------------------
+   Loaded last. Two jobs:
+
+   1. DARK MODE. Each of these templates carries its own inline <style> block
+      written for light mode, with hardcoded light surfaces (#fff, #f9fafb,
+      #f8fafc, #f3f4f6). dark-mode.css recolours the *text* to near-white but
+      never recolours those surfaces. The result is near-white text on a near-
+      white card — the "dark text on dark blue" and "white on white" problems.
+      Fixing it properly means restating the surfaces here.
+
+   2. CONTRAST. Muted text inherited from the legacy sheets sits around 2.3–3.4
+      :1, below the WCAG AA floor of 4.5 :1 for body copy. The tokens below are
+      chosen to clear AA on their intended background in both themes.
+
+   Specificity note: these rules must beat a body-level inline <style>, so they
+   carry the `html[data-theme=...]` prefix (0,2,x) plus the page root.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Dark surfaces
+   -------------------------------------------------------------------------- */
+html[data-theme='dark'] body .main-content .payments-page,
+html[data-theme='dark'] body .main-content .admin-profile-page,
+html[data-theme='dark'] body .main-content .orders-page,
+html[data-theme='dark'] body .main-content .account-page {
+    background: var(--pg-surface);
+    color: var(--pg-ink);
+}
+
+/* Panels, cards and tables inside the account/admin surfaces. */
+html[data-theme='dark'] body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page) .ap-panel,
+html[data-theme='dark'] body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page) .account-panel,
+html[data-theme='dark'] body .main-content :is(.orders-page, .payments-page) .controls-section,
+html[data-theme='dark'] body .main-content :is(.orders-page, .payments-page) .filters-card,
+html[data-theme='dark'] body .main-content :is(.orders-page, .payments-page) .transactions-card,
+html[data-theme='dark'] body .main-content :is(.orders-page, .payments-page) .order-card,
+html[data-theme='dark'] body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page) .ap-stat-card,
+html[data-theme='dark'] body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page) .stat-card,
+html[data-theme='dark'] body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page) .ap-quick-link {
+    background: var(--pg-surface-raised);
+    border-color: var(--pg-hairline);
+    color: var(--pg-ink);
+}
+
+/* Sticky/header strips and inset wells. */
+html[data-theme='dark'] body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page) .ap-panel-header,
+html[data-theme='dark'] body .main-content :is(.orders-page, .payments-page) .transactions-card .table-header,
+html[data-theme='dark'] body .main-content :is(.orders-page, .payments-page) .order-card-header,
+html[data-theme='dark'] body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page) .items-panel,
+html[data-theme='dark'] body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page) .order-card .collapse .bg-white,
+html[data-theme='dark'] body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page) .order-card .card-footer {
+    background: var(--pg-surface-sunken);
+    border-color: var(--pg-hairline);
+    color: var(--pg-ink);
+}
+
+/* Table cells. The templates paint these with a light literal, which is what
+   put white text on white rows. */
+html[data-theme='dark'] body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page) .table > thead > tr > th,
+html[data-theme='dark'] body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page) .ap-orders-table > thead > tr > th,
+html[data-theme='dark'] body .main-content :is(.orders-page, .payments-page) .orders-table > thead > tr > th,
+html[data-theme='dark'] body .main-content :is(.orders-page, .payments-page) .transactions-table > thead > tr > th {
+    background: var(--pg-surface-sunken);
+    color: var(--pg-ink-faint);
+    border-bottom-color: var(--pg-hairline);
+}
+
+html[data-theme='dark'] body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page) .table > tbody > tr > td,
+html[data-theme='dark'] body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page) .ap-orders-table > tbody > tr > td,
+html[data-theme='dark'] body .main-content :is(.orders-page, .payments-page) .orders-table > tbody > tr > td,
+html[data-theme='dark'] body .main-content :is(.orders-page, .payments-page) .transactions-table > tbody > tr > td {
+    background: transparent;
+    color: var(--pg-ink);
+    border-bottom-color: var(--pg-hairline);
+}
+
+/* The row itself is painted too (`tr.desktop-row { background: #fff }`), which
+   is what actually left the payments table white in dark mode — resetting only
+   the cells left the light background showing straight through them. */
+html[data-theme='dark'] body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page) .table > tbody > tr,
+html[data-theme='dark'] body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page) .ap-orders-table > tbody > tr,
+html[data-theme='dark'] body .main-content :is(.orders-page, .payments-page) .orders-table > tbody > tr,
+html[data-theme='dark'] body .main-content :is(.orders-page, .payments-page) .transactions-table > tbody > tr,
+html[data-theme='dark'] body .main-content :is(.orders-page, .payments-page) .transactions-table > tbody > tr:nth-child(even),
+html[data-theme='dark'] body .main-content :is(.orders-page, .payments-page) .orders-table > tbody > tr:nth-child(even) {
+    background: transparent !important;
+    color: var(--pg-ink) !important;
+}
+
+/* Generic light-grey wells used across the profile page. */
+html[data-theme='dark'] body .main-content .admin-profile-page .ap-info-row,
+html[data-theme='dark'] body .main-content .admin-profile-page .dropdown-header-section,
+html[data-theme='dark'] body .main-content .admin-profile-page .ap-avatar,
+html[data-theme='dark'] body .main-content .payments-page .unreconciled-item,
+html[data-theme='dark'] body .main-content .payments-page .unreconciled-icon,
+html[data-theme='dark'] body .main-content .orders-page .attention-icon,
+html[data-theme='dark'] body .main-content .orders-page .search-kbd,
+html[data-theme='dark'] body .main-content .payments-page .tx-search-kbd-hint,
+html[data-theme='dark'] body .main-content .payments-page .tab-button .tab-badge {
+    background: var(--pg-surface-sunken);
+    border-color: var(--pg-hairline);
+    color: var(--pg-ink);
+}
+
+html[data-theme='dark'] body .main-content .admin-profile-page .ap-info-row-label { color: var(--pg-ink-faint); }
+html[data-theme='dark'] body .main-content .admin-profile-page .ap-info-row-value { color: var(--pg-ink); }
+
+/* Amber/red tinted blocks keep their tint but need dark-mode text. */
+html[data-theme='dark'] body .main-content .payments-page .unreconciled-section,
+html[data-theme='dark'] body .main-content .orders-page .attention-banner {
+    background: var(--pg-warning-tint);
+    border-color: color-mix(in srgb, var(--pg-warning) 34%, transparent);
+    color: var(--pg-ink);
+}
+html[data-theme='dark'] body .main-content .payments-page .unreconciled-title,
+html[data-theme='dark'] body .main-content .orders-page .attention-content h4 { color: var(--pg-ink); }
+html[data-theme='dark'] body .main-content .orders-page .attention-content p { color: var(--pg-ink-muted); }
+html[data-theme='dark'] body .main-content .orders-page .attention-link { color: var(--pg-warning); }
+html[data-theme='dark'] body .main-content .admin-profile-page .ap-alert-amber {
+    background: var(--pg-warning-tint);
+    border-color: color-mix(in srgb, var(--pg-warning) 34%, transparent);
+    color: var(--pg-warning);
+}
+
+/* --------------------------------------------------------------------------
+   2. Status badges
+   --------------------------------------------------------------------------
+   Two casings exist in the markup: the admin order list emits lowercase
+   (`status-{{ status }}`) while the profile table title-cases it
+   (`status-{{ status|title }}`). Both are listed so neither is left invisible.
+   Colour lives on the text and the tint, so the badge stays legible in both
+   themes instead of inheriting a light fill with light text.
+   -------------------------------------------------------------------------- */
+html[data-theme='dark'] body .main-content :is(.admin-profile-page, .orders-page, .account-page) .status-badge {
+    background: var(--pg-surface-hover);
+    color: var(--pg-ink);
+}
+html[data-theme='dark'] body .main-content :is(.admin-profile-page, .orders-page, .account-page) :is(.status-completed, .status-Completed, .status-delivered, .status-Delivered, .status-paid, .status-Paid) {
+    background: var(--pg-success-tint);
+    color: var(--pg-success);
+}
+html[data-theme='dark'] body .main-content :is(.admin-profile-page, .orders-page, .account-page) :is(.status-shipped, .status-Shipped) {
+    background: var(--pg-info-tint);
+    color: var(--pg-info);
+}
+html[data-theme='dark'] body .main-content :is(.admin-profile-page, .orders-page, .account-page) :is(.status-processing, .status-Processing) {
+    background: var(--pg-warning-tint);
+    color: var(--pg-warning);
+}
+html[data-theme='dark'] body .main-content :is(.admin-profile-page, .orders-page, .account-page) :is(.status-pending, .status-Pending, .status-cancelled, .status-Cancelled, .status-failed, .status-Failed) {
+    background: var(--pg-danger-tint);
+    color: var(--pg-danger);
+}
+
+/* Payment transaction statuses use their own class family. */
+html[data-theme='dark'] body .main-content .payments-page .tx-status {
+    background: var(--pg-surface-hover);
+    color: var(--pg-ink);
+}
+html[data-theme='dark'] body .main-content .payments-page .tx-status.status-success { background: var(--pg-success-tint); color: var(--pg-success); }
+html[data-theme='dark'] body .main-content .payments-page .tx-status.status-failed { background: var(--pg-danger-tint); color: var(--pg-danger); }
+html[data-theme='dark'] body .main-content .payments-page .tx-status.status-pending { background: var(--pg-warning-tint); color: var(--pg-warning); }
+
+/* --------------------------------------------------------------------------
+   3. Muted text that is too light in LIGHT mode
+   -------------------------------------------------------------------------- */
+/* #8a8a8a on #fff is 3.45:1. #6b6b6b clears AA at 5.3:1 while still reading as
+   secondary, so this is the new floor for faint text. */
+:root {
+    --pg-ink-faint: #6b6b6b;
+    --ac-ink-faint: #6b6b6b;
+    --hdr-ink-faint: #6f6f6f;
+}
+
+/* Placeholder-ish chips, counts and helper text. */
+body .main-content .logo-tagline { color: var(--pg-ink-faint); }
+body .main-content .search-shortcut { color: var(--pg-ink-faint); }
+body .main-content .search-kbd { color: var(--pg-ink-faint); }
+body .main-content .tx-search-kbd-hint { color: var(--pg-ink-faint); }
+body .main-content .mcat-count { color: var(--pg-ink-faint); }
+body .main-content .filter-count { color: var(--pg-ink-faint); }
+body .main-content .category-count { color: var(--pg-ink-faint); }
+body .main-content .ap-stat-sub { color: var(--pg-ink-faint); }
+body .main-content .ap-info-row-label { color: var(--pg-ink-faint); }
+body .main-content .ap-section-title { color: var(--pg-ink-faint); }
+body .main-content .rating-count { color: var(--pg-ink-faint); }
+
+/* `rgba(255,255,255,.5)` on white — invisible. */
+body .main-content .rating-count { color: #5f5f5f; }
+
+/* Blue-900 accent text on a dark card in dark mode. */
+html[data-theme='dark'] body .main-content .shop-container .category-info,
+html[data-theme='dark'] body .main-content .shop-container .category-card.active .category-info,
+html[data-theme='dark'] body .main-content .mobile-cat-bar .mcat-pill.active,
+html[data-theme='dark'] body .main-content .orders-page .filter-pill.active,
+html[data-theme='dark'] body .main-content .btn-outline-primary {
+    color: color-mix(in srgb, var(--theme-accent, #D4AF37) 88%, #ffffff);
+}
+html[data-theme='dark'] body .main-content .orders-page .filter-pill.active .filter-count,
+html[data-theme='dark'] body .main-content .mobile-cat-bar .mcat-pill.active .mcat-count {
+    color: var(--pg-ink);
+    background: var(--pg-surface-raised);
+}
+
+/* Generic "primary" text/link colour carried over from Bootstrap's blue. */
+html[data-theme='dark'] body .main-content .text-primary,
+html[data-theme='dark'] body .main-content .a:not(.ap-quick-link):not(.attention-link):not(.whatsapp-mega-btn) {
+    color: color-mix(in srgb, var(--theme-accent, #D4AF37) 88%, #ffffff);
+}
+html[data-theme='dark'] body .main-content .text-muted,
+html[data-theme='dark'] body .main-content .form-text {
+    color: var(--pg-ink-muted) !important;
+}
+
+/* --------------------------------------------------------------------------
+   4. Light-mode tints that were too pale
+   -------------------------------------------------------------------------- */
+body .main-content .attention-link { color: #92400e; }
+body .main-content .orders-page .attention-banner { background: #fffbeb; }
+body .main-content .orders-page .attention-icon { background: #ffffff; }
+body .main-content .tx-status.status-success { background: #ecfdf5; color: #047857; }
+body .main-content .tx-status.status-failed { background: #fef2f2; color: #b91c1c; }
+body .main-content .tx-date { color: #5f5f5f; }
+body .main-content .tx-search-kbd-hint { color: #5f5f5f; }
+body .main-content .contact-form-card p.text-center { color: #5f5f5f; }
+body .main-content .product-category { color: #6b4f2a; }
+
+/* Green "View Details" links at #10b981 are 2.5:1 on white. */
+body .main-content .payments-page a { color: #047857; }
+body .main-content .payments-page a:hover { color: #065f46; }
+
+/* --------------------------------------------------------------------------
+   6. Payments — hard `!important` overrides
+   --------------------------------------------------------------------------
+   payments_dashboard.html's inline <style> sets its text colours with
+   `!important` (e.g. `color: #111827 !important`). An `!important` in a body
+   stylesheet can only be beaten by another `!important` at higher specificity,
+   so these mirror that. Scoped to .payments-page so nothing else is touched.
+   -------------------------------------------------------------------------- */
+html[data-theme='dark'] body .main-content .payments-page .tx-count,
+html[data-theme='dark'] body .main-content .payments-page .tx-reference,
+html[data-theme='dark'] body .main-content .payments-page .tx-date,
+html[data-theme='dark'] body .main-content .payments-page .table-title,
+html[data-theme='dark'] body .main-content .payments-page strong,
+html[data-theme='dark'] body .main-content .payments-page td,
+html[data-theme='dark'] body .main-content .payments-page .tx-customer,
+html[data-theme='dark'] body .main-content .payments-page .tx-amount {
+    color: var(--pg-ink) !important;
+}
+
+html[data-theme='dark'] body .main-content .payments-page .transactions-table th,
+html[data-theme='dark'] body .main-content .payments-page .filter-label,
+html[data-theme='dark'] body .main-content .payments-page .tx-search-kbd-hint {
+    color: var(--pg-ink-faint) !important;
+}
+
+html[data-theme='dark'] body .main-content .payments-page .stat-value {
+    color: var(--pg-ink) !important;
+}
+html[data-theme='dark'] body .main-content .payments-page .stat-label {
+    color: var(--pg-ink-muted) !important;
+}
+html[data-theme='dark'] body .main-content .payments-page .unreconciled-title,
+html[data-theme='dark'] body .main-content .payments-page .page-title,
+html[data-theme='dark'] body .main-content .payments-page .page-description {
+    color: var(--pg-ink) !important;
+}
+
+html[data-theme='dark'] body .main-content .payments-page .tx-status.status-success { color: var(--pg-success) !important; }
+html[data-theme='dark'] body .main-content .payments-page .tx-status.status-failed { color: var(--pg-danger) !important; }
+html[data-theme='dark'] body .main-content .payments-page .tx-status.status-pending { color: var(--pg-warning) !important; }
+
+html[data-theme='dark'] body .main-content .payments-page .unreconciled-section,
+html[data-theme='dark'] body .main-content .payments-page .unreconciled-item {
+    background: var(--pg-warning-tint) !important;
+    border-color: color-mix(in srgb, var(--pg-warning) 34%, transparent) !important;
+    color: var(--pg-ink) !important;
+}
+html[data-theme='dark'] body .main-content .payments-page .unreconciled-icon,
+html[data-theme='dark'] body .main-content .payments-page .tx-search-kbd-hint {
+    background: var(--pg-surface-raised) !important;
+    color: var(--pg-ink-faint) !important;
+}
+
+/* Light mode: Tailwind blue-600 links and gray-400 helper text at ~2.5:1. */
+body .main-content .payments-page .tx-amount { color: #047857; }
+body .main-content .payments-page .tx-date { color: #5f5f5f; }
+body .main-content .payments-page .transactions-table th,
+body .main-content .payments-page .filter-label { color: #5b6472; }
+
+/* --------------------------------------------------------------------------
+   7. About page headings in dark mode
+   --------------------------------------------------------------------------
+   about.html's inline block sets headings to a near-black literal, which is
+   invisible on the dark surface.
+   -------------------------------------------------------------------------- */
+html[data-theme='dark'] body .main-content .about-hero + .container h2,
+html[data-theme='dark'] body .main-content .about-content-card h2,
+html[data-theme='dark'] body .main-content .values-section h2,
+html[data-theme='dark'] body .main-content .testimonials-section h2,
+html[data-theme='dark'] body .main-content .stats-section h2,
+html[data-theme='dark'] body .main-content .about-hero + .container h5,
+html[data-theme='dark'] body .main-content .testimonials-section h5,
+html[data-theme='dark'] body .main-content .testimonial-card h4,
+html[data-theme='dark'] body .main-content .value-card h4,
+html[data-theme='dark'] body .main-content .mission-card h3,
+html[data-theme='dark'] body .main-content .vision-card h3 {
+    color: var(--pg-ink) !important;
+}
+
+/* --------------------------------------------------------------------------
+   8. Admin orders — status badges and the attention banner
+   -------------------------------------------------------------------------- */
+html[data-theme='dark'] body .main-content .orders-page .status-badge.status-processing {
+    background: var(--pg-warning-tint) !important;
+    color: var(--pg-warning) !important;
+}
+html[data-theme='dark'] body .main-content .orders-page .status-badge.status-pending {
+    background: var(--pg-danger-tint) !important;
+    color: var(--pg-danger) !important;
+}
+html[data-theme='dark'] body .main-content .orders-page .attention-banner {
+    background: var(--pg-warning-tint) !important;
+    border-color: color-mix(in srgb, var(--pg-warning) 32%, transparent) !important;
+}
+html[data-theme='dark'] body .main-content .orders-page .attention-icon {
+    background: var(--pg-surface-raised) !important;
+    color: var(--pg-warning) !important;
+}
+html[data-theme='dark'] body .main-content .orders-page .attention-link {
+    color: var(--pg-warning) !important;
+}
+
+/* Light mode: amber-400 fill behind amber-700 text is ~3.8:1. */
+body .main-content .orders-page .status-badge.status-processing { background: #fef3c7; color: #92400e; }
+body .main-content .orders-page .status-badge.status-pending { background: #fee2e2; color: #991b1b; }
+body .main-content .orders-page .attention-banner { background: #fffbeb; border-color: #fcd34d; }
+body .main-content .orders-page .attention-icon { background: #ffffff; color: #b45309; }
+body .main-content .orders-page .attention-link { color: #92400e; }
+body .main-content .orders-page .order-card-id { color: #4338ca; }
+
+/* --------------------------------------------------------------------------
+   9. Shop toolbar in dark mode
+   -------------------------------------------------------------------------- */
+html[data-theme='dark'] body .main-content .shop-container .shop-toolbar {
+    border-bottom-color: var(--pg-hairline);
+}
+html[data-theme='dark'] body .main-content .shop-container .toolbar-results {
+    color: var(--pg-ink-muted);
+}
+
+/* --------------------------------------------------------------------------
+   10. Small light-mode text that sits just under AA
+   -------------------------------------------------------------------------- */
+/* Blue-600 (#3b82f6) is 3.68:1 on white — the classic Bootstrap/Tailwind trap. */
+body .main-content .contact-container a { color: #1d4ed8; }
+body .main-content .contact-container a:hover { color: #1e3a8a; }
+body .main-content .faq-section h4 { color: #1d4ed8; }
+body .main-content .account-page .text-primary,
+body .main-content .fw-bold.text-primary { color: #1d4ed8; }
+body .main-content .notification-badge { color: #ffffff; background: #1d4ed8; }
+body .main-content .contact-form-card p.text-center { color: #5f5f5f; }
+
+/* The product category label sits on the media placeholder on the home grid,
+   so it needs a value that survives a mid-grey backdrop. */
+body .main-content .product-category { color: #4a3419; }
+body .main-content .product-card .product-content { background: var(--pg-surface-raised); }
+
+/* --------------------------------------------------------------------------
+   11. Dark surfaces, forced
+   --------------------------------------------------------------------------
+   Recolouring the text was only half the job: these templates also hardcode
+   their page and card backgrounds (`#fff`, `#f8fafc`, `#fffbeb`) with
+   `!important`, so light text ended up sitting on a light card — the exact
+   "dark text on dark blue" / "white on white" failure. Every surface below is
+   restated with `!important` at a higher specificity than the template's.
+
+   Tinted blocks (unreconciled list, attention banner, status pills) are
+   deliberately NOT in this list; they keep their meaning colour and are
+   handled in sections 1, 6 and 8.
+   -------------------------------------------------------------------------- */
+html[data-theme='dark'] body .main-content :is(
+        .payments-page, .admin-profile-page, .orders-page, .account-page,
+        .shop-container, .featured-section, .category-section, .stats-section,
+        .newsletter-section, .faq-section, .values-section, .testimonials-section,
+        .contact-container, .shop-main, .shop-hero + .container
+    ) {
+    background: var(--pg-surface) !important;
+    color: var(--pg-ink) !important;
+}
+
+html[data-theme='dark'] body .main-content :is(
+        .product-card, .stat-card, .ap-stat-card, .order-card, .transactions-card,
+        .filters-card, .controls-section, .ap-panel, .account-panel, .ap-quick-link,
+        .ap-info-row, .items-panel, .pagination-info
+    ),
+html[data-theme='dark'] body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page) .ap-panel-body,
+html[data-theme='dark'] body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page) .card-body {
+    background: var(--pg-surface-raised) !important;
+    color: var(--pg-ink) !important;
+    border-color: var(--pg-hairline) !important;
+}
+
+/* Toolbar / filter strips. */
+html[data-theme='dark'] body .main-content .shop-container .shop-toolbar,
+html[data-theme='dark'] body .main-content .shop-container .toolbar-search .search-input,
+html[data-theme='dark'] body .main-content .shop-container .toolbar-sort select,
+html[data-theme='dark'] body .main-content .shop-container .filter-sidebar,
+html[data-theme='dark'] body .main-content .orders-page .search-input,
+html[data-theme='dark'] body .main-content .orders-page .bulk-select,
+html[data-theme='dark'] body .main-content .payments-page .filter-input,
+html[data-theme='dark'] body .main-content .payments-page .tx-search-bar input {
+    background: var(--pg-surface-raised) !important;
+    color: var(--pg-ink) !important;
+    border-color: var(--pg-hairline-strong) !important;
+}
+
+/* Muted helper text inside those surfaces. */
+html[data-theme='dark'] body .main-content .shop-container .toolbar-results,
+html[data-theme='dark'] body .main-content .shop-container .category-count,
+html[data-theme='dark'] body .main-content .shop-container .filter-title,
+html[data-theme='dark'] body .main-content .orders-page .selected-count,
+html[data-theme='dark'] body .main-content .orders-page .order-date,
+html[data-theme='dark'] body .main-content .orders-page .order-card-amount,
+html[data-theme='dark'] body .main-content .orders-page .search-kbd,
+html[data-theme='dark'] body .main-content .payments-page .tx-count,
+html[data-theme='dark'] body .main-content .payments-page .filter-label,
+html[data-theme='dark'] body .main-content .payments-page .transactions-table th,
+html[data-theme='dark'] body .main-content .payments-page .stat-label {
+    color: var(--pg-ink-muted) !important;
+}
+
+/* Amber-tinted blocks. These use an OPAQUE dark tint rather than a
+   translucent one on purpose: a translucent fill leaves the ancestor chain
+   resolvable to the template's original light `#fffbeb`, which is what kept
+   the light text sitting on a light background. */
+html[data-theme='dark'] body .main-content .payments-page .unreconciled-section,
+html[data-theme='dark'] body .main-content .payments-page .unreconciled-item,
+html[data-theme='dark'] body .main-content .orders-page .attention-banner {
+    background: #241d10 !important;
+    border-color: rgba(251, 191, 36, 0.32) !important;
+    color: var(--pg-ink) !important;
+}
+html[data-theme='dark'] body .main-content .payments-page .unreconciled-title,
+html[data-theme='dark'] body .main-content .payments-page .unreconciled-item strong,
+html[data-theme='dark'] body .main-content .payments-page .unreconciled-item span {
+    color: var(--pg-ink) !important;
+}
+html[data-theme='dark'] body .main-content .payments-page .unreconciled-icon,
+html[data-theme='dark'] body .main-content .orders-page .attention-icon {
+    background: #2f2617 !important;
+    color: var(--pg-warning) !important;
+}
+
+/* --------------------------------------------------------------------------
+   11b. Payments mobile cards
+   --------------------------------------------------------------------------
+   payments_dashboard.html keys its own dark mode off `body.dark-mode`, a
+   class this theme never sets — the site uses `html[data-theme="dark"]`. So
+   none of its dark rules ran and `.tx-card` kept `background: white`. These
+   restate the card for the theme the site actually uses.
+   -------------------------------------------------------------------------- */
+html[data-theme='dark'] body .main-content .payments-page :is(.tx-card, .tx-card-header, .tx-card-body, .tx-card-row) {
+    background: var(--pg-surface-raised) !important;
+    border-color: var(--pg-hairline) !important;
+    color: var(--pg-ink) !important;
+}
+html[data-theme='dark'] body .main-content .payments-page :is(
+        .tx-card-label, .tx-card-value, .tx-customer-name, .tx-customer-contact,
+        .tx-date-value, .tx-reference-value, .tx-amount-value, .tx-order-link-badge,
+        .tx-status-badge
+    ) {
+    color: var(--pg-ink) !important;
+}
+html[data-theme='dark'] body .main-content .payments-page .tx-card-label {
+    color: var(--pg-ink-muted) !important;
+}
+html[data-theme='dark'] body .main-content .payments-page .tx-card-header {
+    background: #1f1f1f !important;
+    border-radius: var(--pg-radius-sm) var(--pg-radius-sm) 0 0;
+}
+
+/* Desktop table customer names and the "Recent Transactions" heading. */
+html[data-theme='dark'] body .main-content .payments-page .transactions-card :is(.table-title, .tx-table-title) {
+    color: var(--pg-ink) !important;
+}
+html[data-theme='dark'] body .main-content .payments-page .transactions-table td div {
+    color: var(--pg-ink) !important;
+}
+
+/* --------------------------------------------------------------------------
+   11c. Remaining dark-mode headings on dark surfaces
+   -------------------------------------------------------------------------- */
+html[data-theme='dark'] body .main-content .about-hero + .container .stats-section h3,
+html[data-theme='dark'] body .main-content .about-hero + .container .counter,
+html[data-theme='dark'] body .main-content .contact-container .faq-section h2,
+html[data-theme='dark'] body .main-content .faq-section h2 {
+    color: var(--pg-ink) !important;
+}
+
+/* Elements that carry their OWN light/amber fill, so a surface-level reset
+   above never reached them. */
+html[data-theme='dark'] body .main-content .payments-page .tx-reference-value,
+html[data-theme='dark'] body .main-content .payments-page .tx-amount-value,
+html[data-theme='dark'] body .main-content .payments-page .tx-date-value {
+    background: transparent !important;
+    color: var(--pg-ink) !important;
+}
+
+/* The attention link is a solid amber pill. Amber-500 behind near-white text
+   is unreadable, so in dark mode it becomes a dark amber surface with amber
+   text — same emphasis, correct contrast. */
+html[data-theme='dark'] body .main-content .orders-page .attention-link {
+    background: #2f2617 !important;
+    color: var(--pg-warning) !important;
+}
+body .main-content .orders-page .attention-link {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+/* A bare span inside the transactions heading keeps the template's dark text. */
+html[data-theme='dark'] body .main-content .payments-page .table-title :is(span, strong),
+html[data-theme='dark'] body .main-content .payments-page .table-title {
+    color: var(--pg-ink) !important;
+}
+
+/* Blue-500 links on a dark card. */
+html[data-theme='dark'] body .main-content .payments-page a.tx-order-link,
+html[data-theme='dark'] body .main-content .payments-page .tx-order-link-badge {
+    color: #93c5fd !important;
+}
+html[data-theme='dark'] body .main-content .payments-page .tx-card-value :is(span, div) {
+    color: var(--pg-ink-muted) !important;
+}
+
+/* --------------------------------------------------------------------------
+   9b. Remaining light-mode text under AA
+   -------------------------------------------------------------------------- */
+/* Tailwind gray-400 helper text. */
+body .main-content .payments-page .tx-card-label,
+body .main-content .contact-form-card p.text-center.mt-3.mb-0,
+body .main-content .contact-form-card p[class*="text-center"] {
+    color: #5f5f5f;
+}
+/* #10b981 "View Details" is 2.5:1 on white. */
+body .main-content .payments-page .tx-card-label[style*="10b981"],
+body .main-content .payments-page .tx-card-label i.bi-eye {
+    color: #047857;
+}
+/* blue-500 FAQ headings and inline links. */
+body .main-content .faq-section .faq-item :is(h4, h5),
+body .main-content .faq-section h2,
+body .main-content .faq-item :is(h4, h5) {
+    color: #1e40af;
+}
+body .main-content .faq-item a,
+body .main-content .faq-section a:not(.btn) {
+    color: #1e40af;
+}
+/* The category label can land on a mid-grey media placeholder, so it carries
+   its own chip rather than relying on the surface behind it. The chip colour is
+   theme-specific: a single light chip left light text on a light chip in dark
+   mode, which was worse than having no chip at all. */
+body .main-content .product-category {
+    color: #4a3419;
+    background: rgba(255, 255, 255, 0.86);
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    align-self: flex-start;
+}
+html[data-theme='dark'] body .main-content .product-category {
+    color: #f0e2c8 !important;
+    background: rgba(20, 20, 20, 0.82) !important;
+}
+body .main-content .category-section .category-title { color: var(--pg-ink); }
+
+/* --------------------------------------------------------------------------
+   9c. Values held by inline styles or `!important` in the templates
+   --------------------------------------------------------------------------
+   A stylesheet cannot beat an inline style, and loses to an `!important` on an
+   equally specific selector, so these repeat the value with `!important`.
+   -------------------------------------------------------------------------- */
+/* Values that are only correct on a LIGHT surface must be scoped with
+   :not([data-theme='dark']) rather than left global — as global !important
+   they leaked into dark mode and turned dark-blue text dark-on-dark. */
+html:not([data-theme='dark']) body .main-content .contact-form-card p.text-center,
+html:not([data-theme='dark']) body .main-content .payments-page .tx-card-label {
+    color: #5f5f5f !important;
+}
+html[data-theme='dark'] body .main-content .contact-form-card p.text-center,
+html[data-theme='dark'] body .main-content .payments-page .tx-card-label {
+    color: var(--pg-ink-muted) !important;
+}
+
+html:not([data-theme='dark']) body .main-content .payments-page .tx-card-label i.bi-eye,
+html:not([data-theme='dark']) body .main-content .payments-page .tx-card-row span[style*="10b981"] {
+    color: #047857 !important;
+}
+
+html:not([data-theme='dark']) body .main-content .faq-section :is(h2, h4, h5),
+html:not([data-theme='dark']) body .main-content .faq-item :is(h4, h5),
+html:not([data-theme='dark']) body .main-content .text-primary,
+html:not([data-theme='dark']) body .main-content .fw-bold.text-primary {
+    color: #1e40af !important;
+}
+/* Dark counterparts: a readable blue, not the light-mode one. */
+html[data-theme='dark'] body .main-content .faq-section :is(h2, h4, h5),
+html[data-theme='dark'] body .main-content .faq-item :is(h4, h5),
+html[data-theme='dark'] body .main-content .text-primary,
+html[data-theme='dark'] body .main-content .fw-bold.text-primary {
+    color: #93c5fd !important;
+}
+
+html:not([data-theme='dark']) body .main-content .faq-section a:not(.btn),
+html:not([data-theme='dark']) body .main-content .faq-item a {
+    color: #1e40af !important;
+}
+html[data-theme='dark'] body .main-content .faq-section a:not(.btn),
+html[data-theme='dark'] body .main-content .faq-item a {
+    color: #93c5fd !important;
+}
+
+/* Money and status values pinned to emerald-600 (3.77:1 on white). */
+html:not([data-theme='dark']) body .main-content .payments-page :is(.tx-amount, .tx-amount-value) {
+    color: #047857 !important;
+}
+html[data-theme='dark'] body .main-content .payments-page :is(.tx-amount, .tx-amount-value) {
+    color: var(--pg-success) !important;
+}
+
+/* Cart badge: white on blue-500 is 3.68:1. */
+.main-header .notification-badge,
+body .main-content .notification-badge {
+    background: #1e40af !important;
+    color: #ffffff !important;
+}
+html[data-theme='dark'] .main-header .notification-badge {
+    background: var(--hdr-accent) !important;
+    color: #0a0a0a !important;
+}
+
+/* Muted body copy the templates pin to gray-400 / gray-500. */
+html[data-theme='dark'] body .main-content .payments-page :is(.tx-card-value, .tx-card-row span, .tx-card-row div) {
+    color: var(--pg-ink-muted) !important;
+}
+html:not([data-theme='dark']) body .main-content .payments-page .tx-card-row :is(div, span):not(.tx-card-label) {
+    color: #5f5f5f !important;
+}
+
+/* --- final sweep ---------------------------------------------------------- */
+
+/* The page container itself kept a light background in dark mode, which read
+   as a white band directly under the nav. */
+html[data-theme='dark'] body .main-content {
+    background: var(--pg-surface);
+    color: var(--pg-ink);
+}
+
+/* Large currency totals were wider than their stat card. */
+body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page) .stat-value,
+body .main-content .stat-number {
+    font-size: clamp(1.05rem, 1.75vw, 1.4rem) !important;
+    overflow-wrap: anywhere;
+    letter-spacing: -0.02em;
+}
+
+/* The wordmark tagline was rgba(255,255,255,.5) in dark — far too faint. */
+html[data-theme='dark'] .main-header .logo-tagline,
+html[data-theme='dark'] .main-content .logo-tagline {
+    color: #b8b8b8 !important;
+}
+body .main-content .logo-tagline { color: #6b6b6b; }
+
+/* Gray-500 body copy the templates pin with !important on the about/contact
+   pages, which lands at ~3.8:1 on the dark surface. */
+html[data-theme='dark'] body .main-content :is(.about-hero + .container, .contact-container, .values-section, .testimonials-section, .faq-section) p {
+    color: var(--pg-ink-muted) !important;
+}
+
+/* Payments: gray-500 cell text and the emerald "View Details" inline style. */
+html[data-theme='dark'] body .main-content .payments-page .transactions-table :is(td, th) :is(span, div) {
+    color: var(--pg-ink-muted) !important;
+}
+html[data-theme='dark'] body .main-content .payments-page .transactions-table td div {
+    color: var(--pg-ink) !important;
+}
+html:not([data-theme='dark']) body .main-content .payments-page .tx-card-row > :first-child,
+html:not([data-theme='dark']) body .main-content .payments-page .tx-card-row div {
+    color: #5f5f5f !important;
+}
+html:not([data-theme='dark']) body .main-content .payments-page .tx-card-row span[style*="10b981"],
+html:not([data-theme='dark']) body .main-content .payments-page .tx-card-row i.bi-eye {
+    color: #047857 !important;
+}
+
+/* Theme-scoped: the indigo that clears AA on white is unreadable on the dark
+   card, so each theme gets its own value rather than one global !important. */
+html:not([data-theme='dark']) body .main-content .orders-page .order-card-id,
+html:not([data-theme='dark']) body .orders-page .order-card-id {
+    color: #3730a3 !important;
+}
+html[data-theme='dark'] body .main-content .orders-page .order-card-id,
+html[data-theme='dark'] body .orders-page .order-card-id {
+    color: #a5b4fc !important;
+}
+
+/* Payments desktop table: gray-400 labels and the emerald inline style. */
+html:not([data-theme='dark']) body .main-content .payments-page .transactions-table :is(div, span) {
+    color: #5f5f5f !important;
+}
+html:not([data-theme='dark']) body .main-content .payments-page .transactions-table span[style*="10b981"],
+html:not([data-theme='dark']) body .main-content .payments-page .transactions-table i.bi-eye {
+    color: #047857 !important;
+}
+
+/* --------------------------------------------------------------------------
+   12. Forced colours / high contrast
+   -------------------------------------------------------------------------- */
+@media (forced-colors: active) {
+    body .main-content .product-card,
+    body .main-content .stat-card,
+    body .main-content .btn { border: 1px solid CanvasText; }
+}

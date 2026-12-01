@@ -1,0 +1,328 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}General Vendor Analytics{% endblock %}
+
+{% comment %}
+General Vendor Analytics - how the shops rank against each other.
+
+Extends the SAME 'base.html' the owner's analytics page uses, deliberately, so
+the heading renders in the site's serif webfont on the same lavender
+background. An earlier version extended admin_dashboard/base.html and read as a
+different product even with matching card CSS.
+
+Styling comes from static/css/vendor-analytics.css; the owner's page carries
+the same rules inline. The deep dive on one vendor is NOT here - that is
+Personal Vendor Analytics, one click away.
+{% endcomment %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/vendor-analytics.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="analytics-page">
+<div class="container">
+<div class="vga-page">
+
+    <div class="analytics-header">
+        <h1>
+            <i class="bi bi-shop-window header-icon"></i>
+            <div>
+                General Vendor Analytics
+                <div class="analytics-subtitle">
+                    <span>How every shop compares across the platform.</span>
+                    <span class="analytics-live">Live</span>
+                </div>
+            </div>
+        </h1>
+        <div class="vga-meta">
+            <i class="bi bi-calendar3"></i>
+            Showing: {{ start_date|date:"M d, Y" }} - {{ end_date|date:"M d, Y" }}
+        </div>
+    </div>
+
+    <!-- Filters in their own card, matching the owner's analytics layout. -->
+    <div class="controls-card">
+        <form method="get" class="vga-controls">
+            <div class="vga-field">
+                <label><i class="bi bi-calendar"></i> Start date</label>
+                <input type="date" name="start" value="{{ start_date|date:'Y-m-d' }}">
+            </div>
+            <div class="vga-field">
+                <label><i class="bi bi-calendar-check"></i> End date</label>
+                <input type="date" name="end" value="{{ end_date|date:'Y-m-d' }}">
+            </div>
+            <button type="submit" class="vga-apply">
+                <i class="bi bi-funnel-fill"></i> Apply Filters
+            </button>
+            <a href="{% url 'admin_dashboard:vendor_analytics_personal' %}"
+               class="vga-switch">
+                <i class="bi bi-person-lines-fill"></i> Personal Vendor Analytics
+            </a>
+        </form>
+    </div>
+
+    <!-- Platform totals -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <p class="stat-card-title"><i class="bi bi-shop"></i> Shops</p>
+            <p class="stat-card-value">{{ totals.shops }}</p>
+        </div>
+        <div class="stat-card">
+            <p class="stat-card-title"><i class="bi bi-graph-up"></i> Trading vendors</p>
+            <p class="stat-card-value">{{ extras.trading_vendors }}</p>
+            <p class="leader-value mb-0 mt-2">{{ extras.idle_shops }} with no orders</p>
+        </div>
+        <div class="stat-card">
+            <p class="stat-card-title"><i class="bi bi-receipt"></i> Orders</p>
+            <p class="stat-card-value">{{ totals.orders }}</p>
+        </div>
+        <div class="stat-card">
+            <p class="stat-card-title"><i class="bi bi-cash-stack"></i> Revenue</p>
+            <p class="stat-card-value is-money">&#8358;{{ totals.revenue|default:'0.00'|floatformat:2 }}</p>
+        </div>
+    </div>
+
+    <!-- Leaderboards -->
+    <h2 class="h5 mb-3">Who is doing what</h2>
+    <div class="row g-3 mb-4">
+        {% for key, pair in rankings.items %}
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="leader-card">
+                <p class="stat-card-title">
+                    <i class="bi {% if key == 'revenue' %}bi-cash-stack{% elif key == 'buyers' %}bi-people{% elif key == 'products' %}bi-box-seam{% elif key == 'average' %}bi-basket{% endif %}"></i>
+                    {% if key == 'revenue' %}Revenue
+                    {% elif key == 'buyers' %}Customers
+                    {% elif key == 'products' %}Products listed
+                    {% elif key == 'average' %}Average order{% endif %}
+                </p>
+
+                {% with best=pair.best %}
+                <p class="leader-label mb-1">Best</p>
+                {% if best %}
+                    <a class="leader-name"
+                       href="{% url 'admin_dashboard:analytics_store' best.store.slug %}">
+                        {{ best.store.name }}
+                    </a>
+                    <p class="leader-value">
+                        {% if key == 'revenue' %}&#8358;{{ best.revenue|floatformat:2 }}
+                        {% elif key == 'buyers' %}{{ best.buyers }} buyers
+                        {% elif key == 'products' %}{{ best.products }} products
+                        {% elif key == 'average' %}&#8358;{{ best.average|floatformat:2 }}{% endif %}
+                    </p>
+                {% else %}<p class="leader-value">No data yet</p>{% endif %}
+                {% endwith %}
+
+                {% with worst=pair.worst %}
+                <p class="leader-label mb-1">Lowest</p>
+                {% if worst and worst != pair.best %}
+                    <a class="leader-name"
+                       href="{% url 'admin_dashboard:analytics_store' worst.store.slug %}">
+                        {{ worst.store.name }}
+                    </a>
+                    <p class="leader-value mb-0">
+                        {% if key == 'revenue' %}&#8358;{{ worst.revenue|floatformat:2 }}
+                        {% elif key == 'buyers' %}{{ worst.buyers }} buyers
+                        {% elif key == 'products' %}{{ worst.products }} products
+                        {% elif key == 'average' %}&#8358;{{ worst.average|floatformat:2 }}{% endif %}
+                    </p>
+                {% else %}<p class="leader-value mb-0">No data yet</p>{% endif %}
+                {% endwith %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Standout vendors. Each answers "which VENDOR", not "which product" -
+         the product is named only as the evidence for the shop. -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-lg-4">
+            <div class="leader-card">
+                <p class="stat-card-title"><i class="bi bi-bag-check"></i> Best-selling product</p>
+                {% with p=products_sold.best %}
+                {% if p %}
+                    <p class="stat-card-value" style="font-size: 1.5rem;">{{ p.product__store__name }}</p>
+                    <p class="leader-value mb-0">{{ p.product__name }} &middot; {{ p.units }} units</p>
+                {% else %}<p class="leader-value mb-0">No sales in this period.</p>{% endif %}
+                {% endwith %}
+            </div>
+        </div>
+        <div class="col-12 col-lg-4">
+            <div class="leader-card">
+                <p class="stat-card-title"><i class="bi bi-hourglass-bottom"></i> Slowest-selling product</p>
+                {% with p=products_sold.worst %}
+                {% if p %}
+                    <p class="stat-card-value" style="font-size: 1.5rem;">{{ p.product__store__name }}</p>
+                    <p class="leader-value mb-0">{{ p.product__name }} &middot; {{ p.units }} units</p>
+                {% else %}<p class="leader-value mb-0">Not enough products sold to compare.</p>{% endif %}
+                {% endwith %}
+            </div>
+        </div>
+        <div class="col-12 col-lg-4">
+            <div class="leader-card">
+                <p class="stat-card-title"><i class="bi bi-stars"></i> Newest vendor</p>
+                {% if extras.newest %}
+                    <p class="stat-card-value" style="font-size: 1.5rem;">{{ extras.newest.name }}</p>
+                    <p class="leader-value mb-0">Joined {{ extras.newest.created_at|date:'j M Y' }}</p>
+                {% else %}<p class="leader-value mb-0">No vendors yet.</p>{% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts -->
+    <h2 class="h5 mb-3">Charts</h2>
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-xl-8">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <i class="bi bi-bar-chart-line"></i>
+                    <h3>Revenue by vendor</h3>
+                </div>
+                <div class="chart-body" style="height:320px">
+                    <canvas id="vgaRevenueChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-xl-4">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <i class="bi bi-pie-chart"></i>
+                    <h3>Customers by vendor</h3>
+                </div>
+                <div class="chart-body" style="height:320px">
+                    <canvas id="vgaBuyerChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- All vendors, ranked.
+
+    This replaced two tables. The first was a "top products across the
+    platform" list which on this dataset was eight rows of Olid Stores' own
+    products - it answered a product question on a page whose job is comparing
+    shops. The second was a nine-column table that needed horizontal scrolling
+    to read. One card per shop carries the same figures with room to breathe,
+    and a revenue bar makes the gap between shops visible at a glance. -->
+    <h2 class="vga-section-title">All vendors, ranked by revenue</h2>
+    <div class="vga-vendor-grid">
+        {% for row in ranked %}
+        <article class="vga-vendor-card{% if forloop.first %} is-leader{% endif %}">
+            <header class="vga-vendor-head">
+                <span class="vga-rank{% if forloop.counter <= 3 %} top-{{ forloop.counter }}{% endif %}">
+                    #{{ forloop.counter }}
+                </span>
+                <div class="vga-vendor-id">
+                    <a href="{% url 'admin_dashboard:analytics_store' row.store.slug %}"
+                       class="vga-vendor-name">{{ row.store.name }}</a>
+                    <span class="vga-status vga-status-{{ row.store.status }}">
+                        {{ row.store.get_status_display }}
+                    </span>
+                </div>
+            </header>
+
+            <div class="vga-vendor-revenue">
+                <span class="vga-vendor-label">Revenue</span>
+                <span class="vga-vendor-amount">
+                    {% if row.revenue %}&#8358;{{ row.revenue|floatformat:2 }}{% else %}&mdash;{% endif %}
+                </span>
+            </div>
+
+            {% if totals.revenue %}
+            <div class="vga-share" title="{{ row.revenue|default:0|floatformat:2 }} of {{ totals.revenue|floatformat:2 }}">
+                <span class="vga-share-fill"
+                      style="width: {% widthratio row.revenue|default:0 totals.revenue 100 %}%"></span>
+            </div>
+            {% endif %}
+
+            <dl class="vga-vendor-metrics">
+                <div><dt>Orders</dt><dd>{{ row.orders }}</dd></div>
+                <div><dt>Customers</dt><dd>{{ row.buyers }}</dd></div>
+                <div><dt>Products</dt><dd>{{ row.products }}</dd></div>
+                <div>
+                    <dt>Average order</dt>
+                    <dd>{% if row.average %}&#8358;{{ row.average|floatformat:0 }}{% else %}&mdash;{% endif %}</dd>
+                </div>
+            </dl>
+
+            <a href="{% url 'admin_dashboard:analytics_store' row.store.slug %}"
+               class="vga-vendor-cta">
+                View {{ row.store.name }} analytics
+                <i class="bi bi-arrow-right"></i>
+            </a>
+        </article>
+        {% empty %}
+        <p class="text-muted">No shops yet.</p>
+        {% endfor %}
+    </div>
+
+    <p class="small text-muted mt-4 mb-0">
+        Counted on orders that were paid or shipped: {{ earning_statuses|join:", " }}.
+        Revenue is goods plus delivery as the customer paid it, before commission.
+        Shops with no orders in this period are listed last with no revenue bar.
+    </p>
+</div>
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+(function () {
+    var labels = {{ charts.labels|safe }};
+    if (!Array.isArray(labels) || !labels.length || typeof Chart === 'undefined') return;
+
+    var palette = ['#6366f1','#8b5cf6','#ec4899','#f59e0b','#10b981',
+                   '#06b6d4','#ef4444','#84cc16','#a855f7','#14b8a6'];
+
+    var revenue = document.getElementById('vgaRevenueChart');
+    if (revenue) {
+        new Chart(revenue, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Revenue',
+                    data: {{ charts.revenue|safe }},
+                    backgroundColor: labels.map(function (_, i) {
+                        return palette[i % palette.length];
+                    }),
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, ticks: {
+                        callback: function (v) { return '₦' + Number(v).toLocaleString(); }
+                    }},
+                    x: { ticks: { maxRotation: 45, minRotation: 0 } }
+                }
+            }
+        });
+    }
+
+    var buyers = document.getElementById('vgaBuyerChart');
+    if (buyers) {
+        new Chart(buyers, {
+            type: 'doughnut',
+            data: {
+                labels: {{ charts.buyer_labels|safe }},
+                datasets: [{
+                    label: 'Customers',
+                    data: {{ charts.buyers|safe }},
+                    backgroundColor: labels.map(function (_, i) {
+                        return palette[i % palette.length];
+                    }),
+                    borderWidth: 2
+                }]
+            },
+            options: { maintainAspectRatio: false }
+        });
+    }
+})();
+</script>
+{% endblock %}

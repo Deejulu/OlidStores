@@ -1,0 +1,384 @@
+{% comment %}
+A chat surface, built to read like a messaging app rather than a feedback form.
+
+Shared by the admin's vendor threads and the admin's customer chats, because both
+are the same shape: a stream of messages between the platform and one other
+party, with a composer at the bottom. The one thing that differs is who counts
+as "outgoing", and both models agree on it - sender_type 'admin' is the platform
+speaking - so a single template serves VendorMessage and ChatMessage alike.
+
+Pass in:
+  wa_title      heading in the header bar
+  wa_subtitle   the line under it (slug, status, owner)
+  wa_initial    one character for the avatar monogram
+  wa_messages   iterable of messages, oldest first
+  wa_form       a form with a 'message' textarea, for the composer
+  wa_can_reply  whether the composer is live
+  wa_back_url   where the header's back link goes
+  wa_placeholder  composer placeholder
+  wa_empty_icon / wa_empty_title / wa_empty_body   empty-state copy
+
+Bubble direction is decided by sender_type == 'admin' rather than by an
+explicit flag, so a new message kind cannot accidentally render on the wrong
+side.
+{% endcomment %}
+
+<div class="wa" data-wa-surface>
+	<header class="wa__bar">
+		{% if wa_back_url %}
+			<a class="wa__back" href="{{ wa_back_url }}" aria-label="Back">
+				<i class="fas fa-arrow-left" aria-hidden="true"></i>
+			</a>
+		{% endif %}
+		<span class="wa__avatar" aria-hidden="true">{{ wa_initial|default:'?' }}</span>
+		<span class="wa__who">
+			<span class="wa__name">{{ wa_title }}</span>
+			<span class="wa__sub">{{ wa_subtitle }}</span>
+		</span>
+		<span class="wa__spacer"></span>
+		{% block wa_header_actions %}{% endblock %}
+	</header>
+
+	{% if wa_messages %}
+		<div class="wa__thread" data-wa-thread tabindex="0"
+			 aria-label="Conversation with {{ wa_title }}">
+			{% for message in wa_messages %}
+				{% ifchanged message.created_at|date:"j M Y" %}
+					<div class="wa__day"><span>{{ message.created_at|date:"D, j M Y" }}</span></div>
+				{% endifchanged %}
+				<div class="wa__row {% if message.sender_type == 'admin' %}is-out{% else %}is-in{% endif %}">
+					<div class="wa__bubble">
+						{% if message.sender_type != 'admin' and message.sender_name %}
+							<span class="wa__sender">{{ message.sender_name }}</span>
+						{% endif %}
+						<div class="wa__text">{{ message.message|linebreaksbr }}</div>
+						<span class="wa__meta">
+							{{ message.created_at|date:"H:i" }}
+						</span>
+					</div>
+				</div>
+			{% endfor %}
+		</div>
+	{% else %}
+		<div class="wa__thread wa__thread--empty">
+			<div class="wa__empty">
+				<span class="wa__empty-icon" aria-hidden="true">
+					<i class="{{ wa_empty_icon|default:'fas fa-comment-dots' }}"></i>
+				</span>
+				<p class="wa__empty-title">{{ wa_empty_title|default:'No messages yet' }}</p>
+				<p class="wa__empty-body">{{ wa_empty_body|default:'' }}</p>
+			</div>
+		</div>
+	{% endif %}
+
+	{% if wa_can_reply %}
+		{% comment %}
+		`wa_action` decides where the composer posts. The two-pane inbox renders a
+		form per page, so it has to post at the conversation's own endpoint rather
+		than back to the list URL, which does not accept a message. `wa_next` carries
+		where to come back to, so sending from beside the list leaves you beside the
+		list instead of jumping to the standalone page.
+		{% endcomment %}
+		<form class="wa__composer" method="post" action="{% if wa_action %}{{ wa_action }}{% endif %}" data-wa-composer>
+			{% csrf_token %}
+			{% if wa_next %}<input type="hidden" name="next" value="{{ wa_next }}">{% endif %}
+			<label class="visually-hidden" for="{{ wa_form.message.id_for_label }}">Message</label>
+			<textarea id="{{ wa_form.message.id_for_label }}"
+					  name="{{ wa_form.message.html_name }}"
+					  rows="1"
+					  class="wa__input"
+					  data-wa-input
+					  placeholder="{{ wa_placeholder|default:'Write a message' }}"
+					  {% for error in wa_form.message.errors %}aria-invalid="true"{% endfor %}>{% if wa_form.message.value %}{{ wa_form.message.value }}{% endif %}</textarea>
+			<button class="wa__send" type="submit" aria-label="Send">
+				<i class="fas fa-paper-plane" aria-hidden="true"></i>
+			</button>
+			{% for error in wa_form.message.errors %}
+				<div class="wa__error">{{ error }}</div>
+			{% endfor %}
+		</form>
+	{% else %}
+		<div class="wa__composer wa__composer--locked">
+			<span class="wa__locked">
+				<i class="fas fa-lock me-1" aria-hidden="true"></i>This conversation is closed.
+			</span>
+		</div>
+	{% endif %}
+</div>
+
+	<style>
+		/* Shared admin chat surface. Uses platform tokens where available. */
+		.wa {
+			--wa-accent: var(--accent-color, #667eea);
+			--wa-accent-dark: var(--primary-color, #764ba2);
+			--wa-out: #eefbf0;
+			--wa-out-border: rgba(34, 197, 94, 0.14);
+			--wa-in: #ffffff;
+			--wa-ink: #18212f;
+			--wa-muted: #667085;
+			--wa-line: rgba(15, 23, 42, 0.08);
+			--wa-canvas: #f3f5f7;
+			display: flex;
+			flex-direction: column;
+			height: 100%;
+			min-height: 0;
+			background: var(--wa-canvas);
+			border: 1px solid var(--wa-line);
+			border-radius: 18px;
+			overflow: hidden;
+			box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+		}
+
+		.wa__bar {
+			display: flex;
+			align-items: center;
+			gap: .75rem;
+			padding: .85rem 1rem;
+			background: rgba(255,255,255,0.96);
+			border-bottom: 1px solid var(--wa-line);
+			flex: 0 0 auto;
+			backdrop-filter: blur(8px);
+		}
+		.wa__back {
+			display: inline-grid;
+			place-items: center;
+			width: 36px;
+			height: 36px;
+			flex: 0 0 auto;
+			border-radius: 10px;
+			color: #475467;
+			text-decoration: none;
+			border: 1px solid transparent;
+			transition: background .16s ease, border-color .16s ease, color .16s ease;
+		}
+		.wa__back:hover,
+		.wa__back:focus-visible { background: #f2f4f7; border-color: var(--wa-line); color: var(--wa-ink); }
+		.wa__avatar {
+			flex: 0 0 auto;
+			width: 42px;
+			height: 42px;
+			border-radius: 14px;
+			display: grid;
+			place-items: center;
+			font-weight: 750;
+			color: #fff;
+			background: linear-gradient(135deg, var(--wa-accent) 0%, var(--wa-accent-dark) 100%);
+			box-shadow: 0 4px 12px rgba(102, 126, 234, 0.24);
+		}
+		.wa__who { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+		.wa__name {
+			font-weight: 700;
+			font-size: .95rem;
+			color: var(--wa-ink);
+			line-height: 1.25;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+		.wa__sub {
+			font-size: .75rem;
+			color: var(--wa-muted);
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+		.wa__spacer { flex: 1 1 auto; }
+
+		.wa__thread {
+			flex: 1 1 auto;
+			min-height: 0;
+			overflow-y: auto;
+			overscroll-behavior: contain;
+			padding: 1.1rem 1rem 1.25rem;
+			background:
+				linear-gradient(180deg, rgba(255,255,255,0.55), rgba(255,255,255,0)),
+				var(--wa-canvas);
+		}
+		.wa__thread:focus-visible { outline: 2px solid var(--wa-accent); outline-offset: -2px; }
+
+		.wa__day {
+			display: flex;
+			justify-content: center;
+			margin: .25rem 0 1rem;
+		}
+		.wa__day span {
+			font-size: .7rem;
+			font-weight: 650;
+			letter-spacing: .01em;
+			color: #475467;
+			background: rgba(255, 255, 255, 0.92);
+			border: 1px solid rgba(15,23,42,0.06);
+			padding: .28rem .7rem;
+			border-radius: 999px;
+			box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+		}
+
+		.wa__row { display: flex; margin-bottom: .45rem; }
+		.wa__row.is-in { justify-content: flex-start; }
+		.wa__row.is-out { justify-content: flex-end; }
+
+		.wa__bubble {
+			position: relative;
+			max-width: min(76%, 38rem);
+			padding: .65rem .8rem .45rem;
+			border-radius: 16px;
+			background: var(--wa-in);
+			border: 1px solid rgba(15,23,42,0.05);
+			box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+			font-size: .9rem;
+			line-height: 1.5;
+			color: var(--wa-ink);
+		}
+		.wa__row.is-in .wa__bubble { border-top-left-radius: 6px; }
+		.wa__row.is-out .wa__bubble {
+			background: var(--wa-out);
+			border-color: var(--wa-out-border);
+			border-top-right-radius: 6px;
+		}
+		.wa__sender {
+			display: block;
+			font-size: .74rem;
+			font-weight: 700;
+			margin-bottom: .2rem;
+			color: #6d5a43;
+		}
+		.wa__text { overflow-wrap: anywhere; white-space: normal; }
+		.wa__meta {
+			display: block;
+			text-align: right;
+			font-size: .68rem;
+			color: #667085;
+			margin-top: .25rem;
+			line-height: 1;
+		}
+		.wa__row.is-in + .wa__row.is-in .wa__bubble { border-top-left-radius: 16px; }
+		.wa__row.is-out + .wa__row.is-out .wa__bubble { border-top-right-radius: 16px; }
+
+		.wa__thread--empty { display: grid; place-items: center; }
+		.wa__empty { text-align: center; padding: 2rem 1.5rem; max-width: 34ch; }
+		.wa__empty-icon {
+			display: inline-grid;
+			place-items: center;
+			width: 56px;
+			height: 56px;
+			border-radius: 16px;
+			background: #fff;
+			border: 1px solid var(--wa-line);
+			color: #7a6350;
+			font-size: 1.3rem;
+			margin-bottom: .85rem;
+			box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+		}
+		.wa__empty-title { font-weight: 700; color: var(--wa-ink); margin: 0 0 .35rem; font-size: .95rem; }
+		.wa__empty-body { font-size: .84rem; color: var(--wa-muted); margin: 0; line-height: 1.5; }
+
+		.wa__composer {
+			display: flex;
+			align-items: flex-end;
+			gap: .6rem;
+			padding: .85rem 1rem;
+			background: rgba(255,255,255,0.96);
+			border-top: 1px solid var(--wa-line);
+			flex: 0 0 auto;
+			position: relative;
+		}
+		.wa__input {
+			flex: 1 1 auto;
+			resize: none;
+			border: 1px solid rgba(15,23,42,0.14);
+			border-radius: 14px;
+			padding: .7rem .9rem;
+			font-size: .9rem;
+			line-height: 1.45;
+			max-height: 9rem;
+			min-height: 46px;
+			background: #fff;
+			color: var(--wa-ink);
+			transition: border-color .16s ease, box-shadow .16s ease;
+		}
+		.wa__input:focus {
+			outline: none;
+			border-color: rgba(102, 126, 234, 0.55);
+			box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.12);
+		}
+		.wa__send {
+			flex: 0 0 auto;
+			width: 46px;
+			height: 46px;
+			border: 0;
+			border-radius: 14px;
+			display: grid;
+			place-items: center;
+			color: #fff;
+			cursor: pointer;
+			background: linear-gradient(135deg, var(--wa-accent) 0%, var(--wa-accent-dark) 100%);
+			box-shadow: 0 6px 16px rgba(102, 126, 234, 0.28);
+			transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
+		}
+		.wa__send:hover { filter: brightness(1.03); box-shadow: 0 8px 20px rgba(102, 126, 234, 0.34); }
+		.wa__send:active { transform: translateY(1px) scale(0.98); }
+		.wa__send:focus-visible { outline: 2px solid var(--wa-accent-dark); outline-offset: 2px; }
+		.wa__composer--locked { justify-content: center; padding: .9rem 1rem; }
+		.wa__locked {
+			font-size: .82rem;
+			color: var(--wa-muted);
+			background: #f8fafc;
+			border: 1px solid var(--wa-line);
+			padding: .45rem .85rem;
+			border-radius: 999px;
+		}
+		.wa__error {
+			position: absolute;
+			left: 1rem;
+			top: -.55rem;
+			background: #b42318;
+			color: #fff;
+			font-size: .72rem;
+			font-weight: 600;
+			padding: .2rem .55rem;
+			border-radius: 8px;
+			box-shadow: 0 4px 10px rgba(180, 35, 24, 0.2);
+		}
+
+		@media (max-width: 767.98px) {
+			.wa { border-radius: 14px; }
+			.wa__bubble { max-width: 88%; }
+			.wa__bar { padding: .75rem .8rem; gap: .6rem; }
+			.wa__avatar { width: 38px; height: 38px; border-radius: 12px; font-size: .9rem; }
+			.wa__thread { padding: .85rem .75rem 1rem; }
+			.wa__composer { padding: .75rem; gap: .5rem; }
+			.wa__send { width: 44px; height: 44px; }
+		}
+		@media (prefers-reduced-motion: reduce) {
+			.wa__send, .wa__back, .wa__input { transition: none; transform: none; }
+		}
+	</style>
+
+<script>
+	// Enter sends, Shift+Enter breaks the line, and the textarea grows with what
+	// is typed instead of scrolling a three-line message inside a one-line box.
+	(function () {
+		document.querySelectorAll('[data-wa-composer]').forEach(function (form) {
+			var input = form.querySelector('[data-wa-input]');
+			var thread = document.querySelector('[data-wa-thread]');
+			if (!input) return;
+
+			function grow() {
+				input.style.height = 'auto';
+				input.style.height = Math.min(input.scrollHeight, 128) + 'px';
+			}
+			input.addEventListener('input', grow);
+			grow();
+
+			input.addEventListener('keydown', function (event) {
+				if (event.key === 'Enter' && !event.shiftKey) {
+					event.preventDefault();
+					form.requestSubmit ? form.requestSubmit() : form.submit();
+				}
+			});
+
+			// Open a thread at its newest message, the way a chat app does.
+			if (thread) thread.scrollTop = thread.scrollHeight;
+		});
+	})();
+</script>

@@ -1,0 +1,96 @@
+{% extends "stores/vendor/_base.html" %}
+{% block title %}Customer activity{% endblock %}
+{% block panel_title %}Customer activity{% endblock %}
+
+{% block panel %}
+<p class="small text-muted">
+	What people have done in {{ store.name }}. Views, cart adds and wishlists are
+	counted per product and never identify who did them &mdash; someone who only
+	looked around has not bought from you, so their account is not yours to see.
+	Buyers are named because they bought.
+</p>
+
+<div class="row g-3 mb-4">
+	<div class="col-6 col-lg-3"><div class="card border-0 shadow-sm"><div class="card-body">
+		<p class="small text-muted mb-1">Product views</p>
+		<p class="h4 mb-0">{{ summary.views }}</p>
+		<p class="small text-muted mb-0">{{ summary.views_7d }} in 7 days</p>
+	</div></div></div>
+	<div class="col-6 col-lg-3"><div class="card border-0 shadow-sm"><div class="card-body">
+		<p class="small text-muted mb-1">Added to cart</p>
+		<p class="h4 mb-0">{{ summary.cart_adds }}</p>
+	</div></div></div>
+	<div class="col-6 col-lg-3"><div class="card border-0 shadow-sm"><div class="card-body">
+		<p class="small text-muted mb-1">Wishlisted</p>
+		<p class="h4 mb-0">{{ summary.wishlist_adds }}</p>
+	</div></div></div>
+	<div class="col-6 col-lg-3"><div class="card border-0 shadow-sm"><div class="card-body">
+		<p class="small text-muted mb-1">Orders placed</p>
+		<p class="h4 mb-0">{{ summary.orders }}</p>
+		<p class="small text-muted mb-0">{{ summary.buyers_7d }} in 7 days</p>
+	</div></div></div>
+</div>
+
+<h2 class="h5 mb-2">What people are looking at</h2>
+<p class="small text-muted">Counts per product. No customer is identified here.</p>
+<div class="table-responsive mb-4">
+	<table class="table align-middle">
+		<thead>
+			<tr>
+				<th>Product</th>
+				<th class="text-end">Views</th>
+				<th class="text-end">Added to cart</th>
+				<th class="text-end">Wishlisted</th>
+				<th class="text-end">Interest</th>
+			</tr>
+		</thead>
+		<tbody>
+			{% for row in interest %}
+			<tr>
+				<td>{{ row.product }}</td>
+				<td class="text-end">{{ row.views }}</td>
+				<td class="text-end">{{ row.cart_adds }}</td>
+				<td class="text-end">{{ row.wishlist_adds }}</td>
+				<td class="text-end fw-semibold">{{ row.total }}</td>
+			</tr>
+			{% empty %}
+			<tr><td colspan="5" class="text-muted small">No activity yet.</td></tr>
+			{% endfor %}
+		</tbody>
+	</table>
+</div>
+
+<h2 class="h5 mb-2">Recent buyers</h2>
+<p class="small text-muted">
+	Named because they bought from you. Contact details stay on the order itself
+	and are never listed here.
+</p>
+<div class="table-responsive">
+	<table class="table align-middle">
+		<thead>
+			<tr>
+				<th>Customer</th>
+				<th>Order</th>
+				<th>When</th>
+				<th class="text-end">Value</th>
+			</tr>
+		</thead>
+		<tbody>
+			{% for buyer in buyers %}
+			<tr>
+				<td>{{ buyer.customer }}</td>
+				<td>
+					{% if buyer.order_number %}
+						<a href="{% url 'stores_vendor:order_detail' buyer.order_id %}">{{ buyer.order_number }}</a>
+					{% else %}&mdash;{% endif %}
+				</td>
+				<td class="small text-muted">{{ buyer.when|date:"j M Y, H:i" }}</td>
+				<td class="text-end">{% if buyer.amount %}&#8358;{{ buyer.amount }}{% else %}&mdash;{% endif %}</td>
+			</tr>
+			{% empty %}
+			<tr><td colspan="4" class="text-muted small">No orders yet.</td></tr>
+			{% endfor %}
+		</tbody>
+	</table>
+</div>
+{% endblock %}

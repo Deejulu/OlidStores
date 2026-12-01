@@ -1,0 +1,44 @@
+{% comment %}
+The card grid, rendered from data.
+
+Used by BOTH the admin's Personal Shop page and the vendor panel, so the two
+dashboards cannot drift apart: there is one grid, and the only thing that
+differs between the two pages is the `cards` list each view builds
+(stores/dashboard_cards.py).
+
+A card with a URL is wrapped in an <a> so the entire card is clickable.
+A card with no URL is rendered inert with its note, rather than dropped.
+{% endcomment %}
+<div class="row g-2 g-sm-3 g-md-4">
+    {% for card in cards %}
+    <div class="col-6 col-md-4 col-lg-3">
+        {% if card.url %}
+        <a href="{{ card.url }}" class="admin-stats-card text-center d-block h-100">
+            <div class="stat-icon {{ card.icon_class }}"><i class="fas {{ card.icon }}"></i></div>
+            <h5>{{ card.title }}</h5>
+            <p>{{ card.description }}</p>
+            <span class="admin-btn">
+                <span><i class="fas {{ card.button_icon }}"></i> {{ card.button_label }}</span>
+            </span>
+            {% if card.note %}
+            <p class="admin-card-note">{{ card.note }}</p>
+            {% endif %}
+        </a>
+        {% else %}
+        <div class="admin-stats-card text-center is-unavailable">
+            <div class="stat-icon {{ card.icon_class }}"><i class="fas {{ card.icon }}"></i></div>
+            <h5>{{ card.title }}</h5>
+            <p>{{ card.description }}</p>
+            <span class="admin-btn is-disabled" aria-disabled="true">
+                <span><i class="fas {{ card.button_icon }}"></i> {{ card.button_label }}</span>
+            </span>
+            {% if card.note %}
+            <p class="admin-card-note">{{ card.note }}</p>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+    {% empty %}
+    <p class="text-muted">Nothing to show here yet.</p>
+    {% endfor %}
+</div>

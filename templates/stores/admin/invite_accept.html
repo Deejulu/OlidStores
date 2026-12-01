@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Accept Vendor Invitation{% endblock %}
+
+{% block content %}
+{% include 'admin_dashboard/_admin_cards_style.html' %}
+<div class="admin-dashboard">
+<div class="container py-5">
+	<div class="row justify-content-center">
+		<div class="col-lg-6">
+			<div class="admin-stats-card">
+				<div class="stat-icon icon-primary"><i class="fas fa-user-plus"></i></div>
+				<h2>Activate your vendor shop</h2>
+				<p class="text-muted">
+					You've been invited to sell on Olid Stores under the shop
+					<strong>{{ shop_name|default:"your shop" }}</strong>.
+				</p>
+			</div>
+
+			{% if existing_user %}
+			{# --- Existing account: ownership confirmation step --- #}
+			<div class="card mt-4 border-warning">
+				<div class="card-body">
+					<h4 class="text-warning"><i class="fas fa-exclamation-triangle"></i> Account already exists</h4>
+					<p>An account with email <strong>{{ email }}</strong> already exists on this platform.</p>
+					<p>By confirming below, you accept ownership of this shop and all its future
+					   transactions. This action links the shop to your existing account.</p>
+
+					<form method="post">
+						{% csrf_token %}
+						{{ ownership_form.non_field_errors }}
+						{{ ownership_form.confirm_ownership }}
+						{{ ownership_form.confirm_ownership.label_tag }}
+						{{ ownership_form.confirm_ownership.errors }}
+						<div class="d-grid gap-2 mt-3">
+							<button type="submit" class="btn btn-warning btn-lg">
+								Confirm and take ownership
+							</button>
+							<a href="{% url 'users:login' %}" class="btn btn-outline-secondary">
+								Log in as a different user
+							</a>
+						</div>
+					</form>
+				</div>
+			</div>
+			{% else %}
+			{# --- New account: set password and terms --- #}
+			<form method="post" class="card mt-4">
+				<div class="card-body">
+					<h4 class="mb-3">Set up your account</h4>
+					<p class="text-muted small">
+						Shop: <strong>{{ shop_name|default:"your shop" }}</strong>
+						<br>Email: {{ email }}
+					</p>
+
+					{{ accept_form.non_field_errors }}
+					<div class="mb-3">
+						<label class="form-label" for="id_accept-first_name">First name *</label>
+						{{ accept_form.first_name }}
+						{{ accept_form.first_name.errors }}
+					</div>
+					<div class="mb-3">
+						<label class="form-label" for="id_accept-last_name">Last name *</label>
+						{{ accept_form.last_name }}
+						{{ accept_form.last_name.errors }}
+					</div>
+					<div class="mb-3">
+						<label class="form-label" for="id_accept-contact_phone">Phone (optional)</label>
+						{{ accept_form.contact_phone }}
+						{{ accept_form.contact_phone.errors }}
+					</div>
+					<div class="mb-3">
+						<label class="form-label" for="id_accept-password1">Password *</label>
+						{{ accept_form.password1 }}
+						{{ accept_form.password1.errors }}
+						<div class="form-text">Minimum 8 characters</div>
+					</div>
+					<div class="mb-3">
+						<label class="form-label" for="id_accept-password2">Confirm password *</label>
+						{{ accept_form.password2 }}
+						{{ accept_form.password2.errors }}
+					</div>
+					<div class="mb-3">
+						{{ accept_form.terms_accepted }}
+						<label class="form-check-label" for="id_accept-terms_accepted">
+							I accept the <a href="{% url 'stores_vendor:terms' %}" target="_blank">Vendor Terms of Service</a> *
+						</label>
+						{{ accept_form.terms_accepted.errors }}
+					</div>
+
+					<div class="alert alert-info mt-3">
+						<strong>Bank details are entered separately.</strong>
+						After accepting this invite you will be taken to enter your bank
+						account details on your store page — the admin never sees these.
+					</div>
+
+					<div class="d-grid">
+						<button type="submit" class="btn btn-primary btn-lg">Create my vendor account</button>
+					</div>
+				</div>
+			</form>
+			{% endif %}
+		</div>
+	</div>
+</div>
+</div>
+{% endblock %}

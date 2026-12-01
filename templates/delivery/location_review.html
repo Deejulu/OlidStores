@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid py-4" style="max-width: 1180px;">
+	<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+		<div>
+			<h1 class="h4 mb-1">Delivery location review</h1>
+			<p class="text-body-secondary small mb-0">
+				Curated cities and towns, and the source each came from.
+				Only a reviewed list is shown to a customer.
+			</p>
+		</div>
+		<a class="btn btn-sm btn-outline-secondary" href="{% url 'admin_dashboard:delivery_pricing' %}">
+			&larr; Delivery pricing
+		</a>
+	</div>
+
+	<div class="card mb-3">
+		<div class="card-body">
+			<form method="get" class="row g-2 align-items-end">
+				<div class="col-sm-6 col-md-4">
+					<label class="form-label small fw-semibold mb-1">State</label>
+					<select name="state" class="form-select form-select-sm" onchange="this.form.submit()">
+						{% for s in states %}
+						<option value="{{ s }}" {% if s == selected_state %}selected{% endif %}>{{ s }}</option>
+						{% endfor %}
+					</select>
+				</div>
+				<div class="col-sm-6 col-md-4">
+					<a class="btn btn-sm btn-outline-primary"
+					   href="?state={{ selected_state }}&amp;export=csv">
+						Download review CSV
+					</a>
+				</div>
+			</form>
+		</div>
+	</div>
+
+	<div class="row g-3 mb-3">
+		<div class="col-sm-4">
+			<div class="card"><div class="card-body">
+				<div class="small text-body-secondary">Towns reviewed</div>
+				<div class="h4 mb-0">{{ reviewed }} of {{ total }}</div>
+			</div></div>
+		</div>
+		<div class="col-sm-4">
+			<div class="card"><div class="card-body">
+				<div class="small text-body-secondary">Cities</div>
+				<div class="h4 mb-0">{{ city_rows|length }}</div>
+			</div></div>
+		</div>
+		<div class="col-sm-4">
+			<div class="card"><div class="card-body">
+				<div class="small text-body-secondary">Set aside for decision</div>
+				<div class="h4 mb-0">{{ needs_decision|length }}</div>
+			</div></div>
+		</div>
+	</div>
+
+	<form method="post" class="mb-4">
+		{% csrf_token %}
+		<input type="hidden" name="review_state" value="{{ selected_state }}">
+		<button class="btn btn-sm btn-success" name="mark_reviewed" value="1">
+			Mark {{ selected_state }} reviewed and live
+		</button>
+		<span class="text-body-secondary small ms-2">
+			Puts this state's lists in front of customers. Undo by editing a row.
+		</span>
+	</form>
+
+	<div class="card mb-3">
+		<div class="card-body p-0">
+			<table class="table table-sm align-middle mb-0">
+				<thead>
+					<tr>
+						<th>State</th><th>City</th><th>Town</th><th>LGA</th>
+						<th>Source</th><th>Confidence</th><th>Reviewed</th>
+					</tr>
+				</thead>
+				<tbody>
+					{% for t in town_rows %}
+					<tr>
+						<td>{{ selected_state }}</td>
+						<td>{{ t.city.city }}</td>
+						<td>{{ t.name }}</td>
+						<td>
+							{% if t.lga %}{{ t.lga.lga }}{% else %}<em class="text-danger">none</em>{% endif %}
+						</td>
+						<td class="small">
+							{% if t.source_url %}
+							<a href="{{ t.source_url }}" target="_blank" rel="noopener">source &#8599;</a>
+							{% else %}<em class="text-warning">unsourced</em>{% endif %}
+						</td>
+						<td><span class="badge bg-secondary">{{ t.confidence }}</span></td>
+						<td>{% if t.is_reviewed %}&#10003;{% else %}&mdash;{% endif %}</td>
+					</tr>
+					{% empty %}
+					<tr><td colspan="7" class="text-body-secondary small p-3">
+						No towns seeded for {{ selected_state }} yet.
+					</td></tr>
+					{% endfor %}
+				</tbody>
+			</table>
+		</div>
+	</div>
+
+	{% if needs_decision %}
+	<div class="card">
+		<div class="card-body">
+			<h2 class="h6">Set aside &mdash; needs a decision</h2>
+			<p class="text-body-secondary small mb-2">
+				Sources disagree or are missing. These are deliberately hidden from
+				customers and listed here instead of guessed at.
+			</p>
+			<table class="table table-sm mb-0">
+				<thead><tr><th>State</th><th>City</th><th>Entry</th><th>Conflicting LGA</th><th>Why</th><th>Source</th></tr></thead>
+				<tbody>
+					{% for row in needs_decision %}
+					<tr>
+						<td>{{ row.0 }}</td><td>{{ row.1 }}</td><td>{{ row.2 }}</td>
+						<td>{{ row.3 }}</td><td class="small">{{ row.4 }}</td>
+						<td class="small">
+							{% if row.5 %}<a href="{{ row.5 }}" target="_blank" rel="noopener">source &#8599;</a>{% endif %}
+						</td>
+					</tr>
+					{% endfor %}
+				</tbody>
+			</table>
+		</div>
+	</div>
+	{% endif %}
+</div>
+{% endblock %}

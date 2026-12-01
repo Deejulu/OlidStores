@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}{{ store.name }} &middot; Reviews{% endblock %}
+
+{% block content %}
+<div class="container py-4 vendors-page">
+	{% include 'stores/admin/_vendors_style.html' %}
+
+	<a class="vd-back" href="{% url 'stores_admin:admin_store' store.slug %}">
+		<i class="bi bi-arrow-left"></i> Back to {{ store.name }}
+	</a>
+	<div class="vd-record-head">
+		<h1 class="vd-record-title">Reviews</h1>
+		<span class="v-chip">
+			{{ total }} review{{ total|pluralize }}
+			{% if average %}&middot; {{ average|floatformat:1 }} average{% endif %}
+		</span>
+	</div>
+
+	{% include 'stores/admin/_store_sections_nav.html' %}
+
+	<form method="get" class="row g-2 mb-3">
+		<div class="col-md-4">
+			<select name="rating" class="form-select">
+				<option value="">All ratings</option>
+				{% for n in "54321"|make_list %}
+				<option value="{{ n }}" {% if rating == n %}selected{% endif %}>{{ n }} star{{ n|pluralize }}</option>
+				{% endfor %}
+			</select>
+		</div>
+		<div class="col-md-3">
+			<button type="submit" class="btn btn-primary w-100">Filter</button>
+		</div>
+	</form>
+
+	<div class="card" style="border-color: var(--v-line);">
+		<div class="table-responsive">
+			<table class="table v-table mb-0">
+				<thead>
+					<tr>
+						<th>Review</th>
+						<th>Product</th>
+						<th>Customer</th>
+						<th class="v-num">Rating</th>
+						<th>Date</th>
+					</tr>
+				</thead>
+				<tbody>
+					{% for review in page_obj %}
+					<tr>
+						<td style="max-width: 22rem;">
+							{% if review.title %}<strong>{{ review.title }}</strong><br>{% endif %}
+							<span class="vd-row-sub">{{ review.review_text|truncatechars:110 }}</span>
+							{% if review.verified_purchase %}
+							<span class="v-chip">Verified</span>
+							{% endif %}
+						</td>
+						<td>{{ review.product.name }}</td>
+						<td>
+							{{ review.user.first_name|default:review.user.username }}
+							<div class="vd-row-sub">{{ review.user.email }}</div>
+						</td>
+						<td class="v-num">{{ review.rating }}&#9733;</td>
+						<td class="vd-row-sub">{{ review.created_at|date:"j M Y" }}</td>
+					</tr>
+					{% empty %}
+					<tr><td colspan="5" class="text-center text-muted py-4">No reviews yet.</td></tr>
+					{% endfor %}
+				</tbody>
+			</table>
+		</div>
+	</div>
+
+	{% if page_obj.has_other_pages %}
+	<nav aria-label="Review pages" class="mt-3">
+		<ul class="pagination">
+			{% if page_obj.has_previous %}
+			<li class="page-item"><a class="page-link"
+				href="?rating={{ rating|urlencode }}&amp;page={{ page_obj.previous_page_number }}">Previous</a></li>
+			{% endif %}
+			<li class="page-item active"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+			{% if page_obj.has_next %}
+			<li class="page-item"><a class="page-link"
+				href="?rating={{ rating|urlencode }}&amp;page={{ page_obj.next_page_number }}">Next</a></li>
+			{% endif %}
+		</ul>
+	</nav>
+	{% endif %}
+</div>
+{% endblock %}

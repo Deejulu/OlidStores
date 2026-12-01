@@ -1,0 +1,569 @@
+﻿{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Lookbook Gallery{% endblock %}
+
+{% block extra_css %}
+<style>
+/* --- CSS Variables -------------------------------------------------------- */
+:root {
+    --gal-primary:      {{ theme_colors.primary }};
+    --gal-primary-dk:   {{ theme_colors.primary_dark }};
+    --gal-primary-lt:   {{ theme_colors.primary_light }};
+    --gal-accent:       {{ theme_colors.accent }};
+    --gal-accent-lt:    {{ theme_colors.accent_light }};
+    --gal-bg:           #F8F6F4;
+    --gal-card-bg:      #FFFFFF;
+    --gal-border:       #E8E1DA;
+    --gal-shadow-sm:    0 2px 12px rgba(0,0,0,.07);
+    --gal-shadow-md:    0 8px 32px rgba(0,0,0,.12);
+    --gal-shadow-lg:    0 20px 60px rgba(0,0,0,.18);
+    --gal-radius:       14px;
+    --gal-radius-sm:    8px;
+    --gal-transition:   0.35s cubic-bezier(.4,0,.2,1);
+}
+
+/* --- Page Shell ----------------------------------------------------------- */
+.gal-page {
+    background: var(--gal-bg);
+    min-height: 100vh;
+    padding-bottom: 4rem;
+}
+
+/* --- Hero Banner ---------------------------------------------------------- */
+.gal-hero {
+    background: linear-gradient(135deg, var(--gal-primary) 0%, var(--gal-primary-dk) 100%);
+    color: #fff;
+    padding: clamp(2.5rem, 6vw, 4.5rem) 0 clamp(2rem, 5vw, 3.5rem);
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 2.5rem;
+}
+.gal-hero::before,
+.gal-hero::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255,255,255,.06);
+    pointer-events: none;
+}
+.gal-hero::before { width: 500px; height: 500px; top: -200px; right: -80px; }
+.gal-hero::after  { width: 350px; height: 350px; bottom: -150px; left: -60px; }
+.gal-hero::after {
+    /* subtle texture overlay for depth */
+    background:
+        radial-gradient(circle at 30% 30%, rgba(255,255,255,.04) 2px, transparent 2px),
+        radial-gradient(circle at 70% 70%, rgba(255,255,255,.03) 1px, transparent 1px);
+    background-size: 40px 40px, 25px 25px;
+}
+
+.gal-hero-inner {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    padding: 0 1rem;
+}
+.gal-hero-icon {
+    width: 76px; height: 76px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.15);
+    border: 2px solid rgba(255,255,255,.25);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 1.9rem;
+    margin-bottom: 1.1rem;
+    backdrop-filter: blur(8px);
+}
+.gal-hero h1 {
+    font-size: clamp(1.75rem, 5vw, 3rem);
+    font-weight: 800;
+    margin: 0 0 .6rem;
+    letter-spacing: -.03em;
+    line-height: 1.1;
+    text-shadow: 0 2px 14px rgba(0,0,0,.35);
+}
+.gal-hero p {
+    font-size: clamp(.9rem, 2.2vw, 1.1rem);
+    opacity: .92;
+    margin: 0 auto;
+    max-width: 500px;
+    line-height: 1.65;
+    text-shadow: 0 1px 8px rgba(0,0,0,.25);
+}
+@media (max-width: 480px) {
+    .gal-hero-icon { width: 60px; height: 60px; font-size: 1.5rem; }
+}
+
+/* --- Stats Chips ---------------------------------------------------------- */
+.gal-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .7rem;
+    justify-content: center;
+    margin: 0 auto 2.25rem;
+    padding: 0 1rem;
+}
+.gal-chip {
+    display: inline-flex; align-items: center; gap: .45rem;
+    padding: .5rem 1.1rem;
+    background: linear-gradient(135deg, var(--gal-card-bg) 0%, rgba(255,255,255,.96) 100%);
+    border: 1px solid var(--gal-border);
+    border-radius: 999px;
+    font-size: .84rem;
+    font-weight: 600;
+    color: var(--gal-primary);
+    box-shadow: var(--gal-shadow-sm);
+    white-space: nowrap;
+    transition: all var(--gal-transition);
+}
+.gal-chip:hover {
+    background: linear-gradient(135deg, rgba(255,255,255,.98) 0%, var(--gal-card-bg) 100%);
+    transform: translateY(-2px);
+    box-shadow: var(--gal-shadow-md);
+    border-color: rgba(139, 115, 85, .18);
+}
+.gal-chip i { font-size: .95rem; }
+
+/* --- Masonry Grid --------------------------------------------------------- */
+.gal-masonry {
+    column-count: 4;
+    column-gap: 1.2rem;
+    padding: 0 1rem;
+    max-width: 1500px;
+    margin: 0 auto;
+}
+@media (max-width: 1199px) { .gal-masonry { column-count: 3; } }
+@media (max-width: 767px)  { .gal-masonry { column-count: 2; column-gap: .85rem; padding: 0 .75rem; } }
+@media (max-width: 430px)  { .gal-masonry { column-count: 2; column-gap: .55rem; padding: 0 .5rem; } }
+
+/* --- Gallery Card --------------------------------------------------------- */
+.gal-card {
+    break-inside: avoid;
+    display: block;
+    margin-bottom: 1.2rem;
+    border-radius: var(--gal-radius);
+    overflow: hidden;
+    background: var(--gal-card-bg);
+    box-shadow: var(--gal-shadow-sm);
+    cursor: pointer;
+    position: relative;
+    transition: transform var(--gal-transition), box-shadow var(--gal-transition), border-color var(--gal-transition);
+    opacity: 0;
+    transform: translateY(20px);
+    animation: galFadeUp .5s ease forwards;
+    animation-play-state: paused;
+    border: 2px solid transparent;
+}
+.gal-card:hover {
+    transform: translateY(-6px) scale(1.018);
+    box-shadow: var(--gal-shadow-lg);
+    border-color: rgba(139, 115, 85, .18);
+    z-index: 5;
+}
+@media (max-width: 767px) {
+    .gal-card { margin-bottom: .85rem; border-radius: var(--gal-radius-sm); }
+}
+@media (max-width: 430px) {
+    .gal-card { margin-bottom: .55rem; }
+}
+
+/* Stagger for first 12; rest start together */
+.gal-card:nth-child(1)  { animation-delay: .04s }
+.gal-card:nth-child(2)  { animation-delay: .08s }
+.gal-card:nth-child(3)  { animation-delay: .12s }
+.gal-card:nth-child(4)  { animation-delay: .16s }
+.gal-card:nth-child(5)  { animation-delay: .20s }
+.gal-card:nth-child(6)  { animation-delay: .24s }
+.gal-card:nth-child(7)  { animation-delay: .28s }
+.gal-card:nth-child(8)  { animation-delay: .32s }
+.gal-card:nth-child(9)  { animation-delay: .36s }
+.gal-card:nth-child(10) { animation-delay: .40s }
+.gal-card:nth-child(11) { animation-delay: .44s }
+.gal-card:nth-child(12) { animation-delay: .48s }
+.gal-card:nth-child(n+13) { animation-delay: .5s }
+
+@keyframes galFadeUp {
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.gal-card:hover {
+    transform: translateY(-6px) scale(1.018);
+    box-shadow: var(--gal-shadow-lg);
+    z-index: 5;
+}
+@media (hover: none) {
+    .gal-card:hover { transform: none; box-shadow: var(--gal-shadow-sm); }
+}
+
+/* --- Card Image ----------------------------------------------------------- */
+.gal-card img {
+    display: block;
+    width: 100%;
+    height: auto;
+    object-fit: cover;
+    transition: transform .6s cubic-bezier(.4,0,.2,1);
+}
+.gal-card:hover img { transform: scale(1.08); }
+
+/* --- Card Overlay --------------------------------------------------------- */
+.gal-card-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(0,0,0,.62) 0%, rgba(0,0,0,.05) 50%, transparent 100%);
+    opacity: 0;
+    transition: opacity var(--gal-transition);
+    display: flex; flex-direction: column;
+    justify-content: space-between; align-items: flex-end;
+    padding: .75rem;
+}
+.gal-card:hover .gal-card-overlay { opacity: 1; }
+
+.gal-card-zoom {
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--gal-primary), var(--gal-primary-dk));
+    display: flex; align-items: center; justify-content: center;
+    transform: scale(.6);
+    opacity: 0;
+    transition: all var(--gal-transition);
+    box-shadow: 0 4px 16px rgba(0,0,0,.2);
+    flex-shrink: 0;
+}
+.gal-card-zoom i { font-size: 1.15rem; color: #fff; }
+.gal-card:hover .gal-card-zoom { opacity: 1; transform: scale(1); }
+
+.gal-card-label {
+    color: #fff;
+    font-size: .78rem;
+    font-weight: 600;
+    align-self: flex-start;
+    transform: translateY(6px);
+    transition: transform var(--gal-transition);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    max-width: calc(100% - .5rem);
+    text-shadow: 0 1px 4px rgba(0,0,0,.4);
+}
+.gal-card:hover .gal-card-label { transform: translateY(0); }
+
+@media (max-width: 767px) {
+    .gal-card-zoom { width: 34px; height: 34px; }
+    .gal-card-zoom i { font-size: .95rem; }
+    .gal-card-label { font-size: .72rem; }
+}
+
+/* --- Empty State ---------------------------------------------------------- */
+.gal-empty {
+    text-align: center;
+    padding: 5rem 2rem;
+    max-width: 540px;
+    margin: 2rem auto;
+}
+.gal-empty-icon {
+    width: 110px; height: 110px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--gal-primary-lt), var(--gal-primary));
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 3.25rem; color: #fff;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 12px 40px rgba(0,0,0,.15);
+}
+.gal-empty h2 { font-size: 1.75rem; font-weight: 700; margin-bottom: .75rem; color: #1a1a1a; }
+.gal-empty p  { color: #666; font-size: 1rem; line-height: 1.7; margin-bottom: 2rem; }
+.gal-empty-btn {
+    display: inline-flex; align-items: center; gap: .55rem;
+    padding: .85rem 2rem;
+    background: linear-gradient(135deg, var(--gal-primary), var(--gal-primary-dk));
+    color: #fff; text-decoration: none;
+    border-radius: 999px; font-weight: 600; font-size: .95rem;
+    box-shadow: 0 6px 24px rgba(0,0,0,.15);
+    transition: all .3s cubic-bezier(.4,0,.2,1);
+}
+.gal-empty-btn:hover {
+    transform: translateY(-3px) scale(1.03);
+    box-shadow: 0 12px 32px rgba(0,0,0,.25);
+    color: #fff;
+}
+.gal-empty-btn i {
+    transition: transform .3s ease;
+}
+.gal-empty-btn:hover i { transform: translateX(3px); }
+
+/* --- Lightbox ------------------------------------------------------------- */
+.gal-lightbox {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.96);
+    z-index: 99999;
+    align-items: center; justify-content: center;
+    -webkit-user-select: none; user-select: none;
+}
+.gal-lightbox.active { display: flex; animation: lbFadeIn .22s ease; }
+@keyframes lbFadeIn { from { opacity: 0 } to { opacity: 1 } }
+
+.lb-img-wrap {
+    position: relative;
+    display: flex; align-items: center; justify-content: center;
+    max-width: min(90vw, 1100px);
+    max-height: 88vh;
+    animation: lbZoom .28s cubic-bezier(.4,0,.2,1);
+}
+@keyframes lbZoom {
+    from { transform: scale(.88); opacity: 0 }
+    to   { transform: scale(1);   opacity: 1 }
+}
+
+#lb-img {
+    max-width: 100%; max-height: 88vh;
+    border-radius: 12px;
+    box-shadow: 0 30px 100px rgba(0,0,0,.6);
+    display: block;
+    object-fit: contain;
+    transition: opacity .18s ease;
+}
+#lb-img.fading { opacity: 0; }
+
+.lb-caption {
+    position: absolute;
+    bottom: -2.75rem;
+    left: 50%; transform: translateX(-50%);
+    white-space: nowrap;
+    background: rgba(255,255,255,.1);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,.12);
+    color: #fff;
+    padding: .38rem 1.2rem;
+    border-radius: 999px;
+    font-size: .83rem;
+    font-weight: 500;
+    pointer-events: none;
+    max-width: 90vw;
+    overflow: hidden; text-overflow: ellipsis;
+}
+
+.lb-btn {
+    position: fixed;
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    border: none; cursor: pointer;
+    background: rgba(255,255,255,.12);
+    backdrop-filter: blur(8px);
+    color: #fff; font-size: 1.25rem;
+    display: flex; align-items: center; justify-content: center;
+    transition: all .22s ease, transform .22s ease;
+    z-index: 100000;
+    padding: 0;
+}
+.lb-btn:hover {
+    background: var(--gal-primary);
+    color: #fff;
+    transform: scale(1.12) !important;
+}
+.lb-close { top: 1.1rem; right: 1.1rem; }
+.lb-prev  { top: 50%; left: 1.1rem;  transform: translateY(-50%); }
+.lb-next  { top: 50%; right: 1.1rem; transform: translateY(-50%); }
+.lb-counter {
+    position: fixed; bottom: 1.1rem; left: 50%; transform: translateX(-50%);
+    color: rgba(255,255,255,.6);
+    font-size: .78rem; font-weight: 500;
+    background: rgba(0,0,0,.45);
+    padding: .3rem .9rem;
+    border-radius: 999px;
+    pointer-events: none;
+    transition: opacity .22s ease;
+}
+
+@media (max-width: 599px) {
+    .lb-btn { width: 40px; height: 40px; font-size: 1.05rem; }
+    .lb-prev { left: .4rem; }
+    .lb-next { right: .4rem; }
+    .lb-close { top: .65rem; right: .65rem; }
+    .lb-img-wrap { max-width: 96vw; }
+    .lb-caption { font-size: .75rem; bottom: -2.2rem; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="gal-page">
+
+{# Hero Banner #}
+<div class="gal-hero">
+    <div class="container">
+        {% comment %}
+        Renders nothing unless a shop is in context, so the platform gallery
+        at /gallery/ is unchanged and only a shop's own lookbook gets it.
+        {% endcomment %}
+        {% include 'includes/shop_contact_button.html' with variant='light' %}
+        <div class="gal-hero-inner">
+            <div class="gal-hero-icon"><i class="bi bi-images"></i></div>
+            <h1>Lookbook Gallery</h1>
+            <p>Discover our curated collection of stunning products and style inspiration</p>
+        </div>
+    </div>
+</div>
+
+{# Stats Chips #}
+{% if gallery_images or gallery_products %}
+<div class="gal-stats">
+    <span class="gal-chip">
+        <i class="bi bi-images"></i>
+        {% if gallery_images %}{{ gallery_images|length }}{% else %}{{ gallery_products|length }}{% endif %}
+        &nbsp;Photo{% if gallery_images %}{{ gallery_images|length|pluralize }}{% else %}{{ gallery_products|length|pluralize }}{% endif %}
+    </span>
+    <span class="gal-chip"><i class="bi bi-columns-gap"></i>&nbsp;Masonry Layout</span>
+    <span class="gal-chip"><i class="bi bi-star-fill"></i>&nbsp;Premium Collection</span>
+</div>
+{% endif %}
+
+{# Masonry Grid — ProductImage records #}
+{% if gallery_images %}
+<div class="gal-masonry" id="galGrid">
+    {% for img in gallery_images %}
+    <div class="gal-card" data-index="{{ forloop.counter0 }}" role="button" tabindex="0"
+         onclick="lbOpen({{ forloop.counter0 }})"
+         onkeydown="if(event.key==='Enter'||event.key===' ')lbOpen({{ forloop.counter0 }})">
+        <img src="{% if img.image %}{{ img.image.url }}{% else %}{{ img.url }}{% endif %}"
+             alt="Gallery image {{ forloop.counter }}" loading="lazy">
+        <div class="gal-card-overlay">
+            <div class="gal-card-zoom"><i class="bi bi-zoom-in"></i></div>
+            <span class="gal-card-label">Photo {{ forloop.counter }}</span>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{# Masonry Grid — Product fallback (only products with images) #}
+{% elif gallery_products %}
+<div class="gal-masonry" id="galGrid">
+    {% for product in gallery_products %}
+    <div class="gal-card" data-index="{{ forloop.counter0 }}" role="button" tabindex="0"
+         onclick="lbOpen({{ forloop.counter0 }})"
+         onkeydown="if(event.key==='Enter'||event.key===' ')lbOpen({{ forloop.counter0 }})">
+        <img src="{{ product.image.url }}" alt="{{ product.name }}" loading="lazy">
+        <div class="gal-card-overlay">
+            <div class="gal-card-zoom"><i class="bi bi-zoom-in"></i></div>
+            <span class="gal-card-label">{{ product.name }}</span>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{# Empty state #}
+{% else %}
+<div class="gal-empty">
+    <div class="gal-empty-icon"><i class="bi bi-images"></i></div>
+    <h2>Gallery Coming Soon</h2>
+    <p>We are curating a beautiful collection of images for you.<br>Check back soon to see our lookbook!</p>
+    <a href="{% url 'products:shop' %}" class="gal-empty-btn">
+        <i class="bi bi-shop"></i> Browse Products
+    </a>
+</div>
+{% endif %}
+
+</div>{# /gal-page #}
+
+{# Lightbox #}
+<div class="gal-lightbox" id="galLightbox" role="dialog" aria-modal="true" aria-label="Image viewer">
+    <button class="lb-btn lb-close" onclick="lbClose()" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+    <button class="lb-btn lb-prev"  onclick="lbMove(-1)"  aria-label="Previous image"><i class="bi bi-chevron-left"></i></button>
+    <button class="lb-btn lb-next"  onclick="lbMove(1)"   aria-label="Next image"><i class="bi bi-chevron-right"></i></button>
+
+    <div class="lb-img-wrap">
+        <img id="lb-img" src="" alt="">
+        <div class="lb-caption" id="lb-caption"></div>
+    </div>
+
+    <div class="lb-counter" id="lb-counter"></div>
+</div>
+
+<script>
+(function () {
+    /* Build image dataset from rendered cards */
+    const cards = Array.from(document.querySelectorAll('.gal-card'));
+    const images = cards.map(c => ({
+        src:   c.querySelector('img').src,
+        label: c.querySelector('.gal-card-label')?.textContent?.trim() || ''
+    }));
+
+    let cur = 0;
+    const lb    = document.getElementById('galLightbox');
+    const lbImg = document.getElementById('lb-img');
+    const lbCap = document.getElementById('lb-caption');
+    const lbCnt = document.getElementById('lb-counter');
+
+    function setImage(idx) {
+        cur = ((idx % images.length) + images.length) % images.length;
+        lbImg.classList.add('fading');
+        setTimeout(function () {
+            lbImg.src = images[cur].src;
+            lbImg.alt = images[cur].label;
+            lbCap.textContent = images[cur].label;
+            lbCnt.textContent = (cur + 1) + ' / ' + images.length;
+            lbImg.classList.remove('fading');
+        }, 180);
+    }
+
+    window.lbOpen = function (idx) {
+        if (!images.length) return;
+        lbImg.src = images[idx].src;
+        lbImg.alt = images[idx].label;
+        lbCap.textContent = images[idx].label;
+        lbCnt.textContent = (idx + 1) + ' / ' + images.length;
+        cur = idx;
+        lb.classList.add('active');
+        document.body.style.overflow = 'hidden';
+        lb.focus();
+    };
+
+    window.lbClose = function () {
+        lb.classList.remove('active');
+        document.body.style.overflow = '';
+    };
+
+    window.lbMove = function (dir) { setImage(cur + dir); };
+
+    /* Keyboard navigation */
+    document.addEventListener('keydown', function (e) {
+        if (!lb.classList.contains('active')) return;
+        if (e.key === 'Escape')     lbClose();
+        if (e.key === 'ArrowLeft')  lbMove(-1);
+        if (e.key === 'ArrowRight') lbMove(1);
+    });
+
+    /* Click backdrop to close */
+    lb.addEventListener('click', function (e) { if (e.target === lb) lbClose(); });
+
+    /* Touch / swipe support */
+    var touchStartX = null, touchStartY = null;
+    lb.addEventListener('touchstart', function (e) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+    lb.addEventListener('touchend', function (e) {
+        if (touchStartX === null) return;
+        var dx = e.changedTouches[0].clientX - touchStartX;
+        var dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 48) {
+            lbMove(dx < 0 ? 1 : -1);
+        }
+        touchStartX = null; touchStartY = null;
+    }, { passive: true });
+
+    /* IntersectionObserver — trigger entrance animations on scroll */
+    if ('IntersectionObserver' in window) {
+        var io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (en) {
+                if (en.isIntersecting) {
+                    en.target.style.animationPlayState = 'running';
+                    io.unobserve(en.target);
+                }
+            });
+        }, { threshold: 0.06, rootMargin: '0px 0px -30px 0px' });
+        cards.forEach(function (c) { io.observe(c); });
+    } else {
+        /* Fallback — just show all cards */
+        cards.forEach(function (c) { c.style.opacity = '1'; c.style.transform = 'none'; });
+    }
+})();
+</script>
+{% endblock %}

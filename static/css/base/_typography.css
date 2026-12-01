@@ -1,0 +1,157 @@
+/* ========================================
+   🔤 Typography Layer
+   Heading classes, body text, gradients,
+   and text utilities.
+   Layer: typography
+======================================== */
+
+@layer typography;
+
+/* ----- Heading Classes ----- */
+.display-1 {
+  font-family: var(--font-display);
+  font-size: var(--font-size-display-lg);
+  font-weight: var(--font-weight-black);
+  line-height: var(--line-height-display);
+  letter-spacing: var(--letter-spacing-tightest);
+}
+
+.display-2 {
+  font-family: var(--font-display);
+  font-size: var(--font-size-display-md);
+  font-weight: var(--font-weight-extrabold);
+  line-height: var(--line-height-display);
+  letter-spacing: var(--letter-spacing-tight);
+}
+
+.display-3 {
+  font-family: var(--font-display);
+  font-size: var(--font-size-display-sm);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-display);
+}
+
+/* ----- Section Title (used across pages) ----- */
+.section-title {
+  font-family: var(--font-heading);
+  font-size: clamp(1.5rem, 4vw, 2.5rem);
+  font-weight: var(--font-weight-extrabold);
+  line-height: 1.1;
+  letter-spacing: var(--letter-spacing-tightest);
+  margin-bottom: var(--space-sm);
+}
+
+/* ----- Text Gradient (gold luxury) ----- */
+.text-gradient {
+  background: var(--text-gradient-gold);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-fill-color: transparent;
+}
+
+.text-gradient-accent {
+  background: var(--text-gradient-primary);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-fill-color: transparent;
+}
+
+.text-gradient-inverse {
+  background: var(--text-gradient-inverse);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-fill-color: transparent;
+}
+
+/* Safari fallback — use background-clip if -webkit isn't available */
+@supports not (-webkit-text-fill-color: transparent) {
+  .text-gradient,
+  .text-gradient-accent,
+  .text-gradient-inverse {
+    color: var(--color-accent);
+  }
+}
+
+/* ----- Body Text Variants ----- */
+.text-body {
+  font-family: var(--font-body);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-normal);
+}
+
+.text-body-sm {
+  font-family: var(--font-body);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-normal);
+}
+
+.text-body-xs {
+  font-family: var(--font-body);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-tight);
+}
+
+.text-body-lg {
+  font-size: clamp(1.0625rem, 2vw, 1.25rem);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-loose);
+}
+
+/* ----- Font Weights ----- */
+.font-black { font-weight: var(--font-weight-black); }
+.font-extrabold { font-weight: var(--font-weight-extrabold); }
+.font-bold { font-weight: var(--font-weight-bold); }
+.font-semibold { font-weight: var(--font-weight-semibold); }
+.font-medium { font-weight: var(--font-weight-medium); }
+.font-normal { font-weight: var(--font-weight-regular); }
+.font-light { font-weight: var(--font-weight-light); }
+
+/* ----- Font Families ----- */
+.font-display { font-family: var(--font-display); }
+.font-heading { font-family: var(--font-heading); }
+.font-body { font-family: var(--font-body); }
+.font-serif { font-family: var(--font-serif); }
+
+/* ----- Transformations ----- */
+.text-uppercase {
+  text-transform: uppercase;
+  letter-spacing: var(--letter-spacing-wider);
+}
+
+.text-lowercase {
+  text-transform: lowercase;
+}
+
+.text-capitalize {
+  text-transform: capitalize;
+}
+
+/* ----- Truncation ----- */
+.text-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.text-truncate-2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.text-truncate-3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+}

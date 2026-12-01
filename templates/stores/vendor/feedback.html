@@ -1,0 +1,96 @@
+{% extends 'stores/vendor/_base.html' %}
+{% block title %}Customer Feedback - {{ store.name }}{% endblock %}
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h2 class="mb-0"><i class="bi bi-chat-square-text me-2"></i>Customer Feedback</h2>
+        <form method="post" style="display: inline;">
+            {% csrf_token %}
+            <button type="submit" name="resolve_all" class="btn btn-sm btn-success">
+                <i class="bi bi-check-all"></i> Resolve All
+            </button>
+        </form>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="text-muted mb-1">Total feedback</h6>
+                    <h3 class="mb-0">{{ total_count }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="text-muted mb-1">Open</h6>
+                    <h3 class="mb-0 text-warning">{{ open_count }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="text-muted mb-1">Resolved</h6>
+                    <h3 class="mb-0 text-success">{{ total_count|add:"-"|add:open_count }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <form method="get" class="mb-3">
+        <div class="input-group">
+            <input type="text" name="search" class="form-control" placeholder="Search by username, email, or message..." value="{{ search_query }}" autocomplete="off">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-search"></i> Search
+            </button>
+            {% if search_query %}
+            <a href="{% url 'stores:vendor_feedback' %}" class="btn btn-secondary">
+                <i class="bi bi-x-circle"></i> Clear
+            </a>
+            {% endif %}
+        </div>
+    </form>
+
+    {% if feedbacks %}
+        <div class="list-group">
+            {% for fb in feedbacks %}
+            <div class="list-group-item {% if not fb.is_resolved %}list-group-item-warning{% endif %}">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <strong>{% if fb.user %}{{ fb.user.username }}{% else %}<em>Anonymous</em>{% endif %}</strong>
+                        <small class="text-muted ms-2">{{ fb.created_at|date:'Y-m-d H:i' }}</small>
+                    </div>
+                    <div>
+                        {% if fb.is_resolved %}<span class="badge bg-success">Resolved</span>{% else %}<span class="badge bg-warning text-dark">Open</span>{% endif %}
+                    </div>
+                </div>
+                <p class="mb-2 mt-1" style="white-space:pre-line;">{{ fb.message }}</p>
+                <div>
+                    {% if not fb.is_resolved %}
+                    <form method="post" style="display:inline;">
+                        {% csrf_token %}
+                        <input type="hidden" name="resolve_id" value="{{ fb.id }}">
+                        <button type="submit" class="btn btn-sm btn-success">
+                            <i class="bi bi-check-circle"></i> Resolve
+                        </button>
+                    </form>
+                    {% else %}
+                    <form method="post" style="display:inline;">
+                        {% csrf_token %}
+                        <input type="hidden" name="unresolve_id" value="{{ fb.id }}">
+                        <button type="submit" class="btn btn-sm btn-secondary">
+                            <i class="bi bi-arrow-counterclockwise"></i> Reopen
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="alert alert-info">No feedback yet for {{ store.name }}.</div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,419 @@
+{% extends 'base.html' %}
+{% comment %}
+Inventory Management: every vendor's products and categories, arranged by vendor.
+
+The page opens on one card per vendor carrying that vendor's own counts, because
+"Who has what" is the question this page exists to answer and a single
+alphabetical list of three hundred rows answers it badly. Picking a vendor
+narrows the tables below to their shop.
+
+Editing is allowed, and deliberately not a bypass. The Edit link goes to the
+same product_edit view the shop's own catalogue uses, carrying ?shop= so the
+write is scoped exactly as this list was. Crossing into another shop's
+catalogue that way writes a StoreStatusEvent - the same audit trail "view as
+vendor" uses - so the change stays attributable to whoever made it. This page
+itself is still GET only: a POST here gets a 405.
+{% endcomment %}
+{% block title %}Inventory Management{% endblock %}
+
+{% block content %}
+{% include 'admin_dashboard/_admin_cards_style.html' %}
+<div class="container py-4 admin-inventory">
+
+	<style>
+		.admin-inventory .inv-summary-tile {
+			border: 1px solid rgba(31, 41, 55, .08);
+			border-radius: 18px;
+			background: #fff;
+			box-shadow: 0 4px 14px rgba(0, 0, 0, .04);
+			height: 100%;
+		}
+		.admin-inventory .inv-summary-tile .inv-figure {
+			font-size: 1.6rem;
+			font-weight: 700;
+			line-height: 1.1;
+		}
+		/* Same treatment as the activity page's shop cards: a real anchor, so it
+		   is keyboard reachable and shows a focus ring, with the shared palette
+		   doing the colouring. */
+		.admin-inventory .inv-shop {
+			display: block;
+			text-decoration: none;
+			color: inherit;
+			transition: transform .35s cubic-bezier(.25, .46, .45, .94),
+			            box-shadow .35s ease, border-color .35s ease;
+		}
+		.admin-inventory .inv-shop:hover {
+			transform: translateY(-6px);
+			box-shadow: 0 18px 40px rgba(102, 126, 234, .18);
+		}
+		.admin-inventory .inv-shop:focus-visible {
+			outline: 3px solid var(--accent-color, #667eea);
+			outline-offset: 3px;
+		}
+		.admin-inventory .inv-shop.is-selected {
+			border-color: var(--accent-color, #667eea);
+			box-shadow: 0 0 0 3px rgba(102, 126, 234, .25), 0 14px 32px rgba(102, 126, 234, .16);
+		}
+		.admin-inventory .inv-count {
+			font-size: 2rem;
+			font-weight: 800;
+			line-height: 1;
+		}
+		.admin-inventory .inv-chip {
+			display: inline-flex;
+			align-items: center;
+			font-size: .72rem;
+			font-weight: 600;
+			padding: .2rem .55rem;
+			border-radius: 99px;
+			background: rgba(31, 41, 55, .05);
+			color: #4b5563;
+		}
+		/* The bar that replaces the vendor grid once one is picked: the same
+		   figures, on one line, with the way back. */
+		.admin-inventory .inv-drillbar {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: space-between;
+			gap: .75rem 1.25rem;
+			padding: .9rem 1.1rem;
+			border: 1px solid rgba(16, 185, 129, .22);
+			border-left: 4px solid #10b981;
+			border-radius: 14px;
+			background: linear-gradient(90deg, rgba(16, 185, 129, .07), rgba(255, 255, 255, 0) 55%), #fff;
+			box-shadow: 0 2px 10px rgba(0, 0, 0, .04);
+		}
+		.admin-inventory .inv-drillbar__lead {
+			display: flex;
+			align-items: center;
+			flex-wrap: wrap;
+			gap: .35rem .75rem;
+			min-width: 0;
+		}
+		.admin-inventory .inv-drillbar__back {
+			display: inline-flex;
+			align-items: center;
+			gap: .4rem;
+			font-size: .8rem;
+			font-weight: 600;
+			color: #047857;
+			text-decoration: none;
+			padding: .2rem .6rem .2rem .45rem;
+			border-radius: 99px;
+			background: rgba(16, 185, 129, .12);
+			white-space: nowrap;
+		}
+		.admin-inventory .inv-drillbar__back:hover,
+		.admin-inventory .inv-drillbar__back:focus-visible {
+			background: rgba(16, 185, 129, .24);
+			color: #065f46;
+		}
+		.admin-inventory .inv-drillbar__title {
+			font-size: 1.05rem;
+			font-weight: 700;
+			color: #1f2937;
+		}
+		.admin-inventory .inv-drillbar__meta {
+			font-size: .78rem;
+			color: #6b7280;
+			font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+		}
+		.admin-inventory .inv-drillbar__status {
+			font-size: .7rem;
+			font-weight: 700;
+			letter-spacing: .02em;
+			text-transform: uppercase;
+			padding: .15rem .5rem;
+			border-radius: 99px;
+		}
+		.admin-inventory .inv-status-active { background: rgba(16, 185, 129, .14); color: #047857; }
+		.admin-inventory .inv-status-suspended { background: rgba(239, 68, 68, .14); color: #b91c1c; }
+		.admin-inventory .inv-status-submitted { background: rgba(245, 158, 11, .16); color: #b45309; }
+		.admin-inventory .inv-status-draft { background: rgba(107, 114, 128, .14); color: #4b5563; }
+		.admin-inventory .inv-drillbar__figures {
+			display: flex;
+			flex-wrap: wrap;
+			gap: .4rem 1.1rem;
+		}
+		.admin-inventory .inv-fig {
+			font-size: .78rem;
+			color: #6b7280;
+			white-space: nowrap;
+		}
+		.admin-inventory .inv-fig strong {
+			color: #1f2937;
+			font-weight: 700;
+			font-size: .95rem;
+			margin-right: .15rem;
+		}
+		.admin-inventory .inv-fig.is-warn strong { color: #b45309; }
+		.admin-inventory .inv-fig.is-danger strong { color: #b91c1c; }
+		@media (max-width: 575.98px) {
+			.admin-inventory .inv-drillbar { padding: .75rem .85rem; }
+			.admin-inventory .inv-drillbar__title { font-size: .95rem; }
+		}
+		.admin-inventory .inv-clip {
+			display: block;
+			max-width: 26ch;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+		@media (max-width: 575.98px) {
+			.admin-inventory .inv-clip { max-width: 16ch; }
+		}
+		@media (prefers-reduced-motion: reduce) {
+			.admin-inventory .inv-shop,
+			.admin-inventory .inv-shop:hover { transition: none; transform: none; }
+		}
+	</style>
+
+	<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+		<div>
+			<a href="{% url 'admin_dashboard:management_center' %}" class="small">&larr; Management Center</a>
+			<h1 class="h3 mb-1 mt-1">Inventory Management</h1>
+			<p class="text-muted mb-0 small">
+				Products and categories across all {{ shop_count }} shops, arranged by vendor.
+			</p>
+		</div>
+		{% if selected_store or search %}
+			<a href="{% url 'admin_dashboard:inventory_management' %}" class="btn btn-sm btn-outline-secondary">
+				<i class="bi bi-x-circle me-1"></i>Show every vendor
+			</a>
+		{% endif %}
+	</div>
+
+	<div class="row g-3 mb-4">
+		<div class="col-6 col-lg-3">
+			<div class="inv-summary-tile p-3">
+				<p class="small text-muted mb-1">Shops</p>
+				<p class="inv-figure mb-0">{{ shop_count }}</p>
+			</div>
+		</div>
+		<div class="col-6 col-lg-3">
+			<div class="inv-summary-tile p-3">
+				<p class="small text-muted mb-1">Products shown</p>
+				<p class="inv-figure mb-0">{{ products|length }}</p>
+			</div>
+		</div>
+		<div class="col-6 col-lg-3">
+			<div class="inv-summary-tile p-3">
+				<p class="small text-muted mb-1">Categories shown</p>
+				<p class="inv-figure mb-0">{{ categories|length }}</p>
+			</div>
+		</div>
+		<div class="col-6 col-lg-3">
+			<div class="inv-summary-tile p-3">
+				<p class="small text-muted mb-1">Search</p>
+				<p class="inv-figure mb-0 text-truncate">{{ search|default:"—" }}</p>
+			</div>
+		</div>
+	</div>
+
+	<form method="get" class="row g-2 align-items-end mb-4">
+		<div class="col-md-5">
+			<label class="form-label small mb-1" for="shopFilter">Shop</label>
+			<select class="form-select form-select-sm" id="shopFilter" name="shop">
+				<option value="">Every vendor</option>
+				{% for shop in store_cards %}
+					<option value="{{ shop.slug }}" {% if selected_store and selected_store.pk == shop.pk %}selected{% endif %}>{{ shop.name }} ({{ shop.product_count }} products)</option>
+				{% endfor %}
+			</select>
+		</div>
+		<div class="col-md-5">
+			<label class="form-label small mb-1" for="invSearch">Search</label>
+			<input type="search" name="q" value="{{ search }}" class="form-control form-control-sm"
+				   placeholder="Product, category or shop name">
+		</div>
+		<div class="col-md-2 d-flex gap-2">
+			<button type="submit" class="btn btn-sm btn-primary w-100">Filter</button>
+		</div>
+	</form>
+
+	{% comment %}
+	The vendor cards are the index. Once a vendor is picked they would sit above
+	the very catalogue you asked to see, so they are replaced by a slim bar
+	carrying the same figures and the way back.
+	{% endcomment %}
+	{% if selected_store %}
+		<div class="inv-drillbar mb-4">
+			<div class="inv-drillbar__lead">
+				<a class="inv-drillbar__back" href="{% url 'admin_dashboard:inventory_management' %}">
+					<i class="fas fa-arrow-left" aria-hidden="true"></i>
+					<span>All vendors</span>
+				</a>
+				<span class="inv-drillbar__title">{{ selected_store.name }}</span>
+				<span class="inv-drillbar__meta">/{{ selected_store.slug }}</span>
+				<span class="inv-drillbar__status inv-status-{{ selected_store.status }}">
+					{{ selected_store.get_status_display }}
+				</span>
+			</div>
+			<div class="inv-drillbar__figures">
+				{% for card in store_cards %}{% if card.pk == selected_store.pk %}
+					<span class="inv-fig"><strong>{{ card.product_count }}</strong> products</span>
+					<span class="inv-fig"><strong>{{ card.category_count }}</strong> categories</span>
+					{% if card.low_stock_count %}
+						<span class="inv-fig is-warn"><strong>{{ card.low_stock_count }}</strong> at or below reorder</span>
+					{% endif %}
+					{% if card.out_of_stock_count %}
+						<span class="inv-fig is-danger"><strong>{{ card.out_of_stock_count }}</strong> out of stock</span>
+					{% endif %}
+				{% endif %}{% endfor %}
+				{% if search %}
+					<span class="inv-fig"><strong>&ldquo;{{ search }}&rdquo;</strong> searched</span>
+				{% endif %}
+			</div>
+		</div>
+	{% else %}
+		<h2 class="h6 mb-3">Every vendor</h2>
+		<div class="row g-3 g-md-4 mb-4">
+		{% for shop in store_cards %}
+			<div class="col-12 col-sm-6 col-xl-4">
+				<a href="?shop={{ shop.slug }}{% if search %}&amp;q={{ search|urlencode }}{% endif %}"
+						class="inv-shop admin-stats-card text-center p-3 h-100">
+					<div class="stat-icon icon-success mb-3"><i class="fas fa-store"></i></div>
+					<h3 class="h6 mb-1">{{ shop.name }}</h3>
+					<p class="small text-muted mb-2">/{{ shop.slug }}</p>
+
+					<p class="inv-count mb-1">{{ shop.product_count }}</p>
+					<p class="small text-muted mb-2">
+						product{{ shop.product_count|pluralize }} in {{ shop.category_count }} categor{{ shop.category_count|pluralize:"y,ies" }}
+					</p>
+
+					<p class="mb-0">
+						{% if shop.low_stock_count %}
+							<span class="inv-chip"><i class="fas fa-triangle-exclamation me-1"></i>{{ shop.low_stock_count }} at or below reorder</span>
+						{% endif %}
+						{% if shop.out_of_stock_count %}
+							<span class="inv-chip"><i class="fas fa-ban me-1"></i>{{ shop.out_of_stock_count }} out of stock</span>
+						{% endif %}
+						{% if not shop.low_stock_count and not shop.out_of_stock_count and shop.product_count %}
+							<span class="inv-chip"><i class="fas fa-check me-1"></i>Stock healthy</span>
+						{% endif %}
+					</p>
+				</a>
+			</div>
+		{% empty %}
+			<div class="col-12">
+				<p class="text-muted">There are no shops on the platform yet.</p>
+			</div>
+		{% endfor %}
+		</div>
+	{% endif %}
+
+	{% comment %}
+	The product and category tables only belong on screen once a vendor has been
+	picked. On the index they were every shop's catalogue merged into one list
+	under the vendor cards, which is neither a useful read nor what clicking a
+	vendor card is asking for.
+	{% endcomment %}
+	{% if selected_store %}
+		<div class="alert alert-light border small">
+			<i class="fas fa-shield-halved me-1"></i>
+			Editing here is allowed and is <strong>recorded</strong>: a change to
+			{{ selected_store.name }}'s catalogue is written to that shop's history
+			with your name on it, the same trail used when an admin views a shop as
+			its vendor. Products, categories and this page are otherwise read-only.
+		</div>
+
+	<div class="card border-0 shadow-sm mb-4">
+		<div class="card-header bg-transparent"><h2 class="h6 mb-0">Products</h2></div>
+		<div class="table-responsive">
+			<table class="table table-sm align-middle mb-0">
+				<thead>
+					<tr>
+						<th scope="col">Product</th>
+						{% if not selected_store %}<th scope="col">Shop</th>{% endif %}
+						<th scope="col">Category</th>
+						<th scope="col" class="text-end">Price</th>
+						<th scope="col" class="text-end">Stock</th>
+						<th scope="col">State</th>
+						<th scope="col" class="text-end">Action</th>
+					</tr>
+				</thead>
+				<tbody>
+					{% for product in products %}
+					<tr>
+						<td>
+							<span class="inv-clip" title="{{ product.name }}">{{ product.name }}</span>
+							{% if product.is_sample %}<span class="badge bg-light text-muted">sample</span>{% endif %}
+						</td>
+						{% if not selected_store %}
+						<td class="small">
+							<a href="{% url 'stores_admin:admin_store' product.store.slug %}">{{ product.store.name }}</a>
+						</td>
+						{% endif %}
+						<td class="small text-muted">{{ product.category.name|default:"—" }}</td>
+						<td class="text-end text-nowrap">&#8358;{{ product.price }}</td>
+						<td class="text-end">
+							{% if product.stock == 0 %}
+								<span class="badge bg-danger">0</span>
+							{% elif product.stock <= product.reorder_level %}
+								<span class="badge bg-warning text-dark">{{ product.stock }}</span>
+							{% else %}
+								{{ product.stock }}
+							{% endif %}
+						</td>
+						<td class="small">
+							{% if product.is_editable %}
+								<span class="badge bg-success">Live</span>
+							{% else %}
+								<span class="badge bg-secondary">Paused</span>
+							{% endif %}
+						</td>
+						<td class="text-end text-nowrap">
+							<a class="btn btn-sm btn-outline-primary"
+							   href="{% url 'admin_dashboard:product_edit' product.pk %}?shop={{ product.store.slug }}">Edit</a>
+						</td>
+					</tr>
+					{% empty %}
+					<tr><td colspan="7" class="text-center text-muted py-4">No products match.</td></tr>
+					{% endfor %}
+				</tbody>
+			</table>
+		</div>
+	</div>
+
+	<div class="card border-0 shadow-sm">
+		<div class="card-header bg-transparent"><h2 class="h6 mb-0">Categories</h2></div>
+		<div class="table-responsive">
+			<table class="table table-sm align-middle mb-0">
+				<thead>
+					<tr>
+						<th scope="col">Category</th>
+						{% if not selected_store %}<th scope="col">Shop</th>{% endif %}
+						<th scope="col" class="text-end">Products</th>
+					</tr>
+				</thead>
+				<tbody>
+					{% for category in categories %}
+					<tr>
+						<td>
+							<span class="inv-clip" title="{{ category.name }}">{{ category.name }}</span>
+							{% if category.is_sample %}<span class="badge bg-light text-muted">sample</span>{% endif %}
+						</td>
+						{% if not selected_store %}
+						<td class="small">
+							<a href="{% url 'stores_admin:admin_store' category.store.slug %}">{{ category.store.name }}</a>
+						</td>
+						{% endif %}
+						<td class="text-end">{{ category.product_count }}</td>
+					</tr>
+					{% empty %}
+					<tr><td colspan="3" class="text-center text-muted py-4">No categories match.</td></tr>
+					{% endfor %}
+				</tbody>
+			</table>
+		</div>
+	</div>
+
+	{% if truncated %}
+	<p class="text-muted small mt-3 mb-0">
+		Showing the first 300 products. Narrow the search to reach the rest.
+	</p>
+	{% endif %}
+	{% endif %}{# end of the "a vendor is selected" branch #}
+</div>
+{% endblock %}

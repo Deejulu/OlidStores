@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}Shops{% if query %} &middot; {{ query }}{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container py-4 shops-directory">
+	<h1 class="h3 mb-1">Shops</h1>
+	<p class="text-muted mb-4">
+		{% if total_shops == 1 %}1 shop{% else %}{{ total_shops }} shops{% endif %} on Olid Stores.
+		Each shop is run by its own owner.
+	</p>
+	<p class="mb-4">
+		<a href="{% url 'stores_vendor:application' %}" class="btn btn-outline-primary">
+			Open your shop
+		</a>
+	</p>
+
+	<form method="get" action="{% url 'stores_platform:directory' %}" class="mb-4" role="search">
+		<div class="input-group">
+			<input type="search" name="q" value="{{ query }}" class="form-control"
+				   placeholder="Search shops" aria-label="Search shops">
+			<button class="btn btn-outline-secondary" type="submit">Search</button>
+			{% if query %}
+				<a href="{% url 'stores_platform:directory' %}" class="btn btn-outline-secondary">Clear</a>
+			{% endif %}
+		</div>
+	</form>
+
+	{% if shops %}
+	<div class="row g-3">
+		{% for shop in shops %}
+		<div class="col-6 col-md-4 col-lg-3">
+			<div class="card h-100 border-0 shadow-sm">
+				<a href="{% url 'stores:shop_home' shop.slug %}" class="text-decoration-none text-dark">
+					{% if shop.logo_url %}
+						<img src="{{ shop.logo_url }}" class="card-img-top" alt="{{ shop.name }}" loading="lazy">
+					{% else %}
+						<div class="card-img-top shop-logo-placeholder d-flex align-items-center justify-content-center">
+							<span class="h4 mb-0">{{ shop.name|slice:':1'|upper }}</span>
+						</div>
+					{% endif %}
+					<div class="card-body">
+						<h2 class="h6 card-title mb-1">{{ shop.name }}</h2>
+						{% if shop.tagline %}<p class="small text-muted mb-0">{{ shop.tagline }}</p>{% endif %}
+					</div>
+				</a>
+			</div>
+		</div>
+		{% endfor %}
+	</div>
+
+	{% if page_obj.has_other_pages %}
+	<nav class="mt-4" aria-label="Pagination">
+		<ul class="pagination">
+			{% if page_obj.has_previous %}
+				<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}">Previous</a></li>
+			{% endif %}
+			<li class="page-item active"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+			{% if page_obj.has_next %}
+				<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}">Next</a></li>
+			{% endif %}
+		</ul>
+	</nav>
+	{% endif %}
+	{% else %}
+	{% if query %}
+		<p class="text-muted">No shops match "{{ query }}".</p>
+	{% else %}
+		<p class="text-muted">No shops have been published yet.</p>
+	{% endif %}
+	{% endif %}
+</div>
+{% endblock %}

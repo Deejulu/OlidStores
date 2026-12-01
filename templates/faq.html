@@ -1,0 +1,533 @@
+{% extends 'base_customer.html' %}
+{% block content %}
+<style>
+    .faq-page {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        min-height: 100vh;
+        padding: 4rem 0;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .faq-page::before {
+        content: '';
+        position: absolute;
+        top: -100px;
+        right: -100px;
+        width: 500px;
+        height: 500px;
+        background: linear-gradient(135deg, #28a745, #218838);
+        border-radius: 50%;
+        opacity: 0.06;
+        z-index: 0;
+    }
+    
+    .faq-page::after {
+        content: '';
+        position: absolute;
+        bottom: -150px;
+        left: -150px;
+        width: 600px;
+        height: 600px;
+        background: linear-gradient(135deg, var(--accent-color), var(--accent-light));
+        border-radius: 50%;
+        opacity: 0.06;
+        z-index: 0;
+    }
+    
+    .faq-container {
+        position: relative;
+        z-index: 1;
+        max-width: 900px;
+        margin: 0 auto;
+    }
+    
+    .faq-header {
+        background: linear-gradient(135deg, #28a745, #218838);
+        padding: 3rem;
+        border-radius: 24px;
+        text-align: center;
+        margin-bottom: 3rem;
+        box-shadow: 0 15px 40px rgba(40, 167, 69, 0.2);
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .faq-header::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -10%;
+        width: 300px;
+        height: 300px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 50%;
+    }
+    
+    .faq-header h2 {
+        color: white;
+        font-weight: 900;
+        font-size: 2.8rem;
+        margin-bottom: 1rem;
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        position: relative;
+        z-index: 1;
+    }
+    
+    .faq-header .icon {
+        font-size: 3.5rem;
+        margin-bottom: 1rem;
+    }
+    
+    .faq-header p {
+        color: rgba(255, 255, 255, 0.95);
+        font-size: 1.15rem;
+        margin: 0;
+        position: relative;
+        z-index: 1;
+    }
+    
+    .accordion {
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+        border-radius: 20px;
+        overflow: hidden;
+    }
+    
+    .accordion-item {
+        background: white;
+        border: none;
+        border-bottom: 2px solid rgba(40, 167, 69, 0.1);
+        transition: all 0.3s ease;
+    }
+    
+    .accordion-item:last-child {
+        border-bottom: none;
+    }
+    
+    .accordion-item:hover {
+        background: rgba(40, 167, 69, 0.02);
+    }
+    
+    .accordion-header {
+        margin: 0;
+    }
+    
+    .accordion-button {
+        background: transparent;
+        color: #2c3e50;
+        font-weight: 700;
+        font-size: 1.15rem;
+        padding: 1.5rem 2rem;
+        border: none;
+        transition: all 0.3s ease;
+    }
+    
+    .accordion-button:not(.collapsed) {
+        background: linear-gradient(135deg, #28a745, #218838);
+        color: white;
+        box-shadow: none;
+    }
+    
+    .accordion-button:not(.collapsed)::after {
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23fff'%3e%3cpath fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3e%3c/svg%3e");
+    }
+    
+    .accordion-button::after {
+        width: 1.5rem;
+        height: 1.5rem;
+        background-size: 1.5rem;
+    }
+    
+    .accordion-button:focus {
+        box-shadow: none;
+        border-color: transparent;
+    }
+    
+    .accordion-button:hover {
+        background: rgba(40, 167, 69, 0.08);
+    }
+    
+    .accordion-body {
+        padding: 1.5rem 2rem 2rem 2rem;
+        background: white;
+        color: #4a5568;
+        font-size: 1.05rem;
+        line-height: 1.8;
+        border-top: 2px solid rgba(40, 167, 69, 0.1);
+    }
+    
+    .faq-footer {
+        margin-top: 3rem;
+        text-align: center;
+        background: white;
+        padding: 2.5rem;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    }
+    
+    .faq-footer h4 {
+        color: #2c3e50;
+        font-weight: 800;
+        margin-bottom: 1rem;
+    }
+    
+    .faq-footer p {
+        color: #4a5568;
+        margin-bottom: 1.5rem;
+    }
+    
+    .faq-footer .contact-btn {
+        background: linear-gradient(135deg, var(--accent-color), var(--accent-light));
+        color: white;
+        padding: 1rem 2.5rem;
+        border-radius: 100px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        text-decoration: none;
+        display: inline-block;
+        transition: all 0.3s ease;
+        box-shadow: 0 5px 15px rgba(139, 115, 85, 0.25);
+    }
+    
+    .faq-footer .contact-btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 30px rgba(139, 115, 85, 0.4);
+        color: white;
+    }
+
+    /* ── Mobile overrides ── */
+    @media (max-width: 575.98px) {
+        .faq-page { padding: 2rem 0; }
+        .faq-container { padding: 0 0.25rem; }
+        .faq-header {
+            padding: 1.75rem 1.25rem;
+            border-radius: 16px;
+            margin-bottom: 1.75rem;
+        }
+        .faq-header h2 {
+            font-size: 1.6rem;
+            margin-bottom: 0.6rem;
+        }
+        .faq-header .icon { font-size: 2.5rem; margin-bottom: 0.6rem; }
+        .faq-header p    { font-size: 0.95rem; }
+        .accordion        { border-radius: 14px; }
+        .accordion-button { padding: 1rem 1.25rem; font-size: 1rem; }
+        .accordion-body   { padding: 1rem 1.25rem 1.5rem; font-size: 0.95rem; line-height: 1.7; }
+        .faq-footer       { padding: 1.75rem 1.25rem; border-radius: 14px; margin-top: 2rem; }
+        .faq-footer .contact-btn {
+            padding: 0.85rem 2rem;
+            font-size: 0.95rem;
+            display: block;
+            text-align: center;
+        }
+    }
+    @media (max-width: 390px) {
+        .faq-header       { padding: 1.4rem 1rem; }
+        .faq-header h2    { font-size: 1.35rem; }
+        .faq-header .icon { font-size: 2.1rem; }
+        .accordion-button { padding: 0.875rem 1rem; font-size: 0.95rem; }
+        .accordion-body   { padding: 0.875rem 1rem 1.25rem; font-size: 0.9rem; }
+        .faq-footer       { padding: 1.4rem 1rem; }
+    }
+    @media (max-width: 360px) {
+        .faq-header h2    { font-size: 1.2rem; }
+        .accordion-button { padding: 0.75rem 0.875rem; }
+    }
+</style>
+
+<div class="faq-page">
+    <div class="container">
+        <div class="faq-container">
+            <div class="faq-header">
+                <div class="icon">💡</div>
+                <h2>{{ faq_title|default:"Frequently Asked Questions" }}</h2>
+                <p>Find answers to common questions about shopping, orders, and delivery</p>
+                {% if faq_updated %}<small class="text-light">Last updated: {{ faq_updated|date:"F d, Y" }}</small>{% endif %}
+            </div>
+            
+            {% if faq_content %}
+            <!-- Dynamic FAQ Content from Content Management -->
+            <div class="faq-content-dynamic" style="background: white; padding: 2rem; border-radius: 20px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08); margin-bottom: 2rem; line-height: 1.8; color: #4a5568;">
+                {{ faq_content|linebreaks }}
+            </div>
+            {% else %}
+            <!-- Default FAQ Items -->
+            <div class="accordion" id="faqAccordion">
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="faq1">
+                        <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapse1" aria-expanded="true" aria-controls="collapse1">
+                            🛍️ How do I place an order?
+                        </button>
+                    </h2>
+                    <div id="collapse1" class="accordion-collapse collapse show" aria-labelledby="faq1" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body">
+                            Browse our product catalog, select items you wish to purchase, and add them to your cart. Once you're ready, proceed to checkout, fill in your shipping details, choose your payment method, and complete your order. You'll receive a confirmation email with your order details.
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="faq2">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse2" aria-expanded="false" aria-controls="collapse2">
+                            💳 What payment methods are accepted?
+                        </button>
+                    </h2>
+                    <div id="collapse2" class="accordion-collapse collapse" aria-labelledby="faq2" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body">
+                            We accept multiple payment methods including <strong>Paystack</strong> (credit/debit cards and bank transfers), <strong>Manual Bank Transfer</strong> with receipt upload, and <strong>Pay on Delivery</strong> for eligible orders. All online payments are secured with SSL encryption.
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="faq3">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse3" aria-expanded="false" aria-controls="collapse3">
+                            📦 How do I track my order?
+                        </button>
+                    </h2>
+                    <div id="collapse3" class="accordion-collapse collapse" aria-labelledby="faq3" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body">
+                            Log into your account and visit your <strong>Dashboard</strong>. Navigate to the <strong>Orders</strong> section to view your complete order history, current status, and tracking information. You'll also receive email updates at each stage of your order's journey.
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="faq4">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse4" aria-expanded="false" aria-controls="collapse4">
+                            🚚 What are the delivery times?
+                        </button>
+                    </h2>
+                    <div id="collapse4" class="accordion-collapse collapse" aria-labelledby="faq4" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body">
+                            <strong>Delivery Time:</strong> Orders are delivered within <strong>{{ delivery_time_estimate }}</strong> of dispatch.<br>
+                            <em>Free delivery on orders above ₦50,000!</em>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="faq5">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse5" aria-expanded="false" aria-controls="collapse5">
+                            ↩️ What is your return policy?
+                        </button>
+                    </h2>
+                    <div id="collapse5" class="accordion-collapse collapse" aria-labelledby="faq5" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body">
+                            You can return items within <strong>14 days</strong> of delivery. Items must be unused, in original packaging with tags attached. Refunds are processed within 7-14 business days after return approval. Please note that return shipping costs are the customer's responsibility unless the product is defective.
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="faq6">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse6" aria-expanded="false" aria-controls="collapse6">
+                            📧 How do I contact support?
+                        </button>
+                    </h2>
+                    <div id="collapse6" class="accordion-collapse collapse" aria-labelledby="faq6" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body">
+                            You can reach our customer support team through multiple channels: Use our <strong>Contact Page</strong> for inquiries, email us at <strong>support@olidstores.com</strong>, or call our hotline during business hours. We typically respond within 24 hours.
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="faq7">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse7" aria-expanded="false" aria-controls="collapse7">
+                            💰 Is Pay on Delivery available?
+                        </button>
+                    </h2>
+                    <div id="collapse7" class="accordion-collapse collapse" aria-labelledby="faq7" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body">
+                            Yes! Pay on Delivery is available for orders under <strong>₦100,000</strong> within Lagos. You can inspect your items before making payment. Please note that additional delivery fees may apply for POD orders, and repeated order rejections may result in service restrictions.
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="faq8">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse8" aria-expanded="false" aria-controls="collapse8">
+                            🔐 Is my payment information secure?
+                        </button>
+                    </h2>
+                    <div id="collapse8" class="accordion-collapse collapse" aria-labelledby="faq8" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body">
+                            Absolutely! We use industry-standard <strong>SSL encryption</strong> to protect all transactions. We never store your complete card details on our servers. All payments are processed through secure, PCI-compliant payment gateways like Paystack.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="faq9">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse9" aria-expanded="false" aria-controls="collapse9">
+                            👤 Do I need an account to place an order?
+                        </button>
+                    </h2>
+                    <div id="collapse9" class="accordion-collapse collapse" aria-labelledby="faq9" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body">
+                            No, you can checkout as a guest without creating an account. However, creating an account allows you to track orders, view purchase history, save addresses for faster checkout, and receive exclusive offers and loyalty rewards.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="faq10">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse10" aria-expanded="false" aria-controls="collapse10">
+                            ❌ Can I cancel or modify my order after placing it?
+                        </button>
+                    </h2>
+                    <div id="collapse10" class="accordion-collapse collapse" aria-labelledby="faq10" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body">
+                            You can cancel or modify your order <strong>before it ships</strong>. Log into your account, go to Orders, and select the order you wish to change. If the order status is still "Processing," you can request cancellation or contact support immediately to make changes. Once shipped, orders cannot be cancelled but can be returned per our return policy.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="faq11">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse11" aria-expanded="false" aria-controls="collapse11">
+                            📦 What happens if my order arrives damaged or with missing items?
+                        </button>
+                    </h2>
+                    <div id="collapse11" class="accordion-collapse collapse" aria-labelledby="faq11" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body">
+                            We apologize for any inconvenience! Please contact our support team within <strong>48 hours</strong> of delivery with photos of the damaged items or missing products. We'll arrange a replacement or full refund at no cost to you. For missing items, we'll ship the missing products immediately.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="faq12">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse12" aria-expanded="false" aria-controls="collapse12">
+                            🎁 Do you offer gift cards or gift wrapping?
+                        </button>
+                    </h2>
+                    <div id="collapse12" class="accordion-collapse collapse" aria-labelledby="faq12" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body">
+                            Yes! We offer <strong>digital gift cards</strong> in various denominations that can be emailed directly to the recipient. Gift cards never expire and can be used across multiple orders. Gift wrapping is available for a small fee during checkout - simply select the gift wrap option and add a personalized message.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="faq13">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse13" aria-expanded="false" aria-controls="collapse13">
+                            💎 Do you have a loyalty or rewards program?
+                        </button>
+                    </h2>
+                    <div id="collapse13" class="accordion-collapse collapse" aria-labelledby="faq13" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body">
+                            Absolutely! Our <strong>Oli's Rewards Program</strong> lets you earn points on every purchase: <strong>₦100 spent = 1 point</strong>. Points can be redeemed for discounts (100 points = ₦100 off). Members also get early access to sales, birthday bonuses, and exclusive deals. Sign up free in your account dashboard!
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="faq14">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse14" aria-expanded="false" aria-controls="collapse14">
+                            🏷️ How do discount codes and promotions work?
+                        </button>
+                    </h2>
+                    <div id="collapse14" class="accordion-collapse collapse" aria-labelledby="faq14" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body">
+                            Enter promo codes at checkout in the <strong>"Discount Code"</strong> field. Only one code per order. Codes cannot be combined with other offers unless stated. Subscribe to our newsletter and follow us on social media for exclusive codes. Seasonal sales and flash deals are automatically applied at checkout.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="faq15">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse15" aria-expanded="false" aria-controls="collapse15">
+                            📏 How do I know what size to order?
+                        </button>
+                    </h2>
+                    <div id="collapse15" class="accordion-collapse collapse" aria-labelledby="faq15" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body">
+                            Each product page includes a <strong>Size Guide</strong> link with detailed measurements. We recommend measuring yourself and comparing to our chart. For clothing, check the specific item's fit notes (e.g., "runs small," "true to size"). If unsure, order two sizes and return the one that doesn't fit - returns are easy within 14 days!
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="faq16">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse16" aria-expanded="false" aria-controls="collapse16">
+                            🌍 Do you ship internationally?
+                        </button>
+                    </h2>
+                    <div id="collapse16" class="accordion-collapse collapse" aria-labelledby="faq16" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body">
+                            Currently we ship within <strong>Nigeria only</strong>. We're working on expanding to other African countries and international destinations. Sign up for our newsletter to be notified when international shipping becomes available. For corporate or bulk orders outside Nigeria, please contact our business team.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="faq17">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse17" aria-expanded="false" aria-controls="collapse17">
+                            📱 How can I stay updated on new arrivals and sales?
+                        </button>
+                    </h2>
+                    <div id="collapse17" class="accordion-collapse collapse" aria-labelledby="faq17" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body">
+                            <strong>Best ways to stay in the loop:</strong><br>
+                            • <strong>Email newsletter:</strong> Subscribe at checkout or in your account settings<br>
+                            • <strong>Push notifications:</strong> Enable in our mobile app for instant alerts<br>
+                            • <strong>Social media:</strong> Follow @olidstores on Instagram, Twitter, and Facebook<br>
+                            • <strong>WhatsApp:</strong> Join our broadcast list for exclusive deals<br>
+                            Early access subscribers get 24-hour head starts on major sales!
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="faq18">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse18" aria-expanded="false" aria-controls="collapse18">
+                            🔧 What if I receive the wrong item?
+                        </button>
+                    </h2>
+                    <div id="collapse18" class="accordion-collapse collapse" aria-labelledby="faq18" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body">
+                            We sincerely apologize! Please contact support within <strong>48 hours</strong> with a photo of the incorrect item received. We'll immediately ship the correct item at no charge and arrange pickup of the wrong item. You'll also receive a <strong>₦2,000 store credit</strong> as a goodwill gesture for the inconvenience.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="faq19">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse19" aria-expanded="false" aria-controls="collapse19">
+                            💚 Are your products authentic and sustainably sourced?
+                        </button>
+                    </h2>
+                    <div id="collapse19" class="accordion-collapse collapse" aria-labelledby="faq19" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body">
+                            Yes, absolutely! We source directly from <strong>authorized distributors and brand partners</strong> to guarantee 100% authenticity. Many products carry <strong>sustainability certifications</strong> (organic, fair trade, recycled materials) - look for the green leaf badge on product pages. We're committed to ethical sourcing and reducing our environmental footprint.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="faq20">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse20" aria-expanded="false" aria-controls="collapse20">
+                            💬 Can I speak to a real person for help?
+                        </button>
+                    </h2>
+                    <div id="collapse20" class="accordion-collapse collapse" aria-labelledby="faq20" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body">
+                            Of course! Our <strong>human support team</strong> is available <strong>Mon-Fri 8am-6pm, Sat 9am-4pm (WAT)</strong>. Call our hotline, use live chat on the website, or request a callback from your dashboard. For urgent issues outside hours, leave a voicemail or email - we'll respond first thing next business day. No bots, just real people who care!
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            
+            <div class="faq-footer">
+                <h4>Still have questions?</h4>
+                <p>Can't find what you're looking for? Our support team is here to help!</p>
+                <a href="/contact/" class="contact-btn">Contact Support</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

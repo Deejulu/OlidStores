@@ -1,0 +1,262 @@
+/* ========================================
+   🛠️ Utility Helpers
+   Layer: utilities
+======================================== */
+
+@layer utilities;
+
+/* ----- Visibility ----- */
+.visible {
+  display: block !important;
+}
+
+.invisible {
+  display: none !important;
+}
+
+/* ----- Display helpers ----- */
+.d-flex {
+  display: flex !important;
+}
+
+.d-inline-flex {
+  display: inline-flex !important;
+}
+
+.d-grid {
+  display: grid !important;
+}
+
+.d-none {
+  display: none !important;
+}
+
+/* ----- Flex utilities ----- */
+.flex-row {
+  flex-direction: row !important;
+}
+
+.flex-column {
+  flex-direction: column !important;
+}
+
+.flex-wrap {
+  flex-wrap: wrap !important;
+}
+
+.flex-nowrap {
+  flex-wrap: nowrap !important;
+}
+
+.align-items-start {
+  align-items: flex-start !important;
+}
+
+.align-items-center {
+  align-items: center !important;
+}
+
+.align-items-end {
+  align-items: flex-end !important;
+}
+
+.justify-content-start {
+  justify-content: flex-start !important;
+}
+
+.justify-content-center {
+  justify-content: center !important;
+}
+
+.justify-content-end {
+  justify-content: flex-end !important;
+}
+
+.justify-content-between {
+  justify-content: space-between !important;
+}
+
+.justify-content-around {
+  justify-content: space-around !important;
+}
+
+/* ----- Gap utilities ----- */
+.gap-xs {
+  gap: var(--space-xs);
+}
+
+.gap-sm {
+  gap: var(--space-sm);
+}
+
+.gap-md {
+  gap: var(--space-md);
+}
+
+.gap-lg {
+  gap: var(--space-lg);
+}
+
+/* ----- Border radius ----- */
+.rounded-xs {
+  border-radius: var(--radius-xs);
+}
+
+.rounded-sm {
+  border-radius: var(--radius-sm);
+}
+
+.rounded-md {
+  border-radius: var(--radius-md);
+}
+
+.rounded-lg {
+  border-radius: var(--radius-lg);
+}
+
+.rounded-xl {
+  border-radius: var(--radius-xl);
+}
+
+.rounded-full {
+  border-radius: var(--radius-full);
+}
+
+/* ----- Border ----- */
+.border-0 {
+  border: 0 !important;
+}
+
+.border {
+  border: 1px solid var(--color-border-default) !important;
+}
+
+.border-bottom-0 {
+  border-bottom: 0 !important;
+}
+
+/* ----- Overflow ----- */
+.overflow-hidden {
+  overflow: hidden !important;
+}
+
+.overflow-auto {
+  overflow: auto !important;
+}
+
+/* ----- Position ----- */
+.position-relative {
+  position: relative !important;
+}
+
+.position-absolute {
+  position: absolute !important;
+}
+
+.position-fixed {
+  position: fixed !important;
+}
+
+/* ----- Z-index shortcuts ----- */
+.z-auto {
+  z-index: auto !important;
+}
+
+.z-0 {
+  z-index: 0 !important;
+}
+
+.z-10 {
+  z-index: 10 !important;
+}
+
+.z-20 {
+  z-index: 20 !important;
+}
+
+.z-30 {
+  z-index: 30 !important;
+}
+
+/* ----- Aspect ratio ----- */
+.aspect-ratio-16-9 {
+  aspect-ratio: 16 / 9;
+}
+
+.aspect-ratio-4-3 {
+  aspect-ratio: 4 / 3;
+}
+
+.aspect-ratio-1-1 {
+  aspect-ratio: 1;
+}
+
+/* ----- Opacity ----- */
+.opacity-50 {
+  opacity: 0.5;
+}
+
+.opacity-75 {
+  opacity: 0.75;
+}
+
+.opacity-90 {
+  opacity: 0.9;
+}
+
+/* ----- Pointer events ----- */
+.pointer-events-none {
+  pointer-events: none;
+}
+
+.pointer-events-auto {
+  pointer-events: auto;
+}
+
+/* ----- Theme attribute utilities ----- */
+[data-theme="dark"] .theme-light-only {
+  display: none !important;
+}
+
+[data-theme="light"] .theme-dark-only {
+  display: none !important;
+}
+
+/* Light theme defaults (for explicit light mode content) */
+[data-theme="light"] .theme-light-only {
+  display: block !important;
+}
+
+[data-theme="light"] .theme-dark-only {
+  display: none !important;
+}
+
+/* ----- Image object-fit ----- */
+.img-cover {
+  object-fit: cover;
+}
+
+.img-contain {
+  object-fit: contain;
+}
+
+/* ----- Scroll reveal ----- */
+.in-view {
+  opacity: 1 !important;
+  transform: translateY(0) !important;
+}
+
+/* ----- Toast animation ----- */
+@keyframes toastSlideOutUp {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.96);
+  }
+}
+
+
+

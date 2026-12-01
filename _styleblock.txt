@@ -1,0 +1,73 @@
+{% if banner_background_style == 'gradient_blue' %}
+        .hero-background {
+            background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 50%, #1e3a8a 100%);
+        }
+    {% elif banner_background_style == 'gradient_purple' %}
+        .hero-background {
+            background: linear-gradient(135deg, #581c87 0%, #7e22ce 50%, #581c87 100%);
+        }
+    {% elif banner_background_style == 'gradient_orange' %}
+        .hero-background {
+            background: linear-gradient(135deg, #ea580c 0%, #fb923c 50%, #ea580c 100%);
+        }
+    {% elif banner_background_style == 'gradient_green' %}
+        .hero-background {
+            background: linear-gradient(135deg, #166534 0%, #22c55e 50%, #166534 100%);
+        }
+    {% elif banner_background_style == 'sunset_blur' %}
+        .hero-background {
+            background: linear-gradient(135deg, #ff5f6d 0%, #ff9966 45%, #ffd6a5 100%);
+            background-size: cover;
+        }
+    {% elif banner_background_style == 'neon_pulse' %}
+        .hero-background {
+            background: linear-gradient(-45deg, #7c3aed 0%, #00f5a0 50%, #ff6b6b 100%);
+            background-size: 400% 400%;
+            animation: neonShift 10s ease infinite;
+        }
+    {% elif banner_background_style == 'gradient_black' %}
+        .hero-background {
+            background: linear-gradient(135deg, #000000 0%, #111111 50%, #000000 100%);
+        }
+    {% elif banner_background_style == 'stellar_night' %}
+        .hero-background {
+            background: radial-gradient(ellipse at bottom, #0b1020 0%, #0f1724 60%, #071024 100%);
+        }
+    {% elif banner_background_style == 'animated_gradient' %}
+        .hero-background {
+            background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+        }
+    {% elif banner_background_style == 'particles' %}
+        .hero-background {
+            background: radial-gradient(circle at 20% 30%, rgba(139, 115, 85, 0.1) 0%, transparent 50%),
+                    radial-gradient(circle at 80% 70%, rgba(212, 175, 55, 0.05) 0%, transparent 50%),
+                    radial-gradient(circle at 40% 80%, rgba(139, 115, 85, 0.08) 0%, transparent 50%),
+                    linear-gradient(135deg, var(--black) 0%, var(--dark) 100%);
+        }
+    {% elif banner_background_style == 'waves' %}
+        .hero-background {
+            background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+        }
+    {% elif banner_background_style == 'video' %}
+        .hero-background {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+        }
+        .hero-video-bg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 1;
+            pointer-events: none;
+        }
+        .hero-video-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            background: linear-gradient(175deg, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0.25) 45%, rgba(0, 0, 0, 0.4) 100%);
+        }
+    

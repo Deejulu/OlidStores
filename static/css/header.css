@@ -1,0 +1,1506 @@
+/* ==========================================================================
+   Olid Stores — Header System v3
+   --------------------------------------------------------------------------
+   The single source of truth for the announcement bar, the sticky header and
+   the primary navigation (inline bar on desktop, slide-in drawer on mobile).
+
+   Loaded LAST, after base-layout.css / dark-mode.css / smooth.css, so it wins
+   on source order for every rule it restates. Where a legacy rule carries
+   `!important` (dark-mode.css and the base.html media queries both do), this
+   file repeats it with `!important` behind a higher-specificity selector, so
+   the cascade stays predictable instead of accidental.
+
+   Layout contract, mirrored by the markup in templates/base.html:
+
+     .main-header > .container > .header-container
+         ├── #mobileMenuButton   grid-area: menu     (drawer trigger)
+         ├── .brand-logo         grid-area: brand
+         ├── .search-container   grid-area: search
+         └── .user-actions       grid-area: actions
+
+   Desktop >=992px collapses to a single row (brand / search / actions).
+   Below that, search drops to its own full-width row and the nav becomes a
+   right-hand drawer driven by #mobileMenuButton.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Tokens
+   -------------------------------------------------------------------------- */
+:root {
+    --hdr-font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --hdr-font-mark: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+
+    /* Surfaces — light theme */
+    --hdr-surface: rgba(255, 255, 255, 0.82);
+    --hdr-surface-solid: #ffffff;
+    --hdr-surface-sunken: #f6f6f4;
+    --hdr-surface-hover: rgba(23, 23, 23, 0.045);
+    --hdr-hairline: rgba(23, 23, 23, 0.09);
+    --hdr-hairline-strong: rgba(23, 23, 23, 0.16);
+
+    --hdr-ink: #171717;
+    --hdr-ink-muted: #525252;
+    --hdr-ink-faint: #8a8a8a;
+
+    /* Accents — mapped onto the admin-controlled theme colours */
+    --hdr-accent: var(--accent-color, #8B7355);
+    --hdr-accent-deep: var(--accent-dark, #6b5a44);
+    --hdr-accent-tint: color-mix(in srgb, var(--hdr-accent) 10%, transparent);
+    --hdr-accent-tint-strong: color-mix(in srgb, var(--hdr-accent) 16%, transparent);
+    --hdr-gold: var(--gold, #D4AF37);
+    --hdr-gold-soft: var(--gold-light, #F4E4C1);
+
+    /* Metrics */
+    --hdr-row-h: 72px;
+    --hdr-gap: 0.75rem;
+    --hdr-radius-pill: 999px;
+    --hdr-radius-card: 16px;
+    --hdr-radius-tile: 12px;
+
+    /* Motion — one shared timing curve so nothing feels hand-rolled */
+    --hdr-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --hdr-dur: 240ms;
+    --hdr-dur-drawer: 420ms;
+
+    /* Elevation */
+    --hdr-shadow-sm: 0 1px 2px rgba(23, 23, 23, 0.05);
+    --hdr-shadow-md: 0 6px 20px -6px rgba(23, 23, 23, 0.14), 0 2px 6px -2px rgba(23, 23, 23, 0.07);
+    --hdr-shadow-lg: 0 18px 48px -18px rgba(23, 23, 23, 0.28), 0 4px 12px -4px rgba(23, 23, 23, 0.10);
+    --hdr-shadow-accent: 0 6px 18px -6px color-mix(in srgb, var(--hdr-accent) 55%, transparent);
+
+    /* Backdrop / drawer layers */
+    --hdr-z: 10005;
+    --hdr-z-drawer: 2147483000;
+    --hdr-z-backdrop: 2147482000;
+}
+
+/* --------------------------------------------------------------------------
+   2. Dark theme tokens
+   Every dark rule in the legacy sheets is written as
+   `[data-theme="dark"] .x`. Prefixing with the `html` element lifts these to
+   (0,2,1) and, combined with `!important`, takes precedence cleanly.
+   -------------------------------------------------------------------------- */
+html[data-theme='dark'] {
+    --hdr-surface: rgba(16, 16, 16, 0.78);
+    --hdr-surface-solid: #141414;
+    --hdr-surface-sunken: #1c1c1c;
+    --hdr-surface-hover: rgba(255, 255, 255, 0.07);
+    --hdr-hairline: rgba(255, 255, 255, 0.10);
+    --hdr-hairline-strong: rgba(255, 255, 255, 0.18);
+
+    --hdr-ink: #f5f5f5;
+    --hdr-ink-muted: #b3b3b3;
+    --hdr-ink-faint: #8a8a8a;
+
+    --hdr-accent-tint: color-mix(in srgb, var(--theme-accent, #D4AF37) 14%, transparent);
+    --hdr-accent-tint-strong: color-mix(in srgb, var(--theme-accent, #D4AF37) 22%, transparent);
+
+    --hdr-shadow-md: 0 6px 20px -6px rgba(0, 0, 0, 0.6), 0 2px 6px -2px rgba(0, 0, 0, 0.4);
+    --hdr-shadow-lg: 0 18px 48px -18px rgba(0, 0, 0, 0.85), 0 4px 12px -4px rgba(0, 0, 0, 0.5);
+}
+
+/* --------------------------------------------------------------------------
+   3. Announcement bar
+   -------------------------------------------------------------------------- */
+.main-header,
+.announcement-bar {
+    font-family: var(--hdr-font-ui);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+.announcement-bar {
+    position: relative;
+    z-index: calc(var(--hdr-z) + 1);
+    background: #171717;
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    padding: 0 !important;
+    overflow: hidden;
+}
+
+.announcement-content {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    margin: 0;
+    padding: 0.5rem 0;
+    list-style: none;
+    min-height: 34px;
+}
+
+.announcement-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0 1.1rem;
+    color: rgba(255, 255, 255, 0.74);
+    white-space: nowrap;
+    position: relative;
+}
+
+/* Hairline dividers between items — cheaper and quieter than extra borders */
+.announcement-item + .announcement-item::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 1px;
+    height: 13px;
+    background: rgba(255, 255, 255, 0.16);
+}
+
+.announcement-item i {
+    color: var(--hdr-gold);
+    font-size: 0.8125rem;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+html[data-theme='dark'] .announcement-bar {
+    background: #0d0d0d !important;
+    color: rgba(255, 255, 255, 0.72) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+html[data-theme='dark'] .announcement-item { color: rgba(255, 255, 255, 0.74) !important; }
+html[data-theme='dark'] .announcement-item i { color: var(--theme-accent, #D4AF37) !important; }
+
+@media (max-width: 767.98px) {
+    .announcement-content { justify-content: center; flex-wrap: wrap; gap: .25rem; overflow-x: visible; }
+    .announcement-item { padding: 0 0.9rem; }
+    .announcement-item:first-child { padding-left: 0; }
+}
+
+/* --------------------------------------------------------------------------
+   4. Header shell
+   -------------------------------------------------------------------------- */
+.main-header {
+    position: sticky;
+    top: 0;
+    z-index: var(--hdr-z);
+    background: var(--hdr-surface) !important;
+    border-bottom: 1px solid var(--hdr-hairline) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    box-shadow: var(--hdr-shadow-sm);
+    transition: box-shadow var(--hdr-dur) var(--hdr-ease),
+                background-color var(--hdr-dur) var(--hdr-ease),
+                border-color var(--hdr-dur) var(--hdr-ease);
+    overflow: visible;
+}
+
+/* Legacy gold underline is replaced by a hairline above. */
+.main-header::after {
+    display: none !important;
+}
+
+.main-header.scrolled {
+    box-shadow: var(--hdr-shadow-md);
+    border-bottom-color: var(--hdr-hairline-strong) !important;
+}
+
+/* While the drawer is open the header must not intercept taps meant for the
+   backdrop, and its own controls are unreachable behind the overlay. */
+.main-header.menu-open { pointer-events: none; }
+
+html[data-theme='dark'] .main-header {
+    background: var(--hdr-surface) !important;
+    border-bottom: 1px solid var(--hdr-hairline) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+    backdrop-filter: blur(20px) saturate(180%) !important;
+    box-shadow: var(--hdr-shadow-sm) !important;
+}
+html[data-theme='dark'] .main-header.scrolled {
+    box-shadow: var(--hdr-shadow-md) !important;
+}
+
+/* --------------------------------------------------------------------------
+   5. Header grid
+   -------------------------------------------------------------------------- */
+.main-header .container { max-width: 1320px; }
+
+.main-header .header-container {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    grid-template-areas:
+        'menu   brand   actions'
+        'search search  search';
+    align-items: center;
+    gap: 0.5rem var(--hdr-gap);
+    min-height: var(--hdr-row-h);
+    padding: 0.6rem 0;
+    overflow: visible;
+}
+
+.main-header .mobile-menu-button { grid-area: menu; }
+.main-header .brand-logo { grid-area: brand; }
+.main-header .search-container { grid-area: search; }
+.main-header .user-actions { grid-area: actions; }
+
+@media (min-width: 992px) {
+    .main-header .header-container {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-rows: auto;
+        grid-template-areas: 'brand search actions';
+        gap: 1.25rem;
+        min-height: var(--hdr-row-h);
+        padding: 0.7rem 0;
+    }
+}
+
+@media (min-width: 1400px) {
+    :root { --hdr-row-h: 80px; }
+}
+
+/* --------------------------------------------------------------------------
+   6. Brand lockup
+   -------------------------------------------------------------------------- */
+.main-header .brand-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 0;
+    max-width: 100%;
+    text-decoration: none !important;
+    color: inherit;
+    justify-self: start;
+    flex-shrink: 1;
+    border-radius: var(--hdr-radius-tile);
+    transition: opacity var(--hdr-dur) var(--hdr-ease);
+}
+
+.main-header .brand-logo:hover { opacity: 0.82; }
+.main-header .brand-logo:active { transform: none; }
+
+/* The handbag sits in a soft tile so it reads as a mark, not a stray icon. */
+.main-header .brand-logo .logo-handbag {
+    width: auto !important;
+    height: 38px !important;
+    margin: 0 !important;
+    flex-shrink: 0;
+    filter: none;
+    padding: 6px;
+    border-radius: var(--hdr-radius-tile);
+    background: linear-gradient(150deg, rgba(212, 175, 55, 0.14), rgba(139, 115, 85, 0.08));
+    box-shadow: inset 0 0 0 1px rgba(139, 115, 85, 0.16);
+}
+
+.main-header .css-logo {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    line-height: 1;
+}
+
+.main-header .logo-main {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    gap: 0.28rem;
+}
+
+.main-header .logo-olid,
+.main-header .logo-stores {
+    font-family: var(--hdr-font-mark);
+    line-height: 0.95;
+    letter-spacing: -0.015em;
+    margin: 0;
+}
+
+.main-header .logo-olid {
+    font-size: 1.65rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--hdr-ink) 10%, var(--hdr-accent-deep) 95%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.main-header .logo-stores {
+    font-size: 1.3rem;
+    font-weight: 600;
+    font-style: italic;
+    background: linear-gradient(135deg, var(--hdr-gold) 0%, var(--gold-dark, #B8860B) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.main-header .logo-tagline {
+    margin-top: 0.28rem;
+    font-family: var(--hdr-font-ui);
+    font-size: 0.5625rem;
+    font-style: normal;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    /* 10px uppercase micro-copy needs a darker grey than the body tokens to
+       clear AA; #6f6f6f is 5.0:1 on the header surface. */
+    color: #5f5f5f;
+    white-space: nowrap;
+}
+
+.main-header .brand-logo:hover .logo-handbag {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hdr-accent) 40%, transparent);
+}
+
+/* Scale the lockup with the viewport instead of stepping it at a dozen
+   breakpoints — one rule, no overflow at any width. */
+@media (min-width: 576px)  { .main-header .brand-logo .logo-handbag { height: 42px !important; } .main-header .logo-olid { font-size: 1.9rem; } .main-header .logo-stores { font-size: 1.5rem; } .main-header .logo-tagline { font-size: 0.6rem; } }
+@media (min-width: 992px)  { .main-header .brand-logo .logo-handbag { height: 46px !important; } .main-header .logo-olid { font-size: 2.1rem; } .main-header .logo-stores { font-size: 1.65rem; } .main-header .logo-tagline { font-size: 0.625rem; } }
+@media (min-width: 1400px) { .main-header .brand-logo .logo-handbag { height: 50px !important; } .main-header .logo-olid { font-size: 2.35rem; } .main-header .logo-stores { font-size: 1.85rem; } }
+
+/* Dark theme: both wordmark halves need a light gradient to stay legible. */
+html[data-theme='dark'] .main-header .logo-olid {
+    background: linear-gradient(135deg, #ffffff 0%, var(--theme-accent-light, #f4d06f) 100%) !important;
+    -webkit-background-clip: text !important;
+    background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+}
+html[data-theme='dark'] .main-header .logo-stores {
+    background: linear-gradient(135deg, var(--theme-accent-light, #f4d06f) 0%, var(--theme-accent, #D4AF37) 100%) !important;
+    -webkit-background-clip: text !important;
+    background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+}
+html[data-theme='dark'] .main-header .logo-tagline { color: rgba(255, 255, 255, 0.5) !important; }
+html[data-theme='dark'] .main-header .brand-logo .logo-handbag {
+    background: linear-gradient(150deg, rgba(212, 175, 55, 0.2), rgba(212, 175, 55, 0.06));
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+/* --------------------------------------------------------------------------
+   7. Search
+   -------------------------------------------------------------------------- */
+.main-header .search-container {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    position: relative;
+}
+
+.main-header .search-form {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.main-header .search-input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-width: 0;
+}
+
+.main-header .search-input {
+    width: 100%;
+    height: 46px;
+    padding: 0 3.4rem 0 2.85rem;
+    font-family: var(--hdr-font-ui);
+    font-size: 0.9375rem;
+    font-weight: 450;
+    letter-spacing: -0.005em;
+    color: var(--hdr-ink);
+    background: var(--hdr-surface-sunken);
+    border: 1px solid var(--hdr-hairline);
+    border-radius: var(--hdr-radius-pill);
+    box-shadow: none;
+    transition: background-color var(--hdr-dur) var(--hdr-ease),
+                border-color var(--hdr-dur) var(--hdr-ease),
+                box-shadow var(--hdr-dur) var(--hdr-ease);
+}
+
+.main-header .search-input::placeholder { color: var(--hdr-ink-faint); }
+
+.main-header .search-input:hover {
+    background: var(--hdr-surface-sunken);
+    border-color: var(--hdr-hairline-strong);
+    box-shadow: none;
+    transform: none;
+}
+
+.main-header .search-input:focus {
+    outline: none;
+    background: var(--hdr-surface-solid);
+    border-color: color-mix(in srgb, var(--hdr-accent) 55%, transparent);
+    box-shadow: 0 0 0 4px var(--hdr-accent-tint), var(--hdr-shadow-sm);
+    transform: none;
+}
+
+.main-header .search-icon-left {
+    left: 1rem;
+    color: var(--hdr-ink-faint);
+    font-size: 1rem;
+    transition: color var(--hdr-dur) var(--hdr-ease);
+}
+
+.main-header .search-input:focus ~ .search-icon-left,
+.main-header .search-input-wrapper:focus-within .search-icon-left {
+    color: var(--hdr-accent);
+    transform: none;
+}
+
+.main-header .search-clear {
+    right: 3.35rem;
+    width: 26px;
+    height: 26px;
+    font-size: 0.75rem;
+    background: transparent;
+    color: var(--hdr-ink-faint);
+    border: 0;
+}
+.main-header .search-clear:hover { background: var(--hdr-surface-hover); color: var(--hdr-ink); transform: none; }
+
+.main-header .search-button {
+    right: 5px;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: linear-gradient(140deg, var(--hdr-accent) 0%, var(--hdr-accent-deep) 100%);
+    color: #fff;
+    box-shadow: 0 1px 2px rgba(23, 23, 23, 0.16);
+    transition: transform var(--hdr-dur) var(--hdr-ease), box-shadow var(--hdr-dur) var(--hdr-ease), filter var(--hdr-dur) var(--hdr-ease);
+}
+.main-header .search-button:hover { transform: scale(1.06); box-shadow: var(--hdr-shadow-accent); filter: none; }
+.main-header .search-button:active { transform: scale(0.94); }
+.main-header .search-button.loading { pointer-events: none; opacity: 0.7; }
+
+/* Keyboard-shortcut chip — desktop affordance only */
+.main-header .search-shortcut {
+    position: absolute;
+    right: 3.35rem;
+    top: 50%;
+    transform: translateY(-50%);
+    display: none;
+    align-items: center;
+    height: 24px;
+    padding: 0 0.4rem;
+    font-family: var(--hdr-font-ui);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: var(--hdr-ink-faint);
+    background: var(--hdr-surface-solid);
+    border: 1px solid var(--hdr-hairline);
+    border-radius: 6px;
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+@media (min-width: 992px) {
+    .main-header .search-shortcut { display: inline-flex; }
+    .main-header .search-input:focus ~ .search-shortcut,
+    .main-header .search-input:not(:placeholder-shown) ~ .search-shortcut { display: none; }
+}
+
+/* Suggestions dropdown */
+.main-header .search-suggestions {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    left: 0;
+    right: 0;
+    z-index: 60;
+    margin: 0;
+    padding: 0.4rem;
+    background: var(--hdr-surface-solid);
+    border: 1px solid var(--hdr-hairline);
+    border-radius: var(--hdr-radius-card);
+    box-shadow: var(--hdr-shadow-lg);
+    font-family: var(--hdr-font-ui);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-6px) scale(0.985);
+    transform-origin: top center;
+    transition: opacity 180ms var(--hdr-ease), transform 180ms var(--hdr-ease), visibility 180ms;
+    max-height: min(60vh, 420px);
+    overflow-y: auto;
+}
+
+.main-header .search-suggestions.visible {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+}
+
+.main-header .search-suggestions-header {
+    padding: 0.55rem 0.7rem 0.35rem;
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--hdr-ink-faint);
+}
+
+.main-header .search-suggestion-item {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-height: 44px;
+    padding: 0.5rem 0.7rem;
+    border-radius: 10px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--hdr-ink-muted);
+    text-decoration: none !important;
+    transition: background-color 160ms var(--hdr-ease), color 160ms var(--hdr-ease);
+}
+.main-header .search-suggestion-item i { color: var(--hdr-ink-faint); font-size: 1rem; }
+.main-header .search-suggestion-item:hover { background: var(--hdr-surface-hover); color: var(--hdr-ink); }
+.main-header .search-suggestion-item:hover i { color: var(--hdr-accent); }
+
+.main-header .category-tag {
+    margin-left: auto;
+    padding: 0.1rem 0.45rem;
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--hdr-accent-deep);
+    background: var(--hdr-accent-tint);
+    border-radius: var(--hdr-radius-pill);
+}
+
+html[data-theme='dark'] .main-header .search-input { background: var(--hdr-surface-sunken) !important; color: var(--hdr-ink) !important; border-color: var(--hdr-hairline) !important; }
+html[data-theme='dark'] .main-header .search-input:focus { background: #1f1f1f !important; }
+html[data-theme='dark'] .main-header .search-shortcut { background: #222 !important; color: var(--hdr-ink-faint) !important; border-color: var(--hdr-hairline) !important; }
+html[data-theme='dark'] .main-header .search-suggestions { background: #161616 !important; border-color: var(--hdr-hairline) !important; }
+html[data-theme='dark'] .main-header .search-button { background: linear-gradient(140deg, var(--theme-accent, #D4AF37), var(--theme-accent-light, #f4d06f)) !important; color: #0a0a0a !important; }
+
+/* Persistent "View Shop" shortcut — mobile/tablet only */
+.main-header .view-shop-btn-mobile {
+    flex: 0 0 auto;
+    display: none;
+    align-items: center;
+    gap: 0.35rem;
+    height: 46px;
+    padding: 0 0.95rem;
+    border-radius: var(--hdr-radius-pill);
+    background: var(--hdr-ink);
+    color: #fff;
+    font-family: var(--hdr-font-ui);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.005em;
+    text-decoration: none !important;
+    white-space: nowrap;
+    transition: transform var(--hdr-dur) var(--hdr-ease), opacity var(--hdr-dur) var(--hdr-ease);
+}
+.main-header .view-shop-btn-mobile:hover { transform: translateY(-1px); opacity: 0.88; }
+.main-header .view-shop-btn-mobile:active { transform: scale(0.96); }
+
+@media (max-width: 991.98px) {
+    .main-header .view-shop-btn-mobile { display: inline-flex; }
+    /* Once search shares the row with the CTA the CTA yields first. */
+    @media (max-width: 400px) {
+        .main-header .view-shop-btn-mobile span { display: none; }
+        .main-header .view-shop-btn-mobile { width: 46px; justify-content: center; padding: 0; }
+    }
+}
+html[data-theme='dark'] .main-header .view-shop-btn-mobile { background: #f5f5f5 !important; color: #171717 !important; }
+
+/* --------------------------------------------------------------------------
+   8. Action cluster
+   -------------------------------------------------------------------------- */
+.main-header .user-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.15rem;
+    justify-self: end;
+    flex-shrink: 0;
+}
+
+.main-header .action-item {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    min-width: 0;
+    padding: 0;
+    font-size: 1.0625rem;
+    color: var(--hdr-ink-muted);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    cursor: pointer;
+    text-decoration: none !important;
+    transition: background-color var(--hdr-dur) var(--hdr-ease),
+                color var(--hdr-dur) var(--hdr-ease),
+                border-color var(--hdr-dur) var(--hdr-ease),
+                transform var(--hdr-dur) var(--hdr-ease);
+}
+
+.main-header .action-item:hover {
+    background: var(--hdr-surface-hover);
+    color: var(--hdr-ink);
+    border-color: var(--hdr-hairline);
+    transform: none;
+}
+.main-header .action-item:active { transform: scale(0.93); }
+.main-header .action-item:focus-visible {
+    outline: 2px solid var(--hdr-accent);
+    outline-offset: 2px;
+}
+
+.main-header .action-icon { line-height: 1; }
+
+.main-header .notification-badge {
+    position: absolute;
+    top: 3px;
+    right: 2px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--hdr-font-ui);
+    font-size: 0.625rem;
+    font-weight: 700;
+    line-height: 1;
+    color: #fff;
+    background: var(--hdr-accent);
+    border: 2px solid var(--hdr-surface-solid);
+    border-radius: var(--hdr-radius-pill);
+    box-shadow: none;
+}
+
+/* Chat pill gets a soft brand halo so it reads as the "talk to us" affordance */
+.main-header #fcFab { color: var(--hdr-accent-deep); }
+.main-header #fcFab .action-icon { color: color-mix(in srgb, var(--theme-accent, #D4AF37) 85%, var(--hdr-accent-deep)); }
+
+.main-header .fc-unread-dot {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--theme-accent, #D4AF37);
+    border: 2px solid var(--hdr-surface-solid);
+    box-sizing: content-box;
+}
+.main-header .fc-unread-dot:empty { display: none; }
+
+html[data-theme='dark'] .main-header .action-item {
+    background: transparent !important;
+    color: rgba(245, 245, 245, 0.82) !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+html[data-theme='dark'] .main-header .action-item:hover {
+    background: var(--hdr-surface-hover) !important;
+    color: #ffffff !important;
+    border-color: var(--hdr-hairline) !important;
+}
+html[data-theme='dark'] .main-header .notification-badge {
+    background: var(--theme-accent, #D4AF37) !important;
+    color: #0a0a0a !important;
+    border-color: #141414 !important;
+}
+
+/* Legacy dark-mode size clamps are phone-only; re-assert our own scale. */
+@media (max-width: 767.98px) {
+    html[data-theme='dark'] .main-header .user-actions .action-item { width: 42px !important; height: 42px !important; font-size: 1.0625rem !important; }
+}
+@media (max-width: 390px) {
+    html[data-theme='dark'] .main-header .user-actions .action-item { width: 42px !important; height: 42px !important; font-size: 1.0625rem !important; }
+}
+@media (max-width: 360px) {
+    html[data-theme='dark'] .main-header .user-actions .action-item { width: 42px !important; height: 42px !important; }
+}
+
+/* --------------------------------------------------------------------------
+   9. Hamburger
+   The three bars are spans rather than an icon font so they can morph into
+   the X without a JS icon swap, which is what used to destroy the first-visit
+   hint node that lived inside the button.
+   -------------------------------------------------------------------------- */
+.main-header .mobile-menu-button {
+    display: none;
+    position: relative;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    min-width: 0;
+    padding: 0;
+    color: var(--hdr-ink-muted);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    cursor: pointer;
+    overflow: visible;
+    transition: background-color var(--hdr-dur) var(--hdr-ease),
+                color var(--hdr-dur) var(--hdr-ease),
+                border-color var(--hdr-dur) var(--hdr-ease);
+}
+
+.main-header .mobile-menu-button:hover {
+    background: var(--hdr-surface-hover);
+    color: var(--hdr-ink);
+    border-color: var(--hdr-hairline);
+    transform: none;
+}
+.main-header .mobile-menu-button:active { transform: scale(0.93); }
+.main-header .mobile-menu-button:focus-visible { outline: 2px solid var(--hdr-accent); outline-offset: 2px; }
+
+/* Legacy enlarged hit area pseudo-element fights the drawer; drop it. */
+.main-header .mobile-menu-button::before { display: none !important; }
+
+.hamburger-box {
+    position: relative;
+    display: block;
+    width: 20px;
+    height: 14px;
+    flex-shrink: 0;
+}
+
+.hamburger-bar {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    transition: transform var(--hdr-dur) var(--hdr-ease),
+                opacity 160ms var(--hdr-ease),
+                top var(--hdr-dur) var(--hdr-ease);
+}
+.hamburger-bar:nth-child(1) { top: 0; }
+.hamburger-bar:nth-child(2) { top: 6px; }
+.hamburger-bar:nth-child(3) { top: 12px; }
+
+/* Open state — the classic two-bar rotation morph */
+.main-header .mobile-menu-button[aria-expanded='true'] .hamburger-bar:nth-child(1) { top: 6px; transform: rotate(45deg); }
+.main-header .mobile-menu-button[aria-expanded='true'] .hamburger-bar:nth-child(2) { opacity: 0; transform: scaleX(0.2); }
+.main-header .mobile-menu-button[aria-expanded='true'] .hamburger-bar:nth-child(3) { top: 6px; transform: rotate(-45deg); }
+
+@media (max-width: 991.98px) {
+    .main-header .mobile-menu-button { display: inline-flex !important; }
+}
+
+html[data-theme='dark'] .main-header .mobile-menu-button {
+    background: transparent !important;
+    color: rgba(245, 245, 245, 0.85) !important;
+    border-color: transparent !important;
+}
+html[data-theme='dark'] .main-header .mobile-menu-button:hover {
+    background: var(--hdr-surface-hover) !important;
+    color: #fff !important;
+    border-color: var(--hdr-hairline) !important;
+}
+
+/* --------------------------------------------------------------------------
+   10. First-visit hint
+   -------------------------------------------------------------------------- */
+.main-header .hamburger-hint {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    pointer-events: none;
+}
+.main-header .hamburger-hint.visible { display: inline-flex; }
+
+.main-header .hamburger-hint-bubble {
+    position: absolute;
+    top: -26px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 0.35rem 0.6rem;
+    font-family: var(--hdr-font-ui);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: #fff;
+    background: #171717;
+    border-radius: 8px;
+    box-shadow: var(--hdr-shadow-md);
+    opacity: 0;
+    animation: hdrHintIn 320ms var(--hdr-ease) 200ms forwards;
+}
+.main-header .hamburger-hint-bubble::after {
+    content: '';
+    position: absolute;
+    bottom: -4px;
+    left: 50%;
+    transform: translateX(-50%) rotate(45deg);
+    width: 8px;
+    height: 8px;
+    background: #171717;
+}
+
+.main-header .hamburger-hint-dot {
+    position: relative;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--hdr-gold);
+    animation: hdrHintPulse 1.8s ease-in-out 400ms infinite;
+}
+
+@keyframes hdrHintIn { to { opacity: 1; } }
+@keyframes hdrHintPulse {
+    0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--hdr-gold) 65%, transparent); }
+    60%  { box-shadow: 0 0 0 9px transparent; }
+    100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+/* --------------------------------------------------------------------------
+   11. Nav shell
+   -------------------------------------------------------------------------- */
+/* The nav is the second tier of the header. It needs its own surface: left
+   transparent it lets whatever follows (the hero, on most pages) show through,
+   which puts gray link text on a dark image.
+   The legacy sheet also gave it `margin-top: 0.75rem`, and that gap let the
+   page background bleed between the two tiers — flush is the intent. */
+.main-navigation {
+    position: relative;
+    z-index: 1001;
+    margin-top: 0;
+    background: var(--hdr-surface-solid);
+    border-bottom: 1px solid var(--hdr-hairline);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    transition: background-color var(--hdr-dur) var(--hdr-ease);
+}
+
+html[data-theme='dark'] .main-navigation { background: #0d0d0d; }
+
+.main-navigation .nav-container {
+    max-width: 1320px;
+    margin: 0 auto;
+    position: relative;
+}
+
+/* --------------------------------------------------------------------------
+   12. Desktop inline navigation
+   -------------------------------------------------------------------------- */
+@media (min-width: 992px) {
+    .main-navigation .nav-menu {
+        display: flex !important;
+        position: static !important;
+        inset: auto !important;
+        flex-direction: row;
+        align-items: center;
+        justify-content: center;
+        gap: 0.15rem;
+        width: auto !important;
+        height: auto !important;
+        min-height: 52px;
+        margin: 0;
+        padding: 0.15rem 0 !important;
+        background: none !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        animation: none !important;
+        overflow: visible !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        transform: none !important;
+        pointer-events: auto;
+        list-style: none;
+        z-index: auto !important;
+    }
+
+    .main-navigation .nav-item {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        list-style: none;
+    }
+
+    .main-navigation .nav-link {
+        display: inline-flex !important;
+        align-items: center;
+        gap: 0.4rem;
+        min-height: 40px;
+        min-width: 0;
+        padding: 0.45rem 0.85rem;
+        font-family: var(--hdr-font-ui);
+        font-size: 0.8125rem;
+        font-weight: 600;
+        line-height: 1;
+        letter-spacing: 0.055em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        color: var(--hdr-ink-muted) !important;
+        background: transparent;
+        border: 0;
+        border-radius: var(--hdr-radius-pill);
+        text-decoration: none !important;
+        text-shadow: none;
+        opacity: 1 !important;
+        transition: color 180ms var(--hdr-ease), background-color 180ms var(--hdr-ease);
+    }
+
+    /* Kill the legacy gold underline; the pill is the state indicator. */
+    .main-navigation .nav-link::after { display: none !important; }
+
+    .main-navigation .nav-link i {
+        display: none !important;
+    }
+
+    .main-navigation .nav-link:hover,
+    .main-navigation .nav-link:focus-visible {
+        color: var(--hdr-ink) !important;
+        background: var(--hdr-surface-hover);
+        outline: none;
+    }
+
+    /* Active must not be a tinted pill.
+       The theme accent is admin-configurable, and a 10%-alpha accent tint
+       (blue here) is almost exactly the same value as the neutral hover fill
+       (rgba(23,23,23,.043)). The result was that hovering a link looked
+       identical to being on it, so after navigating away the pointer resting
+       over the old item read as "still selected". Active is now signalled by
+       colour + weight + a solid indicator bar instead, which cannot be
+       confused with a hover fill whatever the accent happens to be. */
+    .main-navigation .nav-link.active {
+        color: var(--hdr-accent-deep) !important;
+        background: transparent;
+        font-weight: 700;
+    }
+
+    /* Hovering the current page still deserves feedback. */
+    .main-navigation .nav-link.active:hover {
+        background: var(--hdr-surface-hover);
+    }
+
+    /* A short bar reads more clearly than a dot at this size. */
+    .main-navigation .nav-link.active::before {
+        content: '';
+        position: absolute;
+        left: 50%;
+        bottom: -0.5rem;
+        width: 18px;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--hdr-accent);
+        transform: translateX(-50%);
+    }
+    .main-navigation .nav-link { position: relative; }
+
+    /* Drawer-only furniture is inert on desktop */
+    .nav-drawer-head,
+    .nav-drawer-label,
+    .nav-drawer-sep,
+    .nav-link-arrow { display: none !important; }
+
+    html[data-theme='dark'] .main-navigation .nav-link {
+        color: rgba(245, 245, 245, 0.78) !important;
+    }
+    html[data-theme='dark'] .main-navigation .nav-link:hover,
+    html[data-theme='dark'] .main-navigation .nav-link:focus-visible {
+        color: #ffffff !important;
+        background: var(--hdr-surface-hover);
+    }
+    html[data-theme='dark'] .main-navigation .nav-link.active {
+        color: var(--theme-accent, #D4AF37) !important;
+        background: transparent;
+    }
+    html[data-theme='dark'] .main-navigation .nav-link.active:hover {
+        background: var(--hdr-surface-hover);
+    }
+}
+
+@media (min-width: 1200px) {
+    .main-navigation .nav-link { padding: 0.5rem 1rem; font-size: 0.84375rem; }
+}
+
+/* --------------------------------------------------------------------------
+   13. Mobile drawer
+   Below 992px the same <ul> is a right-hand drawer. It is always rendered and
+   toggled with visibility so it can animate; `inert`-equivalent behaviour
+   comes from pointer-events: none when closed.
+   -------------------------------------------------------------------------- */
+@media (max-width: 991.98px) {
+    .main-navigation .nav-menu,
+    .nav-menu {
+        display: flex;
+        flex-direction: column;
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: auto;
+        width: min(86vw, 380px);
+        max-width: 100%;
+        height: 100%;
+        height: 100dvh;
+        margin: 0;
+        padding: 0 0 max(1rem, env(safe-area-inset-bottom));
+        background: var(--hdr-surface-solid);
+        border-left: 1px solid var(--hdr-hairline);
+        border-radius: 0;
+        box-shadow: var(--hdr-shadow-lg);
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+        z-index: var(--hdr-z-drawer);
+        list-style: none;
+        /* Closed, the panel is revealed by a clip rather than parked at
+           translateX(100%). A fixed element sitting fully outside the viewport
+           still widens documentElement.scrollWidth in Chrome, which made every
+           page below 992px scroll sideways by exactly the drawer width. The
+           box now stays at right:0 — inside the viewport — so there is nothing
+           to overflow, and the per-row slide below carries the motion.
+           Guarding the root with `overflow-x` instead is not an option: it was
+           measured to break `position: sticky` on the header. */
+        clip-path: inset(0 0 0 100%);
+        visibility: hidden;
+        pointer-events: none;
+        transition: clip-path var(--hdr-dur-drawer) var(--hdr-ease),
+                    visibility var(--hdr-dur-drawer);
+    }
+
+    .main-navigation .nav-menu.active,
+    .nav-menu.active {
+        display: flex;
+        visibility: visible;
+        pointer-events: auto;
+        clip-path: inset(0 0 0 0);
+        animation: none;
+    }
+
+    /* Drawer header: the close control, pinned to the top of the panel */
+    .nav-drawer-head {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.75rem;
+        margin: 0;
+        padding: max(0.75rem, env(safe-area-inset-top)) 1.25rem 0.6rem;
+        background: var(--hdr-surface-solid);
+        list-style: none;
+    }
+
+    .nav-drawer-brand {
+        font-family: var(--hdr-font-ui);
+        font-size: 0.6875rem;
+        font-weight: 700;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--hdr-ink-faint);
+    }
+
+    .mobile-menu-close {
+        position: static;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        font-size: 1.125rem;
+        color: var(--hdr-ink-muted);
+        background: var(--hdr-surface-sunken);
+        border: 1px solid var(--hdr-hairline);
+        border-radius: 50%;
+        box-shadow: none;
+        cursor: pointer;
+        transition: background-color var(--hdr-dur) var(--hdr-ease), color var(--hdr-dur) var(--hdr-ease), transform var(--hdr-dur) var(--hdr-ease);
+    }
+    .mobile-menu-close:hover { color: var(--hdr-ink); background: var(--hdr-surface-hover); transform: rotate(90deg); }
+    .mobile-menu-close:active { transform: rotate(90deg) scale(0.94); }
+
+    /* Rows */
+    .nav-menu .nav-item {
+        margin: 0;
+        padding: 0 0.85rem;
+        border: 0;
+        list-style: none;
+    }
+
+    .nav-menu .nav-link {
+        position: relative;
+        display: flex !important;
+        align-items: center;
+        gap: 0.85rem;
+        width: 100%;
+        min-height: 52px;
+        padding: 0.55rem 0.85rem;
+        font-family: var(--hdr-font-ui);
+        font-size: 0.9375rem;
+        font-weight: 550;
+        line-height: 1.3;
+        letter-spacing: -0.005em;
+        text-transform: none;
+        /* The theme row is a <button>, which centres its text by default. */
+        text-align: left;
+        color: var(--hdr-ink) !important;
+        background: transparent;
+        border: 0;
+        border-radius: var(--hdr-radius-tile);
+        text-decoration: none !important;
+        opacity: 1 !important;
+        transition: background-color 180ms var(--hdr-ease), color 180ms var(--hdr-ease);
+    }
+
+    .nav-menu .nav-link::after { display: none !important; }
+
+    /* base-layout.css sets `.nav-link i { color: rgba(255,255,255,.9) !important }`
+       for the old dark overlay. That declaration is `!important` on an unprefixed
+       selector, so it outranks any plain rule here — including in light mode,
+       where it rendered near-white glyphs on a light tile. Match it with
+       `!important` at a higher specificity. */
+    .nav-menu .nav-link > i:first-child {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 34px;
+        height: 34px;
+        min-width: 34px;
+        font-size: 1rem;
+        color: var(--hdr-ink-muted) !important;
+        background: var(--hdr-surface-sunken);
+        border-radius: 10px;
+        transition: color 180ms var(--hdr-ease), background-color 180ms var(--hdr-ease);
+    }
+
+    .nav-menu .nav-link > span {
+        flex: 1 1 auto;
+        min-width: 0;
+        color: inherit;
+    }
+
+    .nav-menu .nav-link:hover,
+    .nav-menu .nav-link:focus-visible {
+        background: var(--hdr-surface-hover);
+        color: var(--hdr-ink) !important;
+        outline: none;
+    }
+    .nav-menu .nav-link:hover > i:first-child { color: var(--hdr-accent-deep) !important; }
+
+    .nav-menu .nav-link.active {
+        color: var(--hdr-accent-deep) !important;
+        background: var(--hdr-accent-tint);
+        font-weight: 650;
+    }
+    .nav-menu .nav-link.active > i:first-child {
+        color: var(--hdr-accent-deep) !important;
+        background: var(--hdr-accent-tint-strong);
+    }
+    .nav-menu .nav-link.active::before {
+        content: '';
+        position: absolute;
+        left: 0.15rem;
+        top: 50%;
+        width: 3px;
+        height: 22px;
+        border-radius: 0 3px 3px 0;
+        background: var(--hdr-accent);
+        transform: translateY(-50%);
+    }
+
+    .nav-link-arrow {
+        display: block;
+        font-size: 0.8125rem;
+        color: var(--hdr-ink-faint);
+        flex-shrink: 0;
+    }
+
+    /* The drawer's sign-out row is a real POST form wrapped around the
+       button, so it inherits a block box the row styling does not expect. */
+    .nav-menu .nav-item > form { margin: 0; }
+
+    .nav-menu .nav-link.logout-item {
+        color: #b91c1c;
+        font-family: var(--hdr-font-ui);
+        font-weight: 550;
+        background: transparent;
+        border: 0;
+        cursor: pointer;
+        text-align: left;
+    }
+    .nav-menu .nav-link.logout-item > i:first-child { color: #b91c1c; }
+    .nav-menu .nav-link.logout-item:hover { color: #991b1b !important; background: rgba(185, 28, 28, 0.07); }
+    html[data-theme='dark'] .nav-menu .nav-link.logout-item { color: #f87171 !important; }
+    html[data-theme='dark'] .nav-menu .nav-link.logout-item > i:first-child { color: #f87171; }
+    html[data-theme='dark'] .nav-menu .nav-link.logout-item:hover { background: rgba(248, 113, 113, 0.12) !important; }
+
+    .nav-drawer-sep {
+        height: 1px;
+        margin: 0.9rem 1.25rem;
+        background: var(--hdr-hairline);
+        list-style: none;
+    }
+
+    .nav-drawer-label {
+        padding: 0 1.7rem 0.5rem;
+        font-family: var(--hdr-font-ui);
+        font-size: 0.625rem;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--hdr-ink-faint);
+        list-style: none;
+    }
+
+    /* Staggered entrance — nth-child keeps this declarative, no inline
+       --i custom properties or JS bookkeeping required. */
+    .nav-menu.active .nav-item { animation: hdrDrawerRow 380ms var(--hdr-ease) both; }
+    .nav-menu.active .nav-item:nth-child(1) { animation-delay: 40ms; }
+    .nav-menu.active .nav-item:nth-child(2) { animation-delay: 70ms; }
+    .nav-menu.active .nav-item:nth-child(3) { animation-delay: 100ms; }
+    .nav-menu.active .nav-item:nth-child(4) { animation-delay: 130ms; }
+    .nav-menu.active .nav-item:nth-child(5) { animation-delay: 160ms; }
+    .nav-menu.active .nav-item:nth-child(6) { animation-delay: 190ms; }
+    .nav-menu.active .nav-item:nth-child(7) { animation-delay: 220ms; }
+    .nav-menu.active .nav-item:nth-child(8) { animation-delay: 250ms; }
+    .nav-menu.active .nav-item:nth-child(9) { animation-delay: 280ms; }
+    .nav-menu.active .nav-item:nth-child(n + 10) { animation-delay: 300ms; }
+
+    @keyframes hdrDrawerRow {
+        from { opacity: 0; transform: translateX(18px); }
+        to   { opacity: 1; transform: none; }
+    }
+
+    .nav-menu.active .nav-drawer-head { animation: hdrDrawerRow 320ms var(--hdr-ease) both; }
+
+    html[data-theme='dark'] .nav-menu {
+        background: #121212 !important;
+        border-left: 1px solid var(--hdr-hairline) !important;
+        border-top: 0 !important;
+        border-right: 0 !important;
+        border-bottom: 0 !important;
+        box-shadow: -20px 0 60px rgba(0, 0, 0, 0.6) !important;
+    }
+    html[data-theme='dark'] .nav-drawer-head { background: #121212; }
+    html[data-theme='dark'] .mobile-menu-close {
+        background: #1e1e1e !important;
+        color: #f0f0f0 !important;
+        border: 1px solid rgba(255, 255, 255, 0.12) !important;
+        box-shadow: none !important;
+    }
+    html[data-theme='dark'] .nav-menu .nav-link { color: #f0f0f0 !important; }
+    html[data-theme='dark'] .nav-menu .nav-link > i:first-child { color: rgba(240, 240, 240, 0.85) !important; background: #1c1c1c; }
+    html[data-theme='dark'] .nav-menu .nav-link.active { color: var(--theme-accent, #D4AF37) !important; background: var(--hdr-accent-tint) !important; }
+    html[data-theme='dark'] .nav-menu .nav-link.active > i:first-child { color: var(--theme-accent, #D4AF37) !important; background: var(--hdr-accent-tint-strong); }
+    html[data-theme='dark'] .nav-menu .nav-link > span { color: inherit !important; }
+}
+
+/* Backdrop — created and removed by the drawer JS */
+.nav-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: var(--hdr-z-backdrop);
+    background: rgba(23, 23, 23, 0.45);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 300ms var(--hdr-ease);
+}
+.nav-backdrop.visible { opacity: 1; pointer-events: auto; }
+
+html[data-theme='dark'] .nav-backdrop { background: rgba(0, 0, 0, 0.6) !important; }
+
+/* Legacy scroll lock used position:fixed on <body>; keep the class hook but
+   let the JS own the actual locking so both paths agree. */
+body.menu-open { overflow: hidden; }
+
+/* --------------------------------------------------------------------------
+   14. Account menus opened from the header
+   -------------------------------------------------------------------------- */
+.main-header .user-dropdown-menu {
+    margin-top: 0.6rem;
+    padding: 0.4rem;
+    font-family: var(--hdr-font-ui);
+    min-width: 264px;
+    background: var(--hdr-surface-solid);
+    border: 1px solid var(--hdr-hairline);
+    border-radius: var(--hdr-radius-card);
+    box-shadow: var(--hdr-shadow-lg);
+}
+
+.main-header .dropdown-header-section {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin: 0;
+    padding: 0.75rem;
+    background: var(--hdr-surface-sunken);
+    border-radius: 12px;
+    list-style: none;
+}
+
+.main-header .user-header-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    font-size: 1.25rem;
+    color: var(--hdr-accent-deep);
+    background: var(--hdr-surface-solid);
+    border: 1px solid var(--hdr-hairline);
+    border-radius: 50%;
+}
+
+.main-header .user-header-info { min-width: 0; }
+.main-header .user-header-name {
+    font-size: 0.875rem;
+    font-weight: 650;
+    color: var(--hdr-ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.main-header .user-header-email {
+    font-size: 0.75rem;
+    color: var(--hdr-ink-faint);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.main-header .dropdown-divider {
+    margin: 0.35rem 0;
+    border-color: var(--hdr-hairline);
+    opacity: 1;
+}
+
+.main-header .dropdown-section-title {
+    padding: 0.5rem 0.75rem 0.25rem;
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--hdr-ink-faint);
+}
+
+.main-header .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-height: 42px;
+    padding: 0.45rem 0.7rem;
+    font-family: var(--hdr-font-ui);
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--hdr-ink-muted);
+    border-radius: 10px;
+    text-decoration: none;
+}
+.main-header .dropdown-item i { font-size: 1rem; color: var(--hdr-ink-faint); }
+.main-header .dropdown-item:hover,
+.main-header .dropdown-item:focus {
+    color: var(--hdr-ink);
+    background: var(--hdr-surface-hover);
+}
+.main-header .dropdown-item:hover i { color: var(--hdr-accent-deep); }
+.main-header .dropdown-item.logout-item { color: #b91c1c; }
+.main-header .dropdown-item.logout-item i { color: #b91c1c; }
+
+.main-header .admin-badge {
+    margin-left: auto;
+    padding: 0.1rem 0.4rem;
+    font-size: 0.5625rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--hdr-accent-deep);
+    background: var(--hdr-accent-tint);
+    border-radius: var(--hdr-radius-pill);
+}
+
+html[data-theme='dark'] .main-header .user-dropdown-menu,
+html[data-theme='dark'] .main-header .dropdown-menu { background: #161616 !important; border-color: var(--hdr-hairline) !important; }
+html[data-theme='dark'] .main-header .dropdown-header-section { background: #1c1c1c !important; }
+html[data-theme='dark'] .main-header .dropdown-item { color: rgba(240, 240, 240, 0.82); }
+html[data-theme='dark'] .main-header .dropdown-item:hover { color: #fff; background: var(--hdr-surface-hover); }
+html[data-theme='dark'] .main-header .dropdown-item.logout-item { color: #f87171; }
+
+/* --------------------------------------------------------------------------
+   15. Responsive trims
+   The grid handles the bulk of this; these are density trims for the tight
+   widths where four 42px targets plus a wordmark stop fitting comfortably.
+   -------------------------------------------------------------------------- */
+@media (max-width: 575.98px) {
+    .main-header .header-container { gap: 0.45rem 0.5rem; padding: 0.5rem 0; }
+    .main-header .brand-logo { justify-self: center; }
+    .main-header .logo-tagline { display: none; }
+    .main-header .search-input { height: 44px; font-size: 0.9375rem; }
+
+    /* The theme toggle lives in the drawer on phones. */
+    #darkModeToggle { display: none !important; }
+}
+
+@media (max-width: 430px) {
+    /* Notifications stay reachable from the Dashboard link in the drawer, so
+       the bell yields its 42px rather than squeezing the wordmark. */
+    #adminNotifications { display: none !important; }
+    .main-header .brand-logo .logo-handbag { height: 34px !important; padding: 5px; }
+    .main-header .logo-olid { font-size: 1.4rem; }
+    .main-header .logo-stores { font-size: 1.1rem; }
+}
+
+@media (max-width: 380px) {
+    .main-header .action-item,
+    .main-header .mobile-menu-button { width: 40px; height: 40px; font-size: 1rem; }
+    .main-header .user-actions { gap: 0; }
+    .main-header .brand-logo .logo-handbag { height: 30px !important; }
+    .main-header .logo-olid { font-size: 1.2rem; }
+    .main-header .logo-stores { font-size: 0.95rem; }
+    .main-header .search-input { height: 42px; }
+}
+
+@media (max-width: 360px) {
+    .main-header .logo-olid { font-size: 1.1rem; }
+    .main-header .logo-stores { font-size: 0.88rem; }
+    .main-header .view-shop-btn-mobile { width: 42px; height: 42px; padding: 0; justify-content: center; }
+    .main-header .search-input { height: 42px; padding-left: 2.6rem; padding-right: 3rem; }
+    .main-header .search-icon-left { left: 0.85rem; }
+}
+
+/* --------------------------------------------------------------------------
+   16. Motion & print
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+    .main-header,
+    .main-header *,
+    .nav-menu,
+    .nav-menu *,
+    .nav-backdrop {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+    .nav-menu.active .nav-item { animation: none !important; }
+}
+
+@media print {
+    .main-header,
+    .main-navigation,
+    .announcement-bar,
+    .nav-backdrop { display: none !important; }
+}

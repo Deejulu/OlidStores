@@ -1,0 +1,951 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/checkout.css' %}">
+{% endblock %}
+{% block content %}
+<div class="checkout-page py-5">
+    <div class="container pb-4">
+        <!-- Breadcrumb & Title -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb ck-breadcrumb">
+                        <li class="breadcrumb-item"><a href="{% url 'products:shop' %}" class="text-decoration-none">Shop</a></li>
+                        <li class="breadcrumb-item"><a href="{% url 'orders:cart' %}" class="text-decoration-none">Cart</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">Checkout</li>
+                    </ol>
+                </nav>
+                <div class="ck-hero">
+                    <div class="ck-hero-left">
+                        <h1 class="ck-page-title mb-0">Checkout</h1>
+                        <p class="ck-page-sub">Complete your order safely and securely</p>
+                    </div>
+                    <span class="ck-secure-badge"><i class="bi bi-shield-lock-fill me-1"></i>256-bit Secure</span>
+                </div>
+                <!-- Step progress indicator -->
+                <div class="ck-steps-wrap">
+                    <div class="ck-steps">
+                        <div class="ck-step ck-step--done">
+                            <div class="ck-step-dot"><i class="bi bi-check2"></i></div>
+                            <span class="ck-step-label">Cart</span>
+                        </div>
+                        <div class="ck-step-line ck-step-line--done"></div>
+                        <div class="ck-step ck-step--active">
+                            <div class="ck-step-dot"><span>1</span></div>
+                            <span class="ck-step-label">Contact</span>
+                        </div>
+                        <div class="ck-step-line"></div>
+                        <div class="ck-step">
+                            <div class="ck-step-dot"><span>2</span></div>
+                            <span class="ck-step-label">Delivery</span>
+                        </div>
+                        <div class="ck-step-line"></div>
+                        <div class="ck-step">
+                            <div class="ck-step-dot"><span>3</span></div>
+                            <span class="ck-step-label">Payment</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if items %}
+        <form id="checkout-form" method="post" action="" enctype="multipart/form-data">
+            {% csrf_token %}
+            <input type="hidden" id="paystack_reference" name="paystack_reference">
+
+            <div id="paystack-debug-alert" class="alert alert-danger d-none rounded-4 mb-4" role="alert" style="font-size:0.875rem; line-height:1.6;"></div>
+
+            <div class="row g-4">
+                <!-- Left Column: Shipping & Payment Details -->
+                <div class="col-lg-7 col-xl-8">
+
+                    <!-- Contact & Shipping -->
+                    <div class="card shadow-sm border-0 mb-4 rounded-4 overflow-hidden">
+                        <div class="card-header ck-card-header">
+                            <div class="ck-section-num">01</div>
+                            <div>
+                                <h5 class="ck-section-title mb-0"><i class="bi bi-person-lines-fill me-2"></i>Contact & Shipping</h5>
+                                <p class="ck-section-sub mb-0">Your contact details and delivery address</p>
+                            </div>
+                        </div>
+                        <div class="card-body p-4">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="full_name" class="form-label">Full Name</label>
+                                    <div class="ck-input-wrap">
+                                        <i class="bi bi-person ck-input-icon"></i>
+                                        <input type="text" class="form-control ck-input-icon-pad" id="full_name"
+                                            name="full_name" value="{{ user.get_full_name|default:'' }}" required
+                                            placeholder="e.g. Amara Johnson" autocomplete="name">
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="phone" class="form-label">Phone Number</label>
+                                    <div class="ck-input-wrap">
+                                        <i class="bi bi-telephone ck-input-icon"></i>
+                                        <input type="tel" class="form-control ck-input-icon-pad" id="phone" name="phone"
+                                            required placeholder="e.g. 08012345678" autocomplete="tel" inputmode="tel">
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <label for="email" class="form-label">Email Address</label>
+                                    <div class="ck-input-wrap">
+                                        <i class="bi bi-envelope ck-input-icon"></i>
+                                        <input type="email" class="form-control ck-input-icon-pad" id="email" name="email"
+                                            value="{{ user.email|default:'' }}" required placeholder="e.g. you@example.com" autocomplete="email" inputmode="email">
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <label for="delivery_address" class="form-label">Delivery Address</label>
+                                    <div class="ck-input-wrap">
+                                        <i class="bi bi-geo-alt ck-input-icon" style="top: 0.9rem;"></i>
+                                        <textarea class="form-control ck-input-icon-pad" id="delivery_address"
+                                            name="delivery_address" rows="3" required
+                                            placeholder="e.g. 14 Adeola Street, Lekki Phase 1, Lagos" autocomplete="street-address"></textarea>
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <label for="notes" class="form-label">Order Notes <span class="ck-optional-tag">Optional</span></label>
+                                    <div class="ck-input-wrap">
+                                        <i class="bi bi-chat-left-text ck-input-icon" style="top: 0.85rem;"></i>
+                                        <textarea class="form-control ck-input-icon-pad" id="notes" name="notes" rows="2"
+                                            placeholder="e.g. Leave at the gate, call before delivery"></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Delivery Area (drives the delivery price) -->
+                    <div class="card shadow-sm border-0 mb-4 rounded-4 overflow-hidden">
+                        <div class="card-header ck-card-header">
+                            <div class="ck-section-num">02</div>
+                            <div>
+                                <h5 class="ck-section-title mb-0"><i class="bi bi-truck me-2"></i>Delivery Area</h5>
+                                <p class="ck-section-sub mb-0">Delivery takes {{ delivery_time_estimate }} after dispatch</p>
+                            </div>
+                        </div>
+                        <div class="card-body p-4">
+                            <p class="text-muted small mb-3">
+                                Choose your state, then your LGA. Delivery is calculated from
+                                the shop's location to the exact LGA distance. Your street
+                                address above is what the courier delivers to.
+                            </p>
+
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <div class="ck-input-wrap">
+                                        <i class="bi bi-map ck-input-icon"></i>
+                                        <select class="form-select ck-input-icon-pad" id="delivery_state"
+                                            name="delivery_state" required>
+                                            <option value="">Select state</option>
+                                            {% for s in delivery_states %}
+                                            <option value="{{ s }}" {% if s == delivery_state %}selected{% endif %}>{{ s }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="ck-input-wrap">
+                                        <i class="bi bi-pin-map ck-input-icon"></i>
+                                        <select class="form-select ck-input-icon-pad" id="delivery_lga"
+                                            name="delivery_lga">
+                                            <option value="">Select LGA (optional)</option>
+                                            {% for l in delivery_lgas %}
+                                            <option value="{{ l.lga }}" {% if l.lga == delivery_lga %}selected{% endif %}>{{ l.lga }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <p id="ck-lga-readonly" class="ck-lga-derived d-none small text-body-secondary mt-2 mb-0"></p>
+
+                            <div id="delivery-zone-info" class="mt-3 d-none">
+                                <div class="ck-delivery-card d-flex align-items-center justify-content-between">
+                                    <div class="ck-delivery-left">
+                                        <div class="ck-delivery-icon ck-delivery-icon--standard">
+                                            <i class="bi bi-geo-alt-fill"></i>
+                                        </div>
+                                        <div>
+                                            <span class="ck-delivery-title" id="dz-zone-name">Delivery</span>
+                                            <small class="ck-delivery-desc" id="dz-breakdown"></small>
+                                        </div>
+                                    </div>
+                                    <span class="ck-delivery-price" id="dz-price">₦0</span>
+                                </div>
+                            </div>
+
+                            <div id="delivery-unavailable" class="alert alert-danger mt-3 mb-0 d-none" role="alert">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                                <span id="du-message">We do not deliver to this area yet.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Payment Method -->
+                    <div class="card shadow-sm border-0 mb-4 rounded-4 overflow-hidden">
+                        <div class="card-header ck-card-header">
+                            <div class="ck-section-num">03</div>
+                            <div>
+                                <h5 class="ck-section-title mb-0"><i class="bi bi-credit-card me-2"></i>Payment Method</h5>
+                                <p class="ck-section-sub mb-0">100% secure &amp; encrypted transactions</p>
+                            </div>
+                        </div>
+                        <div class="card-body p-4">
+                            <div class="row g-3">
+                                {% if enable_paystack %}
+                                <div class="col-12">
+                                    <label
+                                        class="payment-option h-100 p-3 border rounded-3 cursor-pointer d-flex flex-column align-items-center justify-content-center text-center hover-shadow transition-all"
+                                        for="paystack_method">
+                                        <input type="radio" class="btn-check" id="paystack_method" name="payment_method"
+                                            value="paystack" {% if enable_paystack %}checked{% endif %} autocomplete="off">
+                                        <div class="check-indicator mb-2"><i
+                                                class="bi bi-check-circle-fill fs-4 text-success"></i></div>
+                                        <div class="payment-logo mb-1">
+                                            <div class="ck-pay-icon ck-pay-icon--paystack mb-2"><i class="bi bi-lightning-charge-fill"></i></div>
+                                            <span class="fw-bold text-dark">Paystack</span>
+                                        </div>
+                                        <small class="text-muted">Card · Bank · Transfer</small>
+                                        <span class="ck-currency-badge mt-2"><i class="bi bi-currency-exchange me-1"></i>NGN only</span>
+                                    </label>
+                                </div>
+                                {% endif %}
+                                {% if is_multi_vendor %}
+                                <div class="alert alert-info mt-3 mb-0" role="alert">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    Pay on Delivery is not available for orders from multiple vendors.
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Quick Checkout CTA immediately after Payment Method (hidden on mobile/tablet, only visible on desktop) -->
+                            <div class="d-none d-xl-block mt-4">
+                                <button type="button" class="mobile-checkout-trigger ck-cta-btn w-100" id="payment-inline-cta" aria-label="Confirm order">
+                                    <span class="ck-cta-inner">
+                                        <i class="bi bi-lock-fill"></i>
+                                        <span class="btn-label">Confirm Order</span>
+                                    </span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Order Summary -->
+                <div class="col-lg-5 col-xl-4">
+                    <div class="card shadow-sm border-0 rounded-4 position-lg-sticky" style="top: 2rem; z-index: 10;">
+                        <div class="card-header ck-summary-header">
+                            <h5 class="ck-summary-title mb-0">Order Summary</h5>
+                            <span class="ck-item-count">{{ items|length }} item{{ items|length|pluralize }}</span>
+                        </div>
+                        <div class="card-body p-4">
+                            <!-- Items List -->
+                            {% if is_multi_vendor %}
+                                {% for store_id, group_data in vendor_groups.items %}
+                                <div class="mb-4">
+                                    <div class="d-flex align-items-center justify-content-between mb-2">
+                                        <h6 class="ck-vendor-group-title mb-0">{{ group_data.store.name }}</h6>
+                                        <small class="text-muted">Delivers from {{ group_data.store.delivery_settings.base_state }}, {{ group_data.store.delivery_settings.base_lga }}</small>
+                                        <span class="badge bg-light text-dark">₦{{ group_data.subtotal }}</span>
+                                    </div>
+                                    <div class="checkout-items ck-items-list mb-2">
+                                        {% for item in group_data.items %}
+                                        <div class="ck-item">
+                                            <div class="ck-item-img">
+                                                {% if item.product.images.all %}
+                                                <img src="{{ item.product.images.all.0.image.url }}" alt="{{ item.product.name }}" loading="lazy">
+                                                {% elif item.product.image %}
+                                                <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" loading="lazy">
+                                                {% else %}
+                                                <div class="ck-item-placeholder"><i class="bi bi-image"></i></div>
+                                                {% endif %}
+                                                <span class="ck-item-qty">{{ item.quantity }}</span>
+                                            </div>
+                                            <div class="ck-item-info">
+                                                <h6 class="ck-item-name">{{ item.product.name }}</h6>
+                                                {% if item.variant %}
+                                                <small class="ck-item-variant">{{ item.variant.name }}</small>
+                                                {% endif %}
+                                                <div class="ck-item-price">₦{{ item.subtotal }}</div>
+                                            </div>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                    <div class="d-flex align-items-center justify-content-between text-muted small">
+                                        <span>Delivery ({{ group_data.store.name }})</span>
+                                        <span data-vendor-delivery="{{ group_data.store.pk }}">₦{{ group_data.delivery_fee|default:"0.00" }}</span>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            {% else %}
+                                <div class="checkout-items ck-items-list mb-4">
+                                    {% for item in items %}
+                                    <div class="ck-item">
+                                        <div class="ck-item-img">
+                                            {% if item.product.images.all %}
+                                            <img src="{{ item.product.images.all.0.image.url }}" alt="{{ item.product.name }}" loading="lazy">
+                                            {% elif item.product.image %}
+                                            <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" loading="lazy">
+                                            {% else %}
+                                            <div class="ck-item-placeholder"><i class="bi bi-image"></i></div>
+                                            {% endif %}
+                                            <span class="ck-item-qty">{{ item.quantity }}</span>
+                                        </div>
+                                        <div class="ck-item-info">
+                                            <h6 class="ck-item-name">{{ item.product.name }}</h6>
+                                            {% if item.variant %}
+                                            <small class="ck-item-variant">{{ item.variant.name }}</small>
+                                            {% endif %}
+                                            <div class="ck-item-price">₦{{ item.subtotal }}</div>
+                                            {% if item.variant and item.variant.stock < item.quantity %}
+                                            <span class="ck-stock-warn">Only {{ item.variant.stock }} left</span>
+                                            {% elif not item.variant and item.product.stock < item.quantity %}
+                                            <span class="ck-stock-warn">Only {{ item.product.stock }} left</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+
+                            <!-- Calculations -->
+                            <div class="ck-totals mb-4">
+                                <div class="ck-total-row">
+                                    <span>Subtotal</span>
+                                    <span id="base-total">₦{{ base_total }}</span>
+                                </div>
+                                <div class="ck-total-row">
+                                    <span>Delivery Fee</span>
+                                    <span id="delivery-fee">₦0.00</span>
+                                </div>
+                                <div class="ck-total-row ck-total-row--grand">
+                                    <span>Total</span>
+                                    <span id="final-total">₦{{ base_total }}</span>
+                                </div>
+                            </div>
+
+                            <!-- Desktop Buttons -->
+                            <div class="d-none d-xl-block">
+                                {% if PAYSTACK_PUBLIC %}
+                                <button type="button" id="paystack-btn"
+                                    class="ck-cta-btn w-100" {% if stock_issue %}disabled{% endif %}>
+                                    <span class="ck-cta-inner">
+                                        <i class="bi bi-lock-fill"></i>
+                                        <span>Pay Now</span>
+                                    </span>
+                                </button>
+                                {% if stock_issue %}
+                                <div class="alert alert-danger mt-3 mb-0 small">
+                                    <i class="bi bi-exclamation-octagon-fill me-1"></i>
+                                    Some items exceed available stock.
+                                </div>
+                                {% endif %}
+                                {% endif %}
+                            </div>
+
+                            <!-- Inline checkout CTA for mobile/tablet (inside Order Summary) - hidden, only sticky bar is visible on mobile -->
+                            <div class="d-none">
+                                <button type="button" class="mobile-checkout-trigger ck-cta-btn w-100" id="summary-mobile-checkout-btn" aria-label="Confirm order">
+                                    <span class="ck-cta-inner">
+                                        <i class="bi bi-lock-fill"></i>
+                                        <span class="summary-mobile-label">Confirm Order</span>
+                                    </span>
+                                </button>
+                            </div>
+
+                            <div class="text-center mt-3">
+                                <small class="text-muted"><i class="bi bi-shield-lock me-1"></i>Secure Checkout</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+    {% else %}
+    <!-- Empty Cart State -->
+    <div class="text-center py-5">
+        <div class="mb-4">
+            <i class="bi bi-cart-x display-1 text-muted"></i>
+        </div>
+        <h2 class="h4 mb-3 text-danger">Your cart is empty</h2>
+        <p class="text-muted mb-4">Looks like your cart is empty.<br>Browse our shop to find something you love.</p>
+        <a href="{% url 'products:shop' %}" class="btn btn-primary btn-lg rounded-pill px-5">Go to Shop</a>
+    </div>
+    {% endif %}
+</div>
+</div>
+
+<!-- Mobile Sticky Bottom Bar - Always visible on mobile -->
+{% if items %}
+<div id="mobile-checkout-bar" class="d-xl-none"
+    style="position: fixed; left: 0; right: 0; z-index: 2147483647; background: white; border-top: 1px solid rgba(0,0,0,0.1); box-shadow: 0 -4px 12px rgba(0,0,0,0.1); padding: 12px 14px; padding-bottom: max(env(safe-area-inset-bottom, 0px) + 16px, 16px);">
+    <div class="container-fluid px-0">
+        <div class="d-flex align-items-center justify-content-between gap-2">
+            <div class="d-flex flex-column">
+                <small class="text-muted" style="font-size: 0.75rem;">Total to pay</small>
+                <span class="fw-bold fs-5 text-primary" id="mobile-total">₦{{ base_total }}</span>
+                <span id="mobile-cta-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></span>
+            </div>
+            <button type="button" id="mobile-checkout-btn" class="btn btn-dark btn-consistent rounded-pill py-3 px-4 fw-bold"
+                style="white-space: nowrap; min-width: 140px; font-size: 1rem; box-shadow: 0 4px 12px rgba(0,0,0,0.15);" aria-label="Confirm order">
+                <i class="bi bi-lock-fill me-2"></i><span class="btn-label">Confirm Order</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Floating CTA shown on mobile when keyboard is open -->
+<button id="floatingPlaceOrderTop" class="btn btn-dark btn-consistent rounded-pill d-xl-none"
+    style="display:none; position:fixed; left:50%; transform:translateX(-50%); top:20px; z-index:2147483647; padding:0.75rem 1.5rem; min-width:160px; box-shadow:0 8px 30px rgba(0,0,0,0.15); font-weight:600;">
+    <i class="bi bi-lock-fill me-2"></i>
+    Place Order
+</button>
+{% endif %}
+
+<script>
+    (function () {
+        'use strict';
+
+        // Helper function to parse numeric values
+        function numeric(value) {
+            return parseFloat(String(value).replace(/[^0-9.-]+/g, '')) || 0;
+        }
+
+        // Initialize when DOM is ready
+        document.addEventListener('DOMContentLoaded', function () {
+            // Get DOM elements
+            const delivery24hRadio = document.getElementById('delivery_24h');
+            const delivery2dRadio = document.getElementById('delivery_2d');
+            const deliveryFeeEl = document.getElementById('delivery-fee');
+            const finalTotalEl = document.getElementById('final-total');
+            const mobileTotalEl = document.getElementById('mobile-total');
+            const form = document.getElementById('checkout-form');
+            const mobileCheckoutBar = document.getElementById('mobile-checkout-bar');
+            const mobileCheckoutBtn = document.getElementById('mobile-checkout-btn');
+            const floatingTop = document.getElementById('floatingPlaceOrderTop');
+
+            // Payment method elements
+            const paystackRadio = document.getElementById('paystack_method');
+            const paystackBtn = document.getElementById('paystack-btn');
+
+            // Zone-based delivery: State -> LGA -> calculated price
+            const stateSel = document.getElementById('delivery_state');
+            const lgaSel = document.getElementById('delivery_lga');
+            const lgaReadonly = document.getElementById('ck-lga-readonly');
+            const zoneInfo = document.getElementById('delivery-zone-info');
+            const zoneName = document.getElementById('dz-zone-name');
+            const zoneBreakdown = document.getElementById('dz-breakdown');
+            const zonePrice = document.getElementById('dz-price');
+            const unavailableBox = document.getElementById('delivery-unavailable');
+            const unavailableMsg = document.getElementById('du-message');
+            let allCities = [];
+
+            let deliveryFee = 0;
+            let deliveryBlocked = false;
+
+            function formatNaira(value) {
+                return `₦${Number(value).toLocaleString('en-NG', {
+                    minimumFractionDigits: 2, maximumFractionDigits: 2
+                })}`;
+            }
+
+            function setUnavailable(message) {
+                zoneInfo.classList.add('d-none');
+                unavailableBox.classList.remove('d-none');
+                unavailableMsg.textContent = message;
+                deliveryFee = 0;
+                deliveryBlocked = true;
+                updateTotal();
+            }
+
+            async function loadLGAs(state, keepLga) {
+                lgaSel.disabled = true;
+                lgaSel.innerHTML = '<option value="">Loading...</option>';
+                if (!state) {
+                    lgaSel.innerHTML = '<option value="">Select LGA (optional)</option>';
+                    lgaSel.disabled = false;
+                    return;
+                }
+                try {
+                    const lgaRes = await fetch(`/delivery/lgas/?state=${encodeURIComponent(state)}`);
+                    const lgaData = await lgaRes.json();
+                    lgaSel.innerHTML = '<option value="">Select LGA (optional)</option>';
+                    (lgaData.lgas || []).forEach(item => {
+                        const opt = document.createElement('option');
+                        opt.value = item.lga;
+                        opt.textContent = item.lga;
+                        lgaSel.appendChild(opt);
+                    });
+                    lgaSel.disabled = false;
+                    if (keepLga) lgaSel.value = keepLga;
+                } catch (err) {
+                    lgaSel.innerHTML = '<option value="">Could not load LGAs</option>';
+                    lgaSel.disabled = false;
+                }
+            }
+
+            async function priceDelivery() {
+                const state = stateSel ? stateSel.value : '';
+                const lga = lgaSel ? lgaSel.value : '';
+
+                if (!state || !lga) {
+                    zoneInfo.classList.add('d-none');
+                    unavailableBox.classList.add('d-none');
+                    deliveryFee = 0;
+                    deliveryBlocked = true;
+                    hideDerivedLga();
+                    updateTotal();
+                    return;
+                }
+
+                // State and LGA are the only customer-facing location fields.
+                // The server resolves the exact LGA coordinates and distance
+                // again, so the displayed and charged prices remain identical.
+                const params = new URLSearchParams({ state, lga });
+
+                try {
+                    const res = await fetch(`/delivery/quote/?${params.toString()}&_=${Date.now()}`, {cache: 'no-store'});
+                    const data = await res.json();
+                    if (!data.available) {
+                        setUnavailable(data.message || 'We do not deliver to this area yet.');
+                        return;
+                    }
+                    zoneName.textContent = data.zone;
+                    let breakdown;
+                    if (data.per_store && Object.keys(data.per_store).length > 1) {
+                        breakdown = Object.values(data.per_store)
+                            .map(function(info) {
+                                return `${info.store_name}: ${formatNaira(info.amount)} (${info.size || 'cart'} x ${info.zone_multiplier || '1'} zone)`;
+                            })
+                            .join(' + ');
+                    } else {
+                        breakdown = `${formatNaira(data.base_price)} size base x ${data.zone_multiplier} distance-adjusted zone`;
+                        if (data.distance_km) breakdown += ` (${data.distance_km} km)`;
+                    }
+                    if (data.matched) breakdown += ` - ${data.matched} (via ${data.source})`;
+                    zoneBreakdown.textContent = breakdown;
+                    zonePrice.textContent = formatNaira(data.amount);
+                    unavailableBox.classList.add('d-none');
+                    zoneInfo.classList.remove('d-none');
+                    deliveryFee = parseFloat(data.amount) || 0;
+                    if (data.per_store) {
+                        Object.keys(data.per_store).forEach(function(storeId) {
+                            const info = data.per_store[storeId];
+                            const el = document.querySelector('[data-vendor-delivery="' + storeId + '"]');
+                            if (el) el.textContent = formatNaira(info.amount);
+                        });
+                    }
+                    deliveryBlocked = false;
+                    // The LGA the server worked out from the town, shown back to
+                    // the customer so they can see the answer rather than
+                    // being asked to restate it.
+                    showDerivedLga(data.lga || '');
+                    updateTotal();
+                } catch (err) {
+                    setUnavailable('Could not work out the delivery price. Please try again.');
+                }
+            }
+
+            if (stateSel) {
+                stateSel.addEventListener('change', () => {
+                    loadLGAs(stateSel.value, '').then(() => {
+                        if (lgaSel) lgaSel.value = '';
+                        hideDerivedLga();
+                        priceDelivery();
+                    });
+                });
+            }
+            if (lgaSel) {
+                lgaSel.addEventListener('change', priceDelivery);
+            }
+
+            // Re-price on load if a destination was already chosen (e.g. back nav).
+            if (stateSel && stateSel.value && lgaSel && lgaSel.value) {
+                loadLGAs(stateSel.value, lgaSel.value).then(priceDelivery);
+            }
+
+            // Expose to the Paystack flow, which lives in a separate script block.
+            window.__checkout_deliveryFee = 0;
+            window.__checkout_deliveryBlocked = true;
+            const _syncGlobals = () => {
+                window.__checkout_deliveryFee = deliveryFee;
+                window.__checkout_deliveryBlocked = deliveryBlocked;
+            };
+
+            // Re-price on load if a state/LGA was already chosen (e.g. back nav).
+            if (stateSel && lgaSel && stateSel.value && lgaSel.value) {
+                priceDelivery();
+            }
+
+            // Update total based on the calculated delivery fee
+            function updateTotal() {
+                if (!deliveryFeeEl || !finalTotalEl) return;
+
+                const baseTotal = numeric('{{ base_total|floatformat:2 }}');
+                const total = baseTotal + deliveryFee;
+
+                deliveryFeeEl.textContent = formatNaira(deliveryFee);
+                finalTotalEl.textContent = formatNaira(total);
+                if (mobileTotalEl) mobileTotalEl.textContent = formatNaira(total);
+                _syncGlobals();
+
+                // keep mobile CTAs in sync with the updated total
+                if (typeof setMobileCTALabel === 'function') {
+                    setMobileCTALabel(paystackRadio && paystackRadio.checked ? 'Pay Now' : 'Confirm Order');
+                }
+            }
+
+// Toggle payment method UI + update mobile CTA labels
+    function togglePaymentUI() {
+        if (!paystackRadio) return;
+
+        if (paystackRadio.checked) {
+            if (paystackBtn) paystackBtn.style.display = '';
+            setMobileCTALabel('Pay Now');
+        }
+    }
+
+    // Helper to update mobile CTA label + include current total
+    function setMobileCTALabel(label) {
+        const totalText = (mobileTotalEl && mobileTotalEl.textContent) ? mobileTotalEl.textContent : (finalTotalEl && finalTotalEl.textContent) ? finalTotalEl.textContent : `₦{{ base_total|floatformat:2 }}`;
+        const html = `<i class="bi bi-lock-fill me-2"></i><span class="btn-label">${label}</span><span class="btn-amount d-none d-sm-inline"> • ${totalText}</span>`;
+        ['mobile-checkout-btn','summary-mobile-checkout-btn','payment-inline-cta'].forEach(id => {
+            const b = document.getElementById(id);
+            if (b) b.innerHTML = html;
+        });
+
+        // Also update desktop buttons so label and amount are consistent
+        try {
+            const amtDesktop = `<span class="btn-amount d-none d-lg-inline"> • ${totalText}</span>`;
+            if (paystackBtn) paystackBtn.innerHTML = `<i class="bi bi-lock-fill me-2"></i><span class="btn-label">${label}</span>${amtDesktop}`;
+        } catch (e) {
+            // defensive: ignore if DOM not ready
+        }
+        // Update screen-reader announcer so AT users hear the latest label + amount on phones
+        try {
+            const announcer = document.getElementById('mobile-cta-announcer');
+            if (announcer) announcer.textContent = `${label} ${totalText}`;
+        } catch (e) {
+            // noop
+        }
+    }
+
+            // Processing guard + disable helper to prevent double submissions
+            let isProcessing = false;
+            function setProcessingButtons(val, activeButton) {
+                isProcessing = !!val;
+                const selectors = ['#paystack-btn','#mobile-checkout-btn','#summary-mobile-checkout-btn','#payment-inline-cta','.mobile-checkout-trigger','#floatingPlaceOrderTop'];
+                selectors.forEach(sel => {
+                    document.querySelectorAll(sel).forEach(btn => {
+                        if (!btn) return;
+                        btn.disabled = val;
+                        if (val && activeButton === btn) {
+                            // show spinner in the active button
+                            if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML;
+                            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>' + (btn.dataset.origHtml || btn.innerHTML);
+                        } else if (!val && btn.dataset.origHtml) {
+                            btn.innerHTML = btn.dataset.origHtml;
+                            delete btn.dataset.origHtml;
+                        }
+                    });
+                });
+            }
+
+            // Expose small API so other script blocks (Paystack handler) can reuse the same processing guard
+            // This prevents ReferenceError when the Paystack block runs in a separate scope.
+            window.__checkout_isProcessing = function () { return isProcessing; };
+            window.__checkout_setProcessingButtons = setProcessingButtons;
+
+            // Handle mobile checkout button click
+            function handleMobileCheckout() {
+                if (!form || isProcessing) return;
+
+                if (!form.checkValidity()) {
+                    form.reportValidity();
+                    // Scroll to the first invalid field
+                    const invalidElement = form.querySelector(':invalid');
+                    if (invalidElement) {
+                        invalidElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                    return;
+                }
+
+                // Paystack flow: trigger Paystack handler first and let it manage global processing state.
+                // This avoids a race where handleMobileCheckout sets `isProcessing` and then the
+                // paystack handler bails out because it sees `isProcessing`.
+                if (paystackRadio && paystackRadio.checked) {
+                    // show immediate visual feedback on the mobile CTA (spinner) but don't set global guard
+                    if (mobileCheckoutBtn && !mobileCheckoutBtn.dataset.origHtml) mobileCheckoutBtn.dataset.origHtml = mobileCheckoutBtn.innerHTML;
+                    if (mobileCheckoutBtn) mobileCheckoutBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>' + (mobileCheckoutBtn.dataset.origHtml || mobileCheckoutBtn.innerHTML);
+                    if (mobileCheckoutBtn) mobileCheckoutBtn.disabled = true;
+
+                    if (paystackBtn) paystackBtn.click();
+                    return;
+                }
+            }
+
+            // Keep the bar always visible — reposition it above the keyboard instead of hiding it.
+            // Hiding via display:none was unreliable on Android (visualViewport race conditions).
+            function adjustBarForKeyboard() {
+                if (!mobileCheckoutBar || !window.visualViewport) return;
+                const vv = window.visualViewport;
+                const keyboardHeight = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+                // Always set an explicit value — setting '' removes the inline bottom:0
+                // which leaves no CSS fallback, causing the bar to jump off-screen.
+                mobileCheckoutBar.style.bottom = keyboardHeight > 50 ? `${keyboardHeight}px` : '0px';
+            }
+
+            // Set up event listeners
+            updateTotal(); // Initialize
+
+            if (paystackRadio) {
+                paystackRadio.addEventListener('change', togglePaymentUI);
+                togglePaymentUI(); // Initialize
+            }
+
+            if (mobileCheckoutBtn) {
+                mobileCheckoutBtn.addEventListener('click', handleMobileCheckout);
+            }
+
+            // Also bind any inline/mobile CTA buttons inside the Order Summary
+            document.querySelectorAll('.mobile-checkout-trigger').forEach(btn => {
+                // skip hidden (consolidated) CTAs so we only attach handlers to visible primary CTA(s)
+                if (btn.offsetParent === null) return;
+                btn.addEventListener('click', handleMobileCheckout);
+            });
+
+            if (floatingTop) {
+                floatingTop.addEventListener('click', handleMobileCheckout);
+            }
+
+            // Also prevent duplicate clicks on inline/mobile triggers
+            document.querySelectorAll('.mobile-checkout-trigger').forEach(btn => {
+                btn.addEventListener('click', function (e) {
+                    if (isProcessing) return;
+                    // If Paystack is selected, do NOT pre-set the global processing guard here —
+                    // let the Paystack handler manage processing state to avoid race conditions.
+                    if (paystackRadio && paystackRadio.checked) return;
+                    // set processing for mobile trigger
+                    setProcessingButtons(true, this);
+                });
+            });
+
+            // VisualViewport API — reposition bar above keyboard on Android/iOS
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener('resize', adjustBarForKeyboard);
+                window.visualViewport.addEventListener('scroll', adjustBarForKeyboard);
+            }
+
+            // Reset bar position after orientation change
+            window.addEventListener('orientationchange', function () {
+                setTimeout(function () {
+                    if (mobileCheckoutBar) mobileCheckoutBar.style.bottom = '';
+                }, 300);
+            });
+        });
+    })();
+</script>
+
+{% if PAYSTACK_PUBLIC %}
+<script src="https://js.paystack.co/v1/inline.js"></script>
+<script>
+    (function () {
+        'use strict';
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const paystackBtn = document.getElementById('paystack-btn');
+            const form = document.getElementById('checkout-form');
+            const paystackDebugAlert = document.getElementById('paystack-debug-alert');
+
+            function showPaystackDebug(message, isWarning) {
+                if (!paystackDebugAlert) return;
+                paystackDebugAlert.className = 'alert rounded-4 mb-4 ' + (isWarning ? 'alert-warning' : 'alert-danger');
+                paystackDebugAlert.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-2"></i>' + message;
+                paystackDebugAlert.classList.remove('d-none');
+                paystackDebugAlert.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+
+            function hidePaystackDebug() {
+                if (paystackDebugAlert) paystackDebugAlert.classList.add('d-none');
+            }
+
+            if (paystackBtn) {
+                let paystackProcessing = false;
+                let callbackFired = false; // track whether Paystack called our success callback
+
+                paystackBtn.onclick = function (e) {
+                    e.preventDefault();
+
+                    // use exposed guard (fallback to false if not available)
+                    if (paystackProcessing || (window.__checkout_isProcessing && window.__checkout_isProcessing())) return;
+
+                    if (!form.checkValidity()) {
+                        form.reportValidity();
+                        return;
+                    }
+
+                    // Get form values
+                    const fullName = form.full_name.value.trim();
+                    const email = form.email.value.trim();
+                    const phone = form.phone.value.trim();
+                    const address = form.delivery_address.value.trim();
+                    const notes = form.notes ? form.notes.value.trim() : '';
+
+                    if (!fullName || !email || !phone || !address) {
+                        showPaystackDebug('Please fill in all required fields (name, email, phone, address) before paying.');
+                        return;
+                    }
+
+                    // Calculate total using the zone-priced delivery fee
+                    const baseTotal = parseFloat('{{ base_total|floatformat:2 }}');
+                    const deliveryFee = window.__checkout_deliveryFee || 0;
+                    const total = baseTotal + (deliveryFee || 0);
+                    const amount = Math.round(total * 100); // Convert to kobo
+
+                    if (amount <= 0) {
+                        showPaystackDebug('Order total is invalid (₦0). Please add items to your cart.');
+                        return;
+                    }
+
+                    if (window.__checkout_deliveryBlocked) {
+                        showPaystackDebug('We cannot deliver to the selected area. Please choose a different state/LGA.');
+                        return;
+                    }
+
+                    hidePaystackDebug();
+                    callbackFired = false;
+
+                    // mark processing locally (disable UI)
+                    paystackProcessing = true;
+                    if (window.__checkout_setProcessingButtons) {
+                        window.__checkout_setProcessingButtons(true, paystackBtn);
+                    } else {
+                        paystackBtn.disabled = true;
+                    }
+
+                    // Build config — phone is required for USSD dial-code generation
+                    const paystackRef = 'REF_' + Date.now() + '_' + Math.floor(Math.random() * 1000000);
+                    const paystackConfig = {
+                        key: '{{ PAYSTACK_PUBLIC }}',
+                        email: email,
+                        phone: phone,          // REQUIRED for USSD — Paystack uses this to send the dial code
+                        firstname: fullName.split(' ')[0] || fullName,
+                        lastname: fullName.split(' ').slice(1).join(' ') || '',
+                        amount: amount,
+                        currency: 'NGN',
+                        channels: ['card', 'bank_transfer', 'ussd', 'qr'],
+                        ref: paystackRef,
+                        label: fullName,
+                        // Routes this charge through the vendor's Paystack split so
+                        // their share settles to their bank account automatically.
+                        // Empty when payouts are not wired, and Paystack ignores it.
+                        splitCode: '{{ paystack_split_code|escapejs }}',
+                        metadata: {
+                            custom_fields: [
+                                { display_name: 'Full Name',        variable_name: 'full_name',        value: fullName },
+                                { display_name: 'Phone Number',     variable_name: 'phone',            value: phone },
+                                { display_name: 'Delivery Address', variable_name: 'delivery_address', value: address },
+                                { display_name: 'Order Notes',      variable_name: 'notes',            value: notes }
+                            ]
+                        },
+                        callback: function (response) {
+                            callbackFired = true;
+                            console.log('[Paystack] callback — success', response);
+                            if (!response || !response.reference) {
+                                showPaystackDebug('Paystack returned no transaction reference. Please try again or use bank transfer instead.');
+                                paystackProcessing = false;
+                                if (window.__checkout_setProcessingButtons) window.__checkout_setProcessingButtons(false);
+                                return;
+                            }
+                            document.getElementById('paystack_reference').value = response.reference;
+                            form.submit();
+                        },
+                        onClose: function () {
+                            console.log('[Paystack] popup closed. callbackFired =', callbackFired);
+                            paystackProcessing = false;
+                            if (window.__checkout_setProcessingButtons) {
+                                window.__checkout_setProcessingButtons(false);
+                            } else {
+                                ['#paystack-btn','#mobile-checkout-btn','#summary-mobile-checkout-btn','#payment-inline-cta','.mobile-checkout-trigger','#floatingPlaceOrderTop'].forEach(s => document.querySelectorAll(s).forEach(b => b && (b.disabled = false)));
+                            }
+
+                            // If the popup closed WITHOUT a successful callback, it means the
+                            // payment was not completed (user cancelled, error, network, etc.)
+                            if (!callbackFired) {
+                                showPaystackDebug(
+                                    '<strong>Payment window closed without completing.</strong> ' +
+                                    'Possible reasons: ' +
+                                    '<ul class="mb-1 mt-1" style="padding-left:1.2rem;">' +
+                                    '<li>You closed the window before completing payment.</li>' +
+                                    '<li>A network error occurred inside the Paystack popup.</li>' +
+                                    '<li>In test mode, use the test card: <code style="font-size:0.78rem;">4084 0840 8408 4081</code> · CVV <code style="font-size:0.78rem;">408</code> · Expiry <code style="font-size:0.78rem;">01/99</code> · PIN <code style="font-size:0.78rem;">0000</code> · OTP <code style="font-size:0.78rem;">123456</code></li>' +
+                                    '</ul>' +
+                                    'Debug info: <code style="font-size:0.78rem;">ref=' + paystackRef + ' | amount=\u20a6' + (amount/100).toFixed(2) + ' | key={{ PAYSTACK_PUBLIC|slice:":10" }}...</code>',
+                                    true
+                                );
+                            }
+                        }
+                    };
+
+                    console.log('[Paystack] initialising with config:', {
+                        key: paystackConfig.key,
+                        email: paystackConfig.email,
+                        phone: paystackConfig.phone,
+                        amount: paystackConfig.amount,
+                        currency: paystackConfig.currency,
+                        channels: paystackConfig.channels,
+                        ref: paystackConfig.ref,
+                    });
+
+                    let handler;
+                    try {
+                        handler = PaystackPop.setup(paystackConfig);
+                    } catch (setupErr) {
+                        console.error('[Paystack] setup error:', setupErr);
+                        showPaystackDebug('Paystack SDK setup failed: ' + (setupErr && setupErr.message ? setupErr.message : String(setupErr)));
+                        paystackProcessing = false;
+                        if (window.__checkout_setProcessingButtons) window.__checkout_setProcessingButtons(false);
+                        return;
+                    }
+
+                    // Log the transaction parameters the SDK will send to Paystack.
+                    // If the channels shown in the Paystack modal do not match
+                    // paystackConfig.channels, the most likely cause is that those
+                    // channels are restricted on the Paystack merchant account
+                    // (test-mode settings, country, business category, etc.).
+                    try {
+                        const txnParams = handler.defaults || {};
+                        console.log('[Paystack] transaction params sent to iframe:', {
+                            key: txnParams.key,
+                            email: txnParams.email,
+                            amount: txnParams.amount,
+                            currency: txnParams.currency,
+                            channels: txnParams.channels,
+                            ref: txnParams.ref,
+                            mode: txnParams.mode,
+                        });
+                    } catch (logErr) {
+                        console.warn('[Paystack] could not read transaction params:', logErr);
+                    }
+
+                    try {
+                        console.log('[Paystack] opening iframe with channels:', paystackConfig.channels);
+                        handler.openIframe();
+                    } catch (paystackErr) {
+                        console.error('[Paystack] openIframe error:', paystackErr);
+                        showPaystackDebug('Unable to open Paystack payment window: ' + (paystackErr && paystackErr.message ? paystackErr.message : String(paystackErr)) + '. Please try again or use bank transfer.');
+                        paystackProcessing = false;
+                        if (window.__checkout_setProcessingButtons) window.__checkout_setProcessingButtons(false);
+                    }
+                };
+            }
+        });
+    })();
+</script>
+{% endif %}
+{% endblock %}

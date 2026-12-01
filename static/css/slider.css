@@ -1,0 +1,179 @@
+/* ==========================================================================
+   Olid Stores — Product Image Slider
+   --------------------------------------------------------------------------
+   Shared stylesheet for the auto-rotating product image slider rendered on the
+   home page and the shop page. Defined here rather than inlined in each
+   template so the two pages can never drift apart: one source, two consumers.
+   ========================================================================== */
+
+.shop-slider-container {
+    margin: 1.5rem 0;
+    overflow: hidden;
+    border-radius: var(--border-radius-lg, 16px);
+    background: var(--surface-2, #F8F9FA);
+    border: 1px solid var(--surface-3, #E9ECEF);
+    box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.05));
+    position: relative;
+}
+
+.shop-slider {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+    gap: 0.75rem;
+    padding: 1rem;
+}
+
+.shop-slider::-webkit-scrollbar {
+    height: 8px;
+}
+
+.shop-slider::-webkit-scrollbar-track {
+    background: var(--surface-sunken, #E9ECEF);
+    border-radius: 4px;
+}
+
+.shop-slider::-webkit-scrollbar-thumb {
+    background: var(--surface, #FFFFFF);
+    border-radius: 4px;
+}
+
+.shop-slider-track {
+    display: flex;
+    gap: 0.75rem;
+    min-width: 100%;
+}
+
+.shop-slider-card {
+    flex: 0 0 calc(25% - 0.75rem);
+    scroll-snap-align: start;
+    background: var(--surface-1, #FFFFFF);
+    border-radius: var(--border-radius-lg, 16px);
+    overflow: hidden;
+    border: 1px solid var(--surface-3, #E9ECEF);
+    transition: transform 150ms cubic-bezier(0.4, 0, 0.2, 1),
+                box-shadow 150ms cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+}
+
+.shop-slider-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-md, 0 4px 12px rgba(0, 0, 0, 0.08));
+}
+
+.shop-slider-link {
+    display: block;
+    width: 100%;
+    height: 100%;
+    text-decoration: none;
+}
+
+.shop-slider-image {
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+    display: block;
+}
+
+.shop-slider-image-placeholder {
+    width: 100%;
+    height: 180px;
+    background: linear-gradient(135deg, var(--surface-sunken, #E9ECEF) 0%, var(--surface, #FFFFFF) 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted, #999999);
+    font-size: 0.875rem;
+}
+
+.shop-slider-image-placeholder i {
+    font-size: 2.5rem;
+    margin-bottom: 0.5rem;
+    color: var(--text-secondary, #666666);
+}
+
+.shop-slider-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 36px;
+    height: 36px;
+    background: var(--surface-1, #FFFFFF);
+    border: 1px solid var(--surface-3, #E9ECEF);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-primary, #1A1A1A);
+    cursor: pointer;
+    z-index: 10;
+    transition: background-color 150ms ease, color 150ms ease;
+    box-shadow: var(--shadow-xs, 0 1px 3px rgba(0, 0, 0, 0.05));
+}
+
+.shop-slider-arrow-prev {
+    left: 0.75rem;
+}
+
+.shop-slider-arrow-next {
+    right: 0.75rem;
+}
+
+.shop-slider-arrow:hover {
+    background: var(--surface-hover, #F0F0F0);
+    color: var(--primary, #6366F1);
+}
+
+.shop-slider-dots {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.75rem 0;
+}
+
+.shop-slider-dot {
+    width: 8px;
+    height: 8px;
+    background: var(--surface-sunken, #E9ECEF);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: background-color 150ms ease, transform 150ms ease;
+    border: none;
+}
+
+.shop-slider-dot.active,
+.shop-slider-dot:hover {
+    background: var(--primary, #6366F1);
+    transform: scale(1.2);
+}
+
+@media (max-width: 768px) {
+    .shop-slider-card {
+        flex: 0 0 calc(33.333% - 0.75rem);
+    }
+}
+
+@media (max-width: 480px) {
+    .shop-slider-card {
+        flex: 0 0 calc(50% - 0.75rem);
+    }
+}
+
+@media (max-width: 320px) {
+    .shop-slider-card {
+        flex: 0 0 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .shop-slider-card,
+    .shop-slider-dot {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

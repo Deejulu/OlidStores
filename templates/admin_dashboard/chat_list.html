@@ -1,0 +1,348 @@
+{% extends 'base.html' %}
+{% block content %}
+<style>
+    :root {
+        --cl-card-shadow: 0 4px 20px rgba(0,0,0,0.07);
+        --cl-radius: 16px;
+    }
+    .cl-page { background: linear-gradient(135deg,#f8f9fa,#e9ecef); min-height: 100vh; padding: 2rem 0; }
+    .cl-hero {
+        background: linear-gradient(135deg, {{ theme_colors.primary }} 0%, {{ theme_colors.primary_dark }} 100%);
+        border-radius: var(--cl-radius);
+        padding: 2.5rem 2rem 2rem;
+        color: #fff;
+        margin-bottom: 2rem;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+    }
+    .cl-hero::after {
+        content:'';position:absolute;right:-60px;top:-60px;
+        width:250px;height:250px;border-radius:50%;
+        background:rgba(255,255,255,0.06);
+    }
+    .cl-hero h1 { font-size:1.9rem;font-weight:900;margin:0 0 .35rem; }
+    .cl-hero p  { opacity:.85;font-size:.9rem;margin:0; }
+
+    .cl-stat {
+        background:#fff;border-radius:12px;padding:1.25rem 1rem;
+        box-shadow: var(--cl-card-shadow);
+        text-align:center;
+    }
+    .cl-stat-val  { font-size:2rem;font-weight:900; }
+    .cl-stat-lbl  { font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#6b7280; }
+
+    .cl-filter-bar {
+        background:#fff;border-radius:12px;padding:1rem 1.25rem;
+        box-shadow:var(--cl-card-shadow);margin-bottom:1.25rem;
+        display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;
+    }
+    .cl-filter-btn {
+        padding:.35rem .9rem;border-radius:99px;font-size:.82rem;font-weight:700;
+        border:2px solid #e5e7eb;background:#f9fafb;color:#374151;text-decoration:none;
+        transition:all .2s;
+    }
+    .cl-filter-btn.active, .cl-filter-btn:hover {
+        background: {{ theme_colors.primary }};
+        border-color: {{ theme_colors.primary }};
+        color:#fff;
+    }
+
+    .cl-table-wrap { background:#fff;border-radius:var(--cl-radius);box-shadow:var(--cl-card-shadow);overflow:hidden; }
+    .cl-table { width:100%;border-collapse:collapse; }
+    .cl-table th {
+        padding:.7rem 1rem;font-size:.73rem;font-weight:700;text-transform:uppercase;
+        letter-spacing:.5px;color:#6b7280;background:#f9fafb;
+        border-bottom:2px solid #e5e7eb;
+    }
+    .cl-table td {
+        padding:.85rem 1rem;font-size:.88rem;color:#374151;
+        border-bottom:1px solid #f3f4f6;vertical-align:middle;
+    }
+    .cl-table tr:last-child td { border-bottom:none; }
+    .cl-table tr.unread td  { background:linear-gradient(90deg,rgba(239,68,68,.04),#fff); }
+    .cl-table tr:hover td   { background:#f9fafb; }
+
+    .cl-status-open   { background:#dcfce7;color:#166534;padding:.2rem .6rem;border-radius:99px;font-size:.73rem;font-weight:700; }
+    .cl-status-closed { background:#f3f4f6;color:#6b7280;padding:.2rem .6rem;border-radius:99px;font-size:.73rem;font-weight:700; }
+    .cl-unread-badge  { background:#ef4444;color:#fff;padding:.1rem .5rem;border-radius:99px;font-size:.7rem;font-weight:700;margin-left:.35rem; }
+    .cl-avatar {
+        width:36px;height:36px;border-radius:50%;
+        background:linear-gradient(135deg, {{ theme_colors.primary }}, {{ theme_colors.primary_dark }});
+        color:#fff;display:flex;align-items:center;justify-content:center;
+        font-weight:800;font-size:.9rem;flex-shrink:0;
+    }
+    .cl-btn-view {
+        padding:.3rem .85rem;border-radius:99px;font-size:.78rem;font-weight:700;
+        background:linear-gradient(135deg, {{ theme_colors.primary }}, {{ theme_colors.primary_dark }});
+        color:#fff;border:none;text-decoration:none;transition:opacity .2s;
+    }
+    .cl-btn-view:hover { opacity:.85;color:#fff; }
+    /* ---- vendor's copy of this page: the pinned platform thread ---------- */
+    .cl-admin-pinned {
+        margin-bottom: 1rem;
+        border: 1.5px solid rgba(99, 102, 241, .35);
+        background: rgba(99, 102, 241, .06);
+        border-radius: 14px;
+        padding: .5rem;
+    }
+    .cl-admin-pinned__label {
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        padding: .35rem .6rem .6rem;
+        font-size: .74rem;
+        font-weight: 800;
+        letter-spacing: .07em;
+        text-transform: uppercase;
+        color: #4f46e5;
+    }
+    .cl-admin-pinned .cl-contact {
+        background: #fff;
+        margin-bottom: .35rem;
+    }
+    .cl-admin-pinned .cl-contact:last-child {
+        margin-bottom: 0;
+    }
+    /* A read-only row on a vendor's inbox: looks like the others, opens nothing. */
+    .cl-contact--static {
+        cursor: default;
+    }
+    .cl-contact--static:hover {
+        background: var(--cl-surface, #fff);
+        border-color: var(--cl-line, #e5e7eb);
+    }
+    .cl-contact--empty {
+        cursor: default;
+        opacity: .8;
+    }
+    .cl-empty { text-align:center;padding:3rem;color:#9ca3af; }
+    .cl-empty i { font-size:3rem;display:block;margin-bottom:1rem; }
+
+    /* Contact list, so this reads as an inbox rather than a report. Same visual
+       language as the vendor inbox, which is the point: an operator moving
+       between the two should not have to relearn the page. */
+    .cl-search { display:flex;align-items:center;gap:.55rem;padding:.85rem 1rem;background:#f8fafc;border-bottom:1px solid #eef1f4; }
+    .cl-search i { color:#6b7280; }
+    .cl-search input { flex:1 1 auto;min-width:0;border:0;background:transparent;font-size:.92rem;padding:.3rem 0; }
+    .cl-search input:focus { outline:none; }
+
+    .cl-contact {
+        display:flex;align-items:center;gap:.85rem;
+        padding:.85rem 1rem;text-decoration:none;color:inherit;
+        border-bottom:1px solid #f3f4f6;
+        transition:background .16s ease, box-shadow .16s ease;
+    }
+    .cl-contact:hover { background:rgba(102,126,234,.05); }
+    .cl-contact:focus-visible { outline:2px solid {{ theme_colors.primary }};outline-offset:-2px; }
+    .cl-contact.is-unread { background:linear-gradient(90deg,rgba(102,126,234,.06),#fff 60%); }
+    .cl-contact__body { min-width:0;flex:1 1 auto; }
+    .cl-contact__top { display:flex;align-items:baseline;gap:.5rem; }
+    .cl-contact__name {
+        font-size:.92rem;font-weight:650;color:#1f2937;margin:0;
+        overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    }
+    .cl-contact__name.is-unread { font-weight:750; }
+    .cl-contact__when { margin-left:auto;font-size:.72rem;color:#9ca3af;white-space:nowrap;flex:0 0 auto; }
+    .cl-contact__preview {
+        font-size:.8rem;color:#6b7280;margin:.1rem 0 0;
+        overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    }
+    .cl-contact__tags { display:flex;align-items:center;gap:.35rem;margin-top:.25rem;flex-wrap:wrap; }
+    .cl-unread-badge { background:#ef4444;color:#fff;padding:.05rem .4rem;border-radius:99px;font-size:.68rem;font-weight:700; }
+    .cl-shop-tag { font-size:.68rem;font-weight:650;color:#4c51bf;background:rgba(102,126,234,.12);padding:.05rem .45rem;border-radius:99px; }
+</style>
+
+<div class="cl-page">
+<div class="container-fluid px-3 px-md-4">
+
+    <!-- Hero -->
+    <div class="cl-hero">
+        <div class="d-flex align-items-start justify-content-between flex-wrap gap-2">
+            <div>
+                <h1><i class="bi bi-chat-dots-fill me-2"></i>Live Chat</h1>
+                <p>View and reply to customer support conversations in real time.</p>
+                <a href="/admin-dashboard/" class="btn btn-sm mt-2"
+                    style="background:rgba(255,255,255,.2);color:#fff;border:2px solid rgba(255,255,255,.3);border-radius:99px;font-weight:700;">
+                    <i class="bi bi-arrow-left me-1"></i>Dashboard
+                </a>
+            </div>
+            <a href="{% url 'admin_dashboard:auto_reply_manage' %}"
+               class="btn btn-sm mt-2"
+               style="background:rgba(255,255,255,.95);color:{{ theme_colors.primary }};border:none;border-radius:99px;font-weight:700;white-space:nowrap;">
+                &#129302; Manage Auto-Replies
+            </a>
+        </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-md-3">
+            <div class="cl-stat">
+                <div class="cl-stat-val" style="color:#10b981;">{{ open_count }}</div>
+                <div class="cl-stat-lbl">Open</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="cl-stat">
+                <div class="cl-stat-val" style="color:#6b7280;">{{ closed_count }}</div>
+                <div class="cl-stat-lbl">Closed</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="cl-stat">
+                <div class="cl-stat-val" style="color:#ef4444;">{{ total_unread }}</div>
+                <div class="cl-stat-lbl">Unread Messages</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="cl-stat">
+                <div class="cl-stat-val" style="color:{{ theme_colors.primary }};">{{ open_count|add:closed_count }}</div>
+                <div class="cl-stat-lbl">Total</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters. chat_list_url is supplied by the view: the admin's own
+         inbox URL for an admin, the vendor's inbox URL on the vendor's copy of
+         this same template, so filtering never silently jumps to the other
+         role's page. -->
+    <div class="cl-filter-bar">
+        <span style="font-size:.82rem;font-weight:700;color:#374151;">Filter:</span>
+        <a href="{{ chat_list_url }}{% if search_query %}?q={{ search_query|urlencode }}{% endif %}" class="cl-filter-btn {% if not status_filter %}active{% endif %}">All</a>
+        <a href="{{ chat_list_url }}?status=open{% if search_query %}&amp;q={{ search_query|urlencode }}{% endif %}" class="cl-filter-btn {% if status_filter == 'open' %}active{% endif %}">Open</a>
+        <a href="{{ chat_list_url }}?status=closed{% if search_query %}&amp;q={{ search_query|urlencode }}{% endif %}" class="cl-filter-btn {% if status_filter == 'closed' %}active{% endif %}">Closed</a>
+        {% if search_query %}
+            <a href="{{ chat_list_url }}" class="cl-filter-btn">Clear search</a>
+        {% endif %}
+    </div>
+
+    <!-- Conversations, as a contact list -->
+    <div class="cl-table-wrap">
+        <form class="cl-search" method="get" role="search">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <label class="visually-hidden" for="chatSearch">Search conversations</label>
+            <input id="chatSearch" type="search" name="q" value="{{ search_query }}"
+                   placeholder="Search customer, email, subject or shop" autocomplete="off">
+            {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
+        </form>
+
+        {% if vendor_mode %}
+        {% comment %}
+        The platform thread, pinned above the customer list.
+
+        On a vendor's inbox this is the one conversation that is about the shop
+        rather than about a sale: it is how the platform reaches the vendor, and
+        how the vendor answers. Sorting by recency buries it the moment a
+        customer writes, so it sits at the top on its own, above the customer
+        threads below. It is the vendor's own VendorConversation, not a
+        customer chat, and it links to the vendor's own thread view.
+        {% endcomment %}
+        <div class="cl-admin-pinned">
+            <div class="cl-admin-pinned__label">
+                <i class="bi bi-pin-angle-fill"></i>
+                From the Olid Stores team
+                {% if open_support %}<span class="cl-unread-badge">{{ open_support }} awaiting your reply</span>{% endif %}
+            </div>
+            {% for thread in support_threads %}
+            {% with last=thread.messages.last %}
+            <a class="cl-contact{% if thread.status == 'open' %} is-unread{% endif %}"
+               href="{% url 'stores_vendor:message' thread.pk %}">
+                <span class="cl-avatar" aria-hidden="true"><i class="bi bi-headset"></i></span>
+                <span class="cl-contact__body">
+                    <span class="cl-contact__top">
+                        <span class="cl-contact__name{% if thread.status == 'open' %} is-unread{% endif %}">
+                            {% if thread.subject %}{{ thread.subject }}{% else %}Olid Stores support{% endif %}
+                        </span>
+                        {% if thread.status == 'closed' %}<span class="cl-status-closed">Closed</span>{% endif %}
+                        <span class="cl-contact__when">{{ thread.updated_at|timesince }} ago</span>
+                    </span>
+                    <span class="cl-contact__preview">
+                        {% if last %}{{ last.message|truncatechars:70 }}{% else %}No messages yet{% endif %}
+                    </span>
+                    <span class="cl-contact__tags">
+                        <span class="cl-shop-tag">{{ store.name }}</span>
+                        <span class="cl-contact__preview">#{{ thread.pk }} &middot; {{ thread.messages.count }} message{{ thread.messages.count|pluralize }}</span>
+                    </span>
+                </span>
+            </a>
+            {% endwith %}
+            {% empty %}
+            <div class="cl-contact cl-contact--empty">
+                <span class="cl-avatar" aria-hidden="true"><i class="bi bi-headset"></i></span>
+                <span class="cl-contact__body">
+                    <span class="cl-contact__top"><span class="cl-contact__name">No messages from the team</span></span>
+                    <span class="cl-contact__preview">Start one any time and it will appear here, pinned.</span>
+                </span>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if conversations %}
+            {% for conv in conversations %}
+            {% with unread=conv.unread_admin_count last=conv.messages.last %}
+            {% if vendor_mode %}
+            {% comment %}
+            A vendor's customer threads are now clickable: the vendor can open
+            the thread and reply directly to the customer.
+            {% endcomment %}
+            <a class="cl-contact{% if unread %} is-unread{% endif %}"
+               href="{% url 'stores_vendor:customer_message' conv.pk %}">
+                <span class="cl-avatar" aria-hidden="true">{{ conv.display_name|slice:":1"|upper }}</span>
+                <span class="cl-contact__body">
+                    <span class="cl-contact__top">
+                        <span class="cl-contact__name">{{ conv.display_name }}</span>
+                        {% if conv.status == 'closed' %}<span class="cl-status-closed">Closed</span>{% endif %}
+                        <span class="cl-contact__when">{{ conv.updated_at|timesince }} ago</span>
+                    </span>
+                    <span class="cl-contact__preview">
+                        {% if last %}{{ last.message|truncatechars:70 }}{% else %}{{ conv.subject|default:"Support Request" }}{% endif %}
+                    </span>
+                    <span class="cl-contact__tags">
+                        {% if unread %}<span class="cl-unread-badge">{{ unread }} new</span>{% endif %}
+                        <span class="cl-shop-tag">{{ conv.store.name }}</span>
+                        <span class="cl-contact__preview">#{{ conv.pk }} &middot; {{ conv.messages.count }} message{{ conv.messages.count|pluralize }}</span>
+                    </span>
+                </span>
+            </a>
+            {% else %}
+            <a class="cl-contact{% if unread %} is-unread{% endif %}"
+               href="{% url 'admin_dashboard:chat_detail' conv.pk %}">
+                <span class="cl-avatar" aria-hidden="true">{{ conv.display_name|slice:":1"|upper }}</span>
+                <span class="cl-contact__body">
+                    <span class="cl-contact__top">
+                        <span class="cl-contact__name{% if unread %} is-unread{% endif %}">{{ conv.display_name }}</span>
+                        {% if conv.status == 'closed' %}<span class="cl-status-closed">Closed</span>{% endif %}
+                        <span class="cl-contact__when">{{ conv.updated_at|timesince }} ago</span>
+                    </span>
+                    <span class="cl-contact__preview">
+                        {% if last %}{{ last.message|truncatechars:70 }}{% else %}{{ conv.subject|default:"Support Request" }}{% endif %}
+                    </span>
+                    <span class="cl-contact__tags">
+                        {% if unread %}<span class="cl-unread-badge">{{ unread }} new</span>{% endif %}
+                        {% if conv.store %}<span class="cl-shop-tag">{{ conv.store.name }}</span>{% endif %}
+                        <span class="cl-contact__preview">#{{ conv.pk }} &middot; {{ conv.messages.count }} message{{ conv.messages.count|pluralize }}</span>
+                    </span>
+                </span>
+            </a>
+            {% endif %}
+            {% endwith %}
+            {% endfor %}
+        {% else %}
+        <div class="cl-empty">
+            <i class="bi bi-chat-square-dots"></i>
+            <p>
+                {% if vendor_mode %}
+                    No customer conversations yet. Messages a customer sends from your storefront will appear here.
+                {% else %}
+                    No conversations yet{% if status_filter %} with status "{{ status_filter }}"{% endif %}{% if search_query %} matching &ldquo;{{ search_query }}&rdquo;{% endif %}.
+                {% endif %}
+            </p>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+</div>
+{% endblock %}

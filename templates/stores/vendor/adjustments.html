@@ -1,0 +1,80 @@
+{% extends "stores/vendor/_base.html" %}
+{% block title %}Ledger adjustments{% endblock %}
+{% block panel_title %}Ledger adjustments{% endblock %}
+
+{% block panel %}
+<style>
+.adj-alert { border-radius: 12px; border-left: 4px solid #667eea; background: #f0f4ff; padding: 1rem 1.25rem; }
+.adj-card { border-radius: 12px; border: 1px solid rgba(0,0,0,0.08); box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+.adj-table th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: #6b7280; border-bottom: 2px solid #e5e7eb; }
+.adj-table td { vertical-align: middle; }
+.adj-breakdown tr td { padding: 0.35rem 0.5rem; }
+.adj-empty { padding: 2rem; text-align: center; color: #9ca3af; }
+</style>
+<div class="adj-alert mb-4">
+	<strong>What you are owed.</strong> The outstanding entitlement below is your earned share of sales minus the platform commission, minus any payouts already sent, minus any refunds, and minus any manual adjustments. The table below shows only the manual adjustments — corrections or penalties recorded by platform support. It is not an automatic Paystack refund.
+</div>
+<div class="adj-card card border-0 shadow-sm mb-4">
+	<div class="card-body">
+		<p class="small text-muted mb-1">Current outstanding entitlement</p>
+		<p class="h4 mb-0 {% if entitlement.outstanding < 0 %}text-danger{% endif %}">₦{{ entitlement.outstanding }}</p>
+		{% if entitlement.order_count %}
+		<div class="small text-muted mt-2">
+			<div>From {{ entitlement.order_count }} earning order{{ entitlement.order_count|pluralize:"s" }}.</div>
+			<table class="table table-sm table-borderless mb-0 mt-1 adj-breakdown" style="font-size: 0.85rem;">
+				<tbody>
+					<tr>
+						<td>Gross earnings (your sales):</td>
+						<td class="text-end">₦{{ entitlement.gross_goods|floatformat:2 }}</td>
+					</tr>
+					<tr>
+						<td>Platform commission ({{ entitlement.commission_rate }}%):</td>
+						<td class="text-end text-danger">-₦{{ entitlement.commission|floatformat:2 }}</td>
+					</tr>
+					<tr>
+						<td>Your share ({{ net_share_percent }}%):</td>
+						<td class="text-end">₦{{ entitlement.net_owed|floatformat:2 }}</td>
+					</tr>
+					<tr class="border-top">
+						<td>Payouts sent to bank:</td>
+						<td class="text-end">₦{{ entitlement.payouts|floatformat:2 }}</td>
+					</tr>
+					<tr class="border-top">
+						<td>Refunds issued:</td>
+						<td class="text-end">₦{{ entitlement.refunds|floatformat:2 }}</td>
+					</tr>
+					<tr class="border-top fw-bold">
+						<td>Outstanding (unpaid):</td>
+						<td class="text-end {% if entitlement.outstanding < 0 %}text-danger{% endif %}">₦{{ entitlement.outstanding|floatformat:2 }}</td>
+					</tr>
+				</tbody>
+			</table>
+			<div class="mt-1">This is your <strong>{{ net_share_percent }}% share</strong> of sales, minus payouts already sent and refunds. The platform's {{ entitlement.commission_rate }}% commission is settled separately to the platform account via Paystack split payments.</div>
+		</div>
+		{% endif %}
+	</div>
+</div>
+<div class="adj-card card border-0 shadow-sm">
+	<div class="card-header bg-transparent">
+		<strong>Recorded adjustments</strong>
+	</div>
+	<div class="table-responsive">
+		<table class="table align-middle adj-table mb-0">
+			<thead><tr><th>Recorded</th><th>Order</th><th>Reason</th><th>Reference</th><th class="text-end">Amount deducted</th></tr></thead>
+			<tbody>
+				{% for adjustment in adjustments %}
+				<tr>
+					<td class="small text-muted">{{ adjustment.created_at|date:"j M Y, H:i" }}</td>
+					<td><a href="{% url 'stores_vendor:order_detail' adjustment.order_id %}">{{ adjustment.order.number }}</a></td>
+					<td>{{ adjustment.reason|linebreaksbr }}</td>
+					<td>{{ adjustment.external_reference|default:"—" }}</td>
+					<td class="text-end text-danger">-&#8358;{{ adjustment.amount }}</td>
+				</tr>
+				{% empty %}
+				<tr><td colspan="5" class="adj-empty">No ledger adjustments have been recorded for your shop.</td></tr>
+				{% endfor %}
+			</tbody>
+		</table>
+	</div>
+</div>
+{% endblock %}

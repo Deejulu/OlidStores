@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Commission settings{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 640px;">
+	<a href="{% url 'stores_admin:admin_business_owners' %}" class="small">&larr; Business owners</a>
+	<h1 class="h4 mt-2 mb-3">Commission</h1>
+
+	<div class="alert alert-light border">
+		<p class="small mb-0">
+			One rate for every vendor, no per-vendor override in v1. It is taken from
+			the <strong>goods value</strong> of a sale. Delivery fees are never part
+			of it: they belong to the platform outright, which is what lets a single
+			uniform percentage work on the split.
+		</p>
+	</div>
+
+	<form method="post">
+		{% csrf_token %}
+		<div class="mb-3">
+			<label class="form-label" for="commission_rate">Commission percentage</label>
+			<div class="input-group">
+				<input type="number" step="0.01" min="0" max="100" name="commission_rate"
+					   id="commission_rate" class="form-control" value="{{ current_rate }}">
+				<span class="input-group-text">%</span>
+			</div>
+			<div class="form-text">Currently {{ current_rate }}%.</div>
+		</div>
+		<button type="submit" class="btn btn-primary">Save</button>
+	</form>
+
+	<p class="small text-muted mt-3">
+		Changing the rate applies to future sales only. Orders already placed keep the
+		rate they were placed under, and the ledger is computed from the recorded
+		goods value rather than today's prices.
+	</p>
+</div>
+{% endblock %}

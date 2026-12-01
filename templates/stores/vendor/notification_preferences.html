@@ -1,0 +1,46 @@
+{% extends "stores/vendor/_base.html" %}
+{% block title %}{{ store.name }} &middot; Notification settings{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-3">
+    <div>
+        <h1 class="h4 mb-0">Notification settings</h1>
+        <p class="text-muted small mb-0">Switch each notification type on or off for {{ store.name }}</p>
+    </div>
+</div>
+
+<div class="card" style="border-color: var(--v-line); max-width: 720px;">
+    <div class="card-body p-4">
+        <p class="text-muted mb-3">
+            Defaults to <strong>on</strong> for every type. Turn a type off and you will
+            stop receiving it — orders, chat messages and payouts each have their own
+            switch. This applies to every shop you sell on.
+        </p>
+
+        <form method="post">
+            {% csrf_token %}
+            {{ formset.management_form }}
+            {% for form in formset %}
+            <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom">
+                <div>
+                    <div class="fw-semibold">{{ form.notification_type.label }}</div>
+                    <div class="small text-muted">{{ form.notification_type.help_text }}</div>
+                </div>
+                <div class="form-check form-switch">
+                    {{ form.enabled }}
+                    <label class="form-check-label" for="{{ form.enabled.id_for_label }}">
+                        {% if form.enabled.value == True %}On
+                        {% elif form.enabled.value == False %}Off
+                        {% else %}Default (on){% endif %}
+                    </label>
+                </div>
+            </div>
+            {% endfor %}
+            <div class="d-flex gap-2 mt-3">
+                <button type="submit" class="btn btn-primary">Save preferences</button>
+                <a href="{% url 'stores_vendor:notifications' %}" class="btn btn-outline-secondary">View notifications</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

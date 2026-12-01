@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% comment %}
+One vendor thread, on its own URL, using the same chat surface as the two-pane
+inbox. The inbox keeps the list and the conversation side by side; this is the
+link you paste to somebody, or open on a phone where two panes do not fit.
+{% endcomment %}
+
+{% block title %}{{ conversation.store.name }} · Vendor messages{% endblock %}
+
+{% block content %}
+{% include 'admin_dashboard/_admin_cards_style.html' %}
+<div class="container py-4">
+	<style>
+		.vmd {
+			height: calc(100vh - 130px);
+			min-height: 30rem;
+		}
+		@media (max-width: 575.98px) {
+			.vmd { height: calc(100vh - 100px); }
+		}
+	</style>
+
+	<div class="vmd">
+		{% comment %}
+		One line per tag: Django's lexer matches {% ... %} without spanning
+		newlines, so a multi-line {% include %} is emitted as literal text instead
+		of being executed.
+		{% endcomment %}
+		{% with wa_title=conversation.store.name wa_subtitle=conversation.subject wa_initial=conversation.store.name|slice:":1"|upper wa_messages=conversation.messages.all wa_form=form wa_can_reply=can_reply wa_back_url=back_url %}{% include 'includes/whatsapp_chat.html' %}{% endwith %}
+	</div>
+
+	<div class="d-flex flex-wrap gap-2 mt-3">
+		<a href="{% url 'stores_admin:admin_store' conversation.store.slug %}" class="btn btn-sm btn-outline-secondary">
+			<i class="bi bi-shop me-1"></i>{{ conversation.store.name }} on the platform
+		</a>
+		<form method="post" class="d-inline">
+			{% csrf_token %}
+			<button class="btn btn-sm {% if can_reply %}btn-outline-danger{% else %}btn-outline-success{% endif %}" type="submit"
+					name="action" value="{% if can_reply %}close{% else %}reopen{% endif %}">
+				{% if can_reply %}Close conversation{% else %}Reopen conversation{% endif %}
+			</button>
+		</form>
+	</div>
+</div>
+{% endblock %}

@@ -1,0 +1,198 @@
+{% extends "stores/vendor/_base.html" %}
+{% block panel %}
+<style>
+.cm-hub { max-width: 960px; margin: 0 auto; }
+.cm-header {
+    background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    border-radius: 20px;
+    padding: 1.75rem 2rem;
+    box-shadow: 0 8px 28px -16px rgba(15, 23, 42, 0.14);
+    margin-bottom: 1.5rem;
+    position: relative;
+    overflow: hidden;
+}
+.cm-header::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--pg-accent, #8B7355), color-mix(in srgb, var(--pg-accent, #8B7355) 60%, #fff));
+}
+.cm-header h1 { font-weight: 800; color: #0f172a; margin: 0 0 .25rem; letter-spacing: -.01em; }
+.cm-header p { color: #64748b; margin: 0; }
+.cm-meta {
+    display: flex; flex-wrap: wrap; gap: .5rem 1.25rem;
+    margin-top: 1rem;
+    font-size: .88rem; color: #475569;
+}
+.cm-meta strong { color: #0f172a; font-weight: 700; }
+.cm-meta .badge { font-size: .72rem; padding: .3rem .6rem; border-radius: 8px; }
+.cm-meta a { color: var(--pg-accent, #8B7355); font-weight: 600; text-decoration: none; }
+.cm-meta a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.cm-list { display: flex; flex-direction: column; gap: .85rem; margin-bottom: 1.25rem; }
+.cm-card {
+    display: flex; gap: 1rem; align-items: flex-start;
+    background: #fff;
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    border-radius: 16px;
+    padding: 1.25rem 1.4rem;
+    text-decoration: none;
+    color: inherit;
+    box-shadow: 0 6px 20px -14px rgba(15, 23, 42, 0.12);
+    transition: transform .2s var(--pg-ease, ease), box-shadow .2s, border-color .2s;
+    position: relative;
+    overflow: hidden;
+}
+.cm-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 4px;
+    background: var(--pg-accent, #8B7355);
+    opacity: 0;
+    transition: opacity .2s;
+}
+.cm-card:hover {
+    transform: translateY(-3px) translateX(2px);
+    border-color: var(--pg-accent, #8B7355);
+    box-shadow: 0 12px 32px -16px rgba(15, 23, 42, 0.2);
+}
+.cm-card:hover::before { opacity: 1; }
+.cm-card-icon {
+    width: 48px; height: 48px;
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.35rem;
+    flex-shrink: 0;
+    background: color-mix(in srgb, var(--pg-accent, #8B7355) 12%, transparent);
+    color: var(--pg-accent, #8B7355);
+    transition: transform .25s;
+}
+.cm-card:hover .cm-card-icon { transform: scale(1.08) rotate(-4deg); }
+.cm-card-body { flex: 1; min-width: 0; }
+.cm-card-title { font-weight: 700; font-size: 1.05rem; color: #0f172a; margin: 0 0 .25rem; display: block; }
+.cm-card-desc { font-size: .88rem; color: #64748b; margin: 0; line-height: 1.55; }
+.cm-card-arrow { color: #94a3b8; align-self: center; transition: transform .2s, color .2s; }
+.cm-card:hover .cm-card-arrow { transform: translateX(4px); color: var(--pg-accent, #8B7355); }
+
+.cm-info {
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+    border: 1px solid #bfdbfe;
+    border-radius: 14px;
+    padding: 1rem 1.25rem;
+    color: #1e40af;
+    font-size: .88rem;
+    line-height: 1.6;
+}
+.cm-info i { color: #2563eb; }
+
+/* status colors */
+.cm-status--active { background: #d1fae5; color: #065f46; }
+.cm-status--draft { background: #fef3c7; color: #92400e; }
+.cm-status--verification_failed, .cm-status--suspended { background: #fee2e2; color: #991b1b; }
+.cm-status--default { background: #e5e7eb; color: #374151; }
+
+/* dark mode */
+[data-theme="dark"] .cm-header { background: linear-gradient(135deg, #1e293b 0%, #162032 100%); border-color: rgba(255,255,255,0.08); }
+[data-theme="dark"] .cm-header h1 { color: #f1f5f9; }
+[data-theme="dark"] .cm-header p { color: #94a3b8; }
+[data-theme="dark"] .cm-meta { color: #cbd5e1; }
+[data-theme="dark"] .cm-meta strong { color: #f1f5f9; }
+[data-theme="dark"] .cm-card { background: #1e293b; border-color: rgba(255,255,255,0.08); box-shadow: 0 6px 20px -14px rgba(0,0,0,0.5); }
+[data-theme="dark"] .cm-card-title { color: #f1f5f9; }
+[data-theme="dark"] .cm-card-desc { color: #94a3b8; }
+[data-theme="dark"] .cm-info { background: linear-gradient(135deg, rgba(37,99,235,.12), rgba(37,99,235,.06)); border-color: rgba(96,165,250,.25); color: #bfdbfe; }
+[data-theme="dark"] .cm-info i { color: #60a5fa; }
+
+@media (max-width: 576px) {
+    .cm-header { padding: 1.25rem 1.25rem; }
+    .cm-card { padding: 1rem 1.1rem; gap: .75rem; }
+    .cm-card-icon { width: 40px; height: 40px; font-size: 1.15rem; border-radius: 11px; }
+    .cm-card-title { font-size: .98rem; }
+}
+</style>
+
+<div class="cm-hub">
+    <div class="cm-header">
+        <h1>Content management</h1>
+        <p>Your shop page, its colour, and where and how much you deliver.</p>
+        <div class="cm-meta">
+            <span>
+                <strong>Status:</strong>
+                {% if store.status == 'active' %}<span class="badge cm-status--active">Approved ✓</span>
+                {% elif store.status == 'draft' %}<span class="badge cm-status--draft">Pending approval</span>
+                {% elif store.status == 'verification_failed' %}<span class="badge cm-status--verification_failed">Verification failed</span>
+                {% elif store.status == 'suspended' %}<span class="badge cm-status--suspended">Suspended</span>
+                {% else %}<span class="badge cm-status--default">{{ store.status }}</span>{% endif %}
+            </span>
+            {% if store.social_links %}
+            <span>
+                <strong>Social links:</strong>
+                {% for platform, url in store.social_links.items %}
+                    <a href="{{ url }}" target="_blank" rel="noopener">{{ platform }}</a>{% if not forloop.last %}, {% endif %}
+                {% endfor %}
+            </span>
+            {% endif %}
+            {% if store.account_number %}
+            <span><strong>Payout details:</strong> {{ store.account_holder_name }} · {{ store.bank_name|default:store.bank_code }} · {{ store.account_number }}</span>
+            {% endif %}
+            {% if store.delivery_settings %}
+            <span><strong>Delivery base:</strong> {{ store.delivery_settings.base_state }} / {{ store.delivery_settings.base_lga }} · ₦{{ store.delivery_settings.base_price }}</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="cm-list">
+        <a href="{% url 'stores_vendor:content' %}" class="cm-card">
+            <span class="cm-card-icon"><i class="bi bi-shop"></i></span>
+            <span class="cm-card-body">
+                <strong class="cm-card-title">Shop details</strong>
+                <small class="cm-card-desc">Name, about, contact, return policy and logo — what customers read before buying.</small>
+            </span>
+            <span class="cm-card-arrow"><i class="bi bi-chevron-right"></i></span>
+        </a>
+
+        <a href="{% url 'stores_vendor:delivery_settings' %}" class="cm-card">
+            <span class="cm-card-icon" style="background:color-mix(in srgb,#22c55e 12%,transparent);color:#22c55e;"><i class="bi bi-palette"></i></span>
+            <span class="cm-card-body">
+                <strong class="cm-card-title">Shop colour</strong>
+                <small class="cm-card-desc">
+                    The accent colour customers see on your shop page.
+                    <span class="d-inline-flex align-items-center gap-1 ms-1">
+                        Currently
+                        <span class="badge rounded-pill"
+                              style="background-color:{{ theme_color|default:'#6c757d' }};color:#fff">
+                            {{ theme_color|default:"platform default" }}
+                        </span>
+                    </span>
+                </small>
+            </span>
+            <span class="cm-card-arrow"><i class="bi bi-chevron-right"></i></span>
+        </a>
+
+        <a href="{% url 'stores_vendor:delivery_settings' %}" class="cm-card">
+            <span class="cm-card-icon" style="background:color-mix(in srgb,#f59e0b 12%,transparent);color:#f59e0b;"><i class="bi bi-geo-alt"></i></span>
+            <span class="cm-card-body">
+                <strong class="cm-card-title">Delivery location &amp; pricing</strong>
+                <small class="cm-card-desc d-block">Where your shop delivers from, your base price, and the states you deliver to.</small>
+                <small class="cm-card-desc">
+                    <span class="badge text-bg-light border">{{ active_state_count }} state{{ active_state_count|pluralize }} selected</span>
+                    &middot; Base price &#8358;{{ delivery_settings.base_price|floatformat:0 }}
+                    &middot; from {{ delivery_settings.base_state }}
+                </small>
+            </span>
+            <span class="cm-card-arrow"><i class="bi bi-chevron-right"></i></span>
+        </a>
+    </div>
+
+    <div class="cm-info">
+        <i class="bi bi-info-circle me-1"></i>
+        Delivery prices rise with distance from your shop and the size of the
+        order. The list of cities and towns customers pick from is managed by the
+        platform, so it stays the same for every shop &mdash; you set where
+        <em>your</em> shop is, and the rest follows.
+    </div>
+</div>
+{% endblock %}

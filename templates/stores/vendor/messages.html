@@ -1,0 +1,125 @@
+{% extends "stores/vendor/_base.html" %}
+{% block title %}Messages{% endblock %}
+{% block panel_title %}Messages{% endblock %}
+
+{% comment %}
+Two inboxes on one page, and the order is the point.
+
+The platform support thread is pinned above the customer chats because it is the
+only conversation here that is about the shop rather than about a sale. When an
+admin replies, that is the row the vendor needs to see; sorted by recency among
+customer chats it disappears under them within a day.
+{% endcomment %}
+
+{% block panel %}
+<div class="d-flex justify-content-between align-items-end gap-2 mb-3 flex-wrap">
+	<div>
+		<h2 class="h5 mb-1">Messages</h2>
+		<p class="text-muted small mb-0">
+			Platform support with {{ store.name }}, and chats with your customers.
+		</p>
+	</div>
+	<a class="btn btn-primary" href="{% url 'stores_vendor:message_new' %}">New message</a>
+</div>
+
+<section class="mb-4" aria-labelledby="supportHeading">
+	<div class="d-flex align-items-center gap-2 mb-2">
+		<h3 class="h6 mb-0" id="supportHeading">
+			<i class="fas fa-headset me-1"></i>Platform support
+		</h3>
+		{% if open_support %}
+			<span class="badge bg-primary">{{ open_support }} open</span>
+		{% endif %}
+		{% if last_admin_message_at %}
+			<span class="small text-muted">
+				Platform last replied {{ last_admin_message_at|timesince }} ago
+			</span>
+		{% endif %}
+	</div>
+
+	<div class="list-group shadow-sm">
+		{% for conversation in conversations %}
+		<a class="list-group-item list-group-item-action {% if conversation.status == 'open' %}border-start border-4 border-primary{% endif %}"
+		   href="{% url 'stores_vendor:message' conversation.pk %}">
+			<div class="d-flex justify-content-between gap-2 align-items-start">
+				<div>
+					<strong>{{ conversation.subject }}</strong>
+					<span class="badge {% if conversation.status == 'open' %}bg-success{% else %}bg-secondary{% endif %}">{{ conversation.get_status_display }}</span>
+				</div>
+				<span class="badge bg-light text-muted flex-shrink-0">
+					{{ conversation.message_count }} message{{ conversation.message_count|pluralize }}
+				</span>
+			</div>
+			<span class="small text-muted">
+				{% if conversation.last_message_at %}
+					Last activity {{ conversation.last_message_at|date:"j M Y, H:i" }}
+				{% else %}
+					Started {{ conversation.created_at|date:"j M Y, H:i" }}
+				{% endif %}
+			</span>
+		</a>
+		{% empty %}
+		<div class="list-group-item text-muted">
+			No support threads yet. Use <strong>New message</strong> to ask the
+			platform something; it will appear here, pinned above your customer
+			chats, for as long as it is open.
+		</div>
+		{% endfor %}
+	</div>
+</section>
+
+<section aria-labelledby="customerHeading">
+	<div class="d-flex align-items-center gap-2 mb-2">
+		<h3 class="h6 mb-0" id="customerHeading">
+			<i class="fas fa-comments me-1"></i>Customer chats
+		</h3>
+		<span class="small text-muted">
+			{{ customer_threads|length }} thread{{ customer_threads|length|pluralize }} about {{ store.name }}
+		</span>
+	</div>
+
+	<div class="list-group shadow-sm">
+		{% for thread in customer_threads %}
+		<div class="list-group-item">
+			<div class="d-flex justify-content-between gap-2 align-items-start">
+				<div>
+					<strong>
+						{% if thread.user %}
+							{{ thread.user.get_full_name|default:thread.user.username }}
+						{% elif thread.guest_name %}
+							{{ thread.guest_name }}
+						{% else %}
+							Customer
+						{% endif %}
+					</strong>
+					<span class="badge {% if thread.status == 'open' %}bg-success{% else %}bg-secondary{% endif %}">{{ thread.get_status_display }}</span>
+					<div class="small text-muted">{{ thread.subject }}</div>
+				</div>
+				<span class="badge bg-light text-muted flex-shrink-0">
+					{{ thread.message_count }} message{{ thread.message_count|pluralize }}
+				</span>
+			</div>
+			<span class="small text-muted">
+				Last activity {{ thread.updated_at|date:"j M Y, H:i" }}
+			</span>
+		</div>
+		{% empty %}
+		<div class="list-group-item text-muted">
+			No customer chats about {{ store.name }} yet. Customers reach you
+			through the chat button on any of your pages.
+		</div>
+		{% endfor %}
+	</div>
+</section>
+<script>
+(function () {
+    var url = "{% url 'stores_vendor:chat_heartbeat' %}";
+    var csrf = (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || '';
+    function beat() {
+        fetch(url, { method: 'POST', headers: { 'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' }).catch(function () {});
+    }
+    beat();
+    setInterval(beat, 5000);
+})();
+</script>
+{% endblock %}

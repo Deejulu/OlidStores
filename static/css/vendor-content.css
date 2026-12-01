@@ -1,0 +1,286 @@
+/* ========================================
+   Vendor Shop Content — Modern CSS
+   Uses tokens from static/css/modern-theme.css:
+   --primary, --accent, --gray-*, --radius-*,
+   --shadow-*, --transition-*, etc.
+
+   Dark mode: single API [data-theme="dark"] on <html>,
+   loaded via utilities/_dark-mode.css (zero !important).
+   ======================================== */
+
+.vendor-content-page {
+  --vc-card-bg: var(--white);
+  --vc-card-border: var(--gray-200);
+  --vc-input-bg: var(--white);
+  --vc-input-border: var(--gray-300);
+  --vc-input-focus: var(--primary);
+  --vc-text-primary: var(--gray-900);
+  --vc-text-secondary: var(--gray-600);
+  --vc-text-tertiary: var(--gray-500);
+  --vc-accent-soft: color-mix(in srgb, var(--primary) 8%, transparent);
+  --vc-accent-border: color-mix(in srgb, var(--primary) 25%, transparent);
+}
+
+/* ----- Layout wrapper ----- */
+.vendor-content-page .vc-layout {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--spacing-xl) var(--spacing);
+}
+
+/* ----- Left column: form ----- */
+.vendor-content-page .vc-form-section {
+  background: var(--vc-card-bg);
+  border: 1px solid var(--vc-card-border);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-xl);
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow var(--transition), border-color var(--transition);
+}
+
+.vendor-content-page .vc-form-section:hover {
+  border-color: var(--vc-accent-border);
+  box-shadow: var(--shadow-md);
+}
+
+.vendor-content-page .vc-form-section:focus-within {
+  border-color: var(--vc-accent-border);
+  box-shadow: 0 0 0 3px var(--vc-accent-soft);
+  outline: none;
+}
+
+/* ----- Right column: info cards ----- */
+.vendor-content-page .vc-info-card {
+  background: var(--vc-card-bg);
+  border: 1px solid var(--vc-card-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition: box-shadow var(--transition), transform var(--transition);
+}
+
+.vendor-content-page .vc-info-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.vendor-content-page .vc-info-card + .vc-info-card {
+  margin-top: var(--spacing);
+}
+
+.vendor-content-page .vc-info-card-header {
+  background: var(--vc-accent-soft);
+  border-bottom: 1px solid var(--vc-card-border);
+  padding: var(--spacing-sm) var(--spacing-md);
+  font-weight: 600;
+  color: var(--vc-text-primary);
+  font-size: 0.9rem;
+  letter-spacing: 0.025em;
+}
+
+.vendor-content-page .vc-info-card-body {
+  padding: var(--spacing-md);
+}
+
+.vendor-content-page .vc-info-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.vendor-content-page .vc-info-list li {
+  padding: 0.4rem 0;
+  border-bottom: 1px dotted var(--gray-200);
+  font-size: 0.9rem;
+  color: var(--vc-text-secondary);
+}
+
+.vendor-content-page .vc-info-list li:last-child {
+  border-bottom: none;
+}
+
+.vendor-content-page .vc-info-card-body p {
+  color: var(--vc-text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  margin-bottom: 0;
+}
+
+.vendor-content-page .vc-info-card-body a {
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.vendor-content-page .vc-info-card-body a:hover {
+  color: var(--primary-dark);
+}
+
+/* ----- Form controls ----- */
+.vendor-content-page .vc-form-label {
+  font-weight: 600;
+  color: var(--vc-text-primary);
+  margin-bottom: 0.5rem;
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.vendor-content-page .vc-form-label i {
+  color: var(--primary);
+  font-size: 1rem;
+}
+
+.vendor-content-page .vc-form-control {
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  background: var(--vc-input-bg);
+  border: 1.5px solid var(--vc-input-border);
+  border-radius: var(--radius-sm);
+  font-size: 0.95rem;
+  color: var(--vc-text-primary);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  font-family: 'Inter', sans-serif;
+}
+
+.vendor-content-page .vc-form-control::placeholder {
+  color: var(--vc-text-tertiary);
+}
+
+.vendor-content-page .vc-form-control:focus {
+  outline: none;
+  border-color: var(--vc-input-focus);
+  box-shadow: 0 0 0 3px var(--vc-accent-soft);
+}
+
+.vendor-content-page .vc-form-control:hover {
+  border-color: var(--gray-400);
+}
+
+.vendor-content-page .vc-form-check-input {
+  border-color: var(--vc-input-border);
+  background-color: var(--white);
+}
+
+.vendor-content-page .vc-form-check-input:checked {
+  background-color: var(--primary);
+  border-color: var(--primary);
+}
+
+.vendor-content-page .vc-form-check-label {
+  color: var(--vc-text-secondary);
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+
+.vendor-content-page .vc-form-text {
+  color: var(--vc-text-secondary);
+  font-size: 0.8rem;
+  margin-top: 0.25rem;
+  line-height: 1.5;
+}
+
+/* ----- Save button ----- */
+.vendor-content-page .vc-btn-save {
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+  color: var(--white);
+  border: none;
+  padding: 0.6rem 1.5rem;
+  border-radius: var(--radius-full);
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: transform var(--transition), box-shadow var(--transition);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.vendor-content-page .vc-btn-save:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-lg);
+}
+
+.vendor-content-page .vc-btn-save:active {
+  transform: translateY(0);
+}
+
+/* ----- Section headings ----- */
+.vendor-content-page .vc-section-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--vc-text-primary);
+  margin: 0 0 var(--spacing-sm) 0;
+  padding-bottom: 0.4rem;
+  border-bottom: 2px solid var(--vc-accent-border);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.vendor-content-page .vc-section-title i {
+  color: var(--primary);
+}
+
+/* ----- Form grid spacing ----- */
+.vendor-content-page .vc-form-row {
+  margin-bottom: var(--spacing);
+}
+
+.vendor-content-page .vc-form-row:last-child {
+  margin-bottom: 0;
+}
+
+/* ===== Dark Mode ===== */
+[data-theme="dark"] .vendor-content-page {
+  --vc-card-bg: var(--color-surface-2, #1a1a1a);
+  --vc-card-border: var(--color-border-default, #2a2a2a);
+  --vc-input-bg: var(--color-surface-1, #111111);
+  --vc-input-border: var(--color-border-default, #2a2a2a);
+  --vc-input-focus: var(--color-accent, #d4af37);
+  --vc-text-primary: var(--color-text-primary, #fafafa);
+  --vc-text-secondary: var(--color-text-secondary, #a3a3a3);
+  --vc-text-tertiary: var(--color-text-tertiary, #737373);
+  --vc-accent-soft: color-mix(in srgb, var(--color-accent, #d4af37) 8%, transparent);
+  --vc-accent-border: color-mix(in srgb, var(--color-accent, #d4af37) 25%, transparent);
+}
+
+[data-theme="dark"] .vendor-content-page .vc-btn-save {
+  background: linear-gradient(135deg, var(--color-accent, #d4af37) 0%, var(--color-gold-dark, #b8860b) 100%);
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 992px) {
+  .vendor-content-page .vc-layout {
+    padding: var(--spacing) var(--spacing-sm);
+  }
+
+  .vendor-content-page .vc-form-section,
+  .vendor-content-page .vc-info-card {
+    padding: var(--spacing-md);
+  }
+}
+
+@media (max-width: 576px) {
+  .vendor-content-page .vc-layout {
+    padding: var(--spacing-sm);
+  }
+
+  .vendor-content-page .vc-form-section {
+    padding: var(--spacing);
+  }
+
+  .vendor-content-page .vc-info-card {
+    margin-top: var(--spacing);
+  }
+
+  .vendor-content-page .vc-info-card-header {
+    font-size: 0.85rem;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .vendor-content-page .vc-section-title {
+    font-size: 0.9rem;
+  }
+}

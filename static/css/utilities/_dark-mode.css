@@ -1,0 +1,296 @@
+/* ========================================
+   🌙 Dark Mode Utilities
+   Single API: [data-theme="dark"]
+   Layer: overrides (highest priority)
+   Zero unnecessary !important (only in
+    prefers-reduced-motion for accessibility)
+
+   Architecture:
+   - Light theme tokens defined in :root (tokens/_colors.css)
+   - Dark theme overrides defined here in [data-theme="dark"]
+   - Since @layer order is: reset > base > typography > components > utilities > overrides
+   - Dark mode rules naturally win without !important
+======================================== */
+
+@layer overrides;
+
+/* ----- Dark Theme Color Overrides ----- */
+[data-theme="dark"] {
+  /* ----- Dynamic Theme ----- */
+  --color-primary: #1a1a1a;
+  --color-primary-dark: #0a0a0a;
+  --color-accent: #D4AF37;
+  --color-accent-light: #F4E4C1;
+
+  /* ----- Neutral Scale (inverted) ----- */
+  --color-ink-50: #0a0a0a;
+  --color-ink-100: #171717;
+  --color-ink-200: #262626;
+  --color-ink-300: #404040;
+  --color-ink-400: #525252;
+  --color-ink-500: #737373;
+  --color-ink-600: #a3a3a3;
+  --color-ink-700: #d4d4d4;
+  --color-ink-800: #f5f5f5;
+  --color-ink-900: #fafafa;
+  --color-ink-950: #ffffff;
+
+  /* ----- Surface Hierarchy (layered dark) ----- */
+  --color-surface-0: #0a0a0a;
+  --color-surface-1: #111111;
+  --color-surface-2: #1a1a1a;
+  --color-surface-3: #222222;
+  --color-surface-4: #2a2a2a;
+
+  /* ----- Text ----- */
+  --color-text-primary: var(--color-ink-50);
+  --color-text-secondary: var(--color-ink-200);
+  --color-text-tertiary: var(--color-ink-300);
+  --color-text-inverse: var(--color-ink-900);
+
+  /* ----- Borders ----- */
+  --color-border-subtle: rgba(255, 255, 255, 0.06);
+  --color-border-default: rgba(255, 255, 255, 0.1);
+  --color-border-emphasis: rgba(255, 255, 255, 0.15);
+
+  /* ----- Backgrounds ----- */
+  --color-bg-primary: var(--color-surface-0);
+  --color-bg-secondary: var(--color-surface-1);
+  --color-bg-tertiary: var(--color-surface-2);
+  --color-bg-elevated: var(--color-surface-3);
+
+  /* ----- Overlays ----- */
+  --color-overlay-light: rgba(255, 255, 255, 0.05);
+  --color-overlay-dark: rgba(0, 0, 0, 0.5);
+  --color-overlay-darker: rgba(0, 0, 0, 0.7);
+
+  /* ----- Gradients ----- */
+  --gradient-primary: linear-gradient(135deg, var(--color-accent) 0%, var(--color-accent-light) 100%);
+  --gradient-dark: linear-gradient(135deg, var(--color-ink-950) 0%, var(--color-ink-900) 100%);
+  --gradient-card: linear-gradient(180deg, var(--color-surface-3) 0%, var(--color-surface-4) 100%);
+}
+
+/* ----- Body & Typography in Dark ----- */
+[data-theme="dark"] body,
+[data-theme="dark"] .text-primary {
+  color: var(--color-text-primary);
+}
+
+[data-theme="dark"] .text-secondary {
+  color: var(--color-text-secondary);
+}
+
+[data-theme="dark"] .text-tertiary {
+  color: var(--color-text-tertiary);
+}
+
+[data-theme="dark"] a {
+  color: var(--color-accent-light);
+}
+
+[data-theme="dark"] a:hover {
+  color: var(--color-accent);
+}
+
+/* ----- Background Surfaces ----- */
+[data-theme="dark"] .color-bg-primary,
+[data-theme="dark"] .bg-primary {
+  background-color: var(--color-bg-primary);
+  color: var(--color-text-primary);
+}
+
+[data-theme="dark"] .color-bg-secondary,
+[data-theme="dark"] .bg-secondary {
+  background-color: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+}
+
+[data-theme="dark"] .color-bg-tertiary,
+[data-theme="dark"] .bg-tertiary {
+  background-color: var(--color-bg-tertiary);
+}
+
+[data-theme="dark"] .color-bg-elevated,
+[data-theme="dark"] .bg-elevated {
+  background-color: var(--color-bg-elevated);
+}
+
+/* ----- Card / Surface Components ----- */
+[data-theme="dark"] .card,
+[data-theme="dark"] .surface,
+[data-theme="dark"] .product-card,
+[data-theme="dark"] .stat-card,
+[data-theme="dark"] .category-card,
+[data-theme="dark"] .section-header,
+[data-theme="dark"] .newsletter-container,
+[data-theme="dark"] .empty-state,
+[data-theme="dark"] .table-card {
+  background-color: var(--color-surface-2);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Deeper elevation cards get lighter surfaces */
+[data-theme="dark"] .surface-3,
+[data-theme="dark"] .card--elevated,
+[data-theme="dark"] .product-card:hover {
+  background-color: var(--color-surface-3);
+}
+
+/* ----- Borders ----- */
+[data-theme="dark"] hr {
+  border-top-color: var(--color-border-subtle);
+}
+
+[data-theme="dark"] .border-subtle {
+  border-color: var(--color-border-subtle);
+}
+
+[data-theme="dark"] .border-default {
+  border-color: var(--color-border-default);
+}
+
+/* ----- Text Gradients (dark-adjusted) ----- */
+[data-theme="dark"] .text-gradient {
+  background: linear-gradient(135deg, var(--color-ink-100) 0%, var(--color-accent-light) 100%);
+  -webkit-text-fill-color: transparent;
+}
+
+/* ----- Form Elements ----- */
+[data-theme="dark"] input,
+[data-theme="dark"] textarea,
+[data-theme="dark"] select {
+  background-color: var(--color-surface-1);
+  border-color: var(--color-border-default);
+  color: var(--color-text-primary);
+}
+
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder {
+  color: var(--color-text-tertiary);
+}
+
+/* ----- Navbar / Header ----- */
+[data-theme="dark"] .main-header,
+[data-theme="dark"] .header-container {
+  background-color: var(--color-surface-1);
+  border-color: var(--color-border-subtle);
+}
+
+/* ----- Footer ----- */
+[data-theme="dark"] .main-footer,
+[data-theme="dark"] footer {
+  background-color: var(--color-surface-1);
+  border-top-color: var(--color-border-subtle);
+}
+
+/* ----- Badge overrides for dark mode ----- */
+[data-theme="dark"] .badge--primary {
+  background: linear-gradient(135deg, var(--color-accent) 0%, var(--color-accent-light) 100%);
+  color: var(--color-ink-950);
+}
+
+[data-theme="dark"] .badge--success {
+  background: rgba(16, 185, 129, 0.2);
+  color: #4ade80;
+}
+
+[data-theme="dark"] .badge--warning {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
+}
+
+[data-theme="dark"] .badge--error {
+  background: rgba(239, 68, 68, 0.2);
+  color: #f87171;
+}
+
+/* ----- Theme Toggle Button ----- */
+[data-theme="dark"] .theme-toggle {
+  background-color: var(--color-surface-2);
+  color: var(--color-text-primary);
+}
+
+/* ----- Carousel / Promo ----- */
+[data-theme="dark"] .promo-dot {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+[data-theme="dark"] .promo-dot.active {
+  background: var(--color-accent);
+}
+
+/* ----- Product-specific dark mode ----- */
+[data-theme="dark"] .product-badge {
+  background: rgba(212, 175, 55, 0.15);
+  color: var(--color-accent-light);
+  border-color: rgba(212, 175, 55, 0.3);
+}
+
+[data-theme="dark"] .product-badge.new {
+  background: rgba(16, 185, 129, 0.2);
+  color: #4ade80;
+}
+
+[data-theme="dark"] .product-media,
+[data-theme="dark"] .product-card {
+  background: linear-gradient(135deg, var(--color-ink-800) 0%, var(--color-ink-900) 100%);
+}
+
+/* ----- Stock badges ----- */
+[data-theme="dark"] .in-stock {
+  background: rgba(74, 222, 128, 0.15);
+  color: #4ade80;
+  border-color: rgba(74, 222, 128, 0.3);
+}
+
+[data-theme="dark"] .low-stock {
+  background: rgba(251, 191, 36, 0.15);
+  color: #fbbf24;
+  border-color: rgba(251, 191, 36, 0.3);
+}
+
+[data-theme="dark"] .out-of-stock {
+  background: rgba(248, 113, 113, 0.15);
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.3);
+}
+
+/* ----- Dark Theme Shadow Overrides ----- */
+[data-theme="dark"] {
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-xl: 0 16px 40px rgba(0, 0, 0, 0.4);
+  --shadow-inset: inset 0 1px 2px rgba(255, 255, 255, 0.05);
+  --shadow-inset-dark: inset 0 2px 4px rgba(0, 0, 0, 0.4);
+}
+
+/* ----- Scrollbar (dark mode) ----- */
+[data-theme="dark"] ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+[data-theme="dark"] ::-webkit-scrollbar-track {
+  background: var(--color-surface-1);
+}
+
+[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: var(--color-ink-500);
+  border-radius: var(--radius-full);
+}
+
+[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+  background: var(--color-ink-400);
+}
+
+/* ----- Reduced motion in dark mode ----- */
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="dark"] * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+}
+}
+}

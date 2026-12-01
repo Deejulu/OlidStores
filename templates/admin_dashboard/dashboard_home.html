@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% comment %}
+The dashboard is a chooser, not a list.
+
+A super admin is two people in one login: the operator of every shop on the
+platform, and the owner of one of them. Putting fifteen links on one page mixed
+"manage other people's shops" with "edit my own", and nothing on the page said
+which was which. So this page asks which one you came for, and each answer is a
+page of its own:
+
+  Admin Management Center   the platform: vendors, catalogue, content, settings
+  Admin Personal Shop      this account as a vendor, scoped to its own shop
+
+Nothing is lost by the split - every card that was here is on one side or the
+other, and each side is reachable from the other's header.
+
+The shop-operational cards on the Personal Shop side deliberately point at the
+ORIGINAL admin screens (/admin-dashboard/products/ and friends) rather than the
+vendor-panel URLs, so the admin keeps the tools this dashboard always gave them.
+{% endcomment %}
+{% block content %}
+{% include 'admin_dashboard/_admin_cards_style.html' %}
+<div class="admin-dashboard">
+    <div class="container py-4">
+        <div class="admin-header">
+            <h1>⚡ Dashboard</h1>
+            <p>Two sets of tools: the platform you run, and the shop you own</p>
+        </div>
+
+        <div class="row g-3 g-md-4">
+            <div class="col-6 col-lg-6">
+                <a href="{% url 'admin_dashboard:management_center' %}"
+                   class="admin-stats-card text-center d-block h-100">
+                    <div class="stat-icon icon-primary">
+                        <i class="fas fa-cogs"></i>
+                    </div>
+                    <h4 class="mt-3 mb-2">Admin Management Center</h4>
+                    <p class="mb-3">
+                        Run the platform. Every product, category, order, payment and
+                        customer across all shops, plus the vendors you approve,
+                        suspend and pay.
+                    </p>
+                    <span class="admin-btn d-inline-block">
+                        <span><i class="fas fa-arrow-right"></i> Open Management Center</span>
+                    </span>
+                </a>
+            </div>
+
+            <div class="col-6 col-lg-6">
+                <a href="{% url 'admin_dashboard:personal_shop' %}"
+                   class="admin-stats-card text-center d-block h-100">
+                    <div class="stat-icon icon-success">
+                        <i class="fas fa-store"></i>
+                    </div>
+                    <h4 class="mt-3 mb-2">Admin Personal Shop</h4>
+                    <p class="mb-3">
+                        Your own shop as a vendor: your vendor panel, your shop details,
+                        and the homepage and site content customers see.
+                    </p>
+                    <span class="admin-btn d-inline-block">
+                        <span><i class="fas fa-arrow-right"></i> Open Personal Shop</span>
+                    </span>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

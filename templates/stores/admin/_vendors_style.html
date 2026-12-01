@@ -1,0 +1,280 @@
+{% comment %}
+Shared by the vendors list and the per-shop drill-down, because they are
+the same admin area and two copies of this would drift apart. The accent
+colours are the site theme variables Content Management writes into
+base.html, so both pages follow whatever colour the platform is wearing.
+{% endcomment %}
+<style>
+/* Page furniture. The card look comes from the shared admin style include; the
+   accent comes from the theme variables Content Management writes into base.html,
+   so this page changes colour with the site rather than keeping its own. */
+.vendors-page {
+	--v-radius: 16px;
+	--v-tint: color-mix(in srgb, var(--accent-color, #8B7355) 10%, transparent);
+	--v-tint-strong: color-mix(in srgb, var(--accent-color, #8B7355) 18%, transparent);
+	--v-line: color-mix(in srgb, var(--accent-color, #8B7355) 22%, var(--bs-border-color, #e9ecef));
+}
+
+/* Hero band, in the theme colour. */
+.vendors-page .v-hero {
+	background: linear-gradient(
+		135deg,
+		var(--accent-dark, #6b5a44) 0%,
+		var(--accent-color, #8B7355) 55%,
+		var(--theme-accent, #D4AF37) 130%
+	);
+	border-radius: var(--v-radius);
+	padding: 1.4rem 1.5rem;
+	color: #fff;
+	margin-bottom: 1.25rem;
+	box-shadow: 0 10px 30px color-mix(in srgb, var(--accent-dark, #6b5a44) 28%, transparent);
+}
+.vendors-page .v-hero h1 {
+	font-size: 1.45rem;
+	font-weight: 700;
+	margin-bottom: 0.2rem;
+	color: #fff;
+}
+.vendors-page .v-hero p {
+	margin: 0;
+	font-size: 0.86rem;
+	opacity: 0.9;
+}
+.vendors-page .v-hero .btn {
+	background: rgba(255, 255, 255, 0.16);
+	border: 1px solid rgba(255, 255, 255, 0.35);
+	color: #fff;
+}
+.vendors-page .v-hero .btn:hover {
+	background: rgba(255, 255, 255, 0.28);
+	color: #fff;
+}
+
+/* Stat tiles. The accent ones are clickable, so they are coloured to read as
+   links; the rest are plain. */
+.vendors-page .v-tiles {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+	gap: 0.9rem;
+	margin-bottom: 1.5rem;
+}
+.vendors-page .v-tile {
+	background: var(--bs-body-bg, #fff);
+	border: 1px solid var(--v-line);
+	border-radius: var(--v-radius);
+	padding: 0.85rem 1rem;
+	display: block;
+	text-decoration: none;
+	color: inherit;
+	transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+}
+a.v-tile:hover {
+	transform: translateY(-2px);
+	box-shadow: 0 8px 22px color-mix(in srgb, var(--accent-color, #8B7355) 22%, transparent);
+	border-color: var(--accent-color, #8B7355);
+	color: inherit;
+}
+.vendors-page .v-tile-label {
+	font-size: 0.7rem;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--bs-secondary-color, #6c757d);
+	margin-bottom: 0.3rem;
+}
+.vendors-page .v-tile-value {
+	font-size: 1.5rem;
+	font-weight: 700;
+	line-height: 1.1;
+	font-variant-numeric: tabular-nums;
+}
+.vendors-page .v-tile-value.is-accent { color: var(--accent-dark, #6b5a44); }
+.vendors-page .v-tile-value.is-warning { color: #b45309; }
+.vendors-page .v-tile-value.is-danger { color: #b91c1c; }
+.vendors-page .v-tile-value.is-success { color: #15803d; }
+.vendors-page .v-tile-foot {
+	font-size: 0.72rem;
+	color: var(--bs-secondary-color, #6c757d);
+	margin-top: 0.2rem;
+}
+
+/* The list. */
+.vendors-page .v-table-wrap {
+	background: var(--bs-body-bg, #fff);
+	border: 1px solid var(--v-line);
+	border-radius: var(--v-radius);
+	overflow: hidden;
+}
+.vendors-page .v-table {
+	margin: 0;
+	width: 100%;
+	border-collapse: separate;
+	border-spacing: 0;
+}
+.vendors-page .v-table thead th {
+	background: var(--v-tint);
+	font-size: 0.7rem;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--accent-dark, #6b5a44);
+	font-weight: 700;
+	padding: 0.7rem 0.9rem;
+	border-bottom: 1px solid var(--v-line);
+	white-space: nowrap;
+}
+.vendors-page .v-table tbody td {
+	padding: 0.8rem 0.9rem;
+	vertical-align: middle;
+	border-bottom: 1px solid color-mix(in srgb, var(--bs-border-color, #e9ecef) 70%, transparent);
+}
+.vendors-page .v-table tbody tr:last-child td { border-bottom: none; }
+.vendors-page .v-table tbody tr:hover td { background: var(--v-tint); }
+.vendors-page .v-shop {
+	font-weight: 700;
+	text-decoration: none;
+	color: var(--accent-dark, #6b5a44);
+}
+.vendors-page .v-shop:hover { text-decoration: underline; color: var(--accent-color, #8B7355); }
+.vendors-page .v-slug {
+	font-size: 0.74rem;
+	color: var(--bs-secondary-color, #6c757d);
+	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.vendors-page .v-num {
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+.vendors-page .v-chip {
+	display: inline-block;
+	font-size: 0.68rem;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	padding: 0.15rem 0.45rem;
+	border-radius: 999px;
+	background: var(--v-tint-strong);
+	color: var(--accent-dark, #6b5a44);
+	margin-left: 0.3rem;
+}
+
+/* ------------------------------------------------------------------
+   One shop, one screen at a time.
+
+   The tab strip replaces the single page that listed customers, products,
+   payments, orders and activity all at once. It scrolls sideways on a
+   phone rather than wrapping into two ragged rows.
+   ------------------------------------------------------------------ */
+.vendors-page .vd-tabs {
+	display: flex;
+	gap: .35rem;
+	overflow-x: auto;
+	scrollbar-width: thin;
+	padding: .35rem;
+	margin-bottom: 1.75rem;
+	background: var(--v-tint);
+	border: 1px solid var(--v-line);
+	border-radius: 14px;
+}
+.vendors-page .vd-tab {
+	display: inline-flex;
+	align-items: center;
+	gap: .45rem;
+	white-space: nowrap;
+	padding: .6rem .95rem;
+	border-radius: 10px;
+	font-size: .875rem;
+	font-weight: 600;
+	color: var(--accent-dark, #6b5a44);
+	text-decoration: none;
+	transition: background .2s ease, color .2s ease;
+}
+.vendors-page .vd-tab:hover {
+	background: rgba(255, 255, 255, .75);
+	color: var(--accent-color, #8B7355);
+}
+.vendors-page .vd-tab.is-active {
+	background: var(--accent-color, #6366f1);
+	color: #fff;
+	box-shadow: 0 6px 16px rgba(99, 102, 241, .28);
+}
+.vendors-page .vd-count {
+	padding: .1rem .45rem;
+	border-radius: 100px;
+	background: rgba(148, 163, 184, .22);
+	color: inherit;
+	font-size: .72rem;
+	font-weight: 700;
+}
+.vendors-page .vd-tab.is-active .vd-count { background: rgba(255, 255, 255, .25); }
+
+/* Header shared by every "one record" screen. */
+.vendors-page .vd-record-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	margin-bottom: 1.5rem;
+}
+.vendors-page .vd-record-title {
+	font-size: 1.35rem;
+	font-weight: 700;
+	color: #1e293b;
+	margin: 0;
+}
+.vendors-page .vd-back {
+	display: inline-flex;
+	align-items: center;
+	gap: .4rem;
+	font-size: .85rem;
+	font-weight: 600;
+	color: var(--accent-color, #6366f1);
+	text-decoration: none;
+}
+.vendors-page .vd-back:hover { text-decoration: underline; }
+
+/* Label / value pairs on a detail screen. */
+.vendors-page .vd-facts {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+	gap: 1.25rem;
+	margin: 0;
+}
+.vendors-page .vd-facts dt {
+	font-size: .7rem;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: .06em;
+	color: #94a3b8;
+	margin-bottom: .25rem;
+}
+.vendors-page .vd-facts dd {
+	margin: 0;
+	font-size: 1rem;
+	font-weight: 600;
+	color: #1e293b;
+	overflow-wrap: anywhere;
+}
+
+/* Row title + supporting line, for rows that lead to a detail screen. */
+.vendors-page .vd-row-title {
+	font-weight: 600;
+	color: #1e293b;
+	text-decoration: none;
+}
+.vendors-page .vd-row-title:hover { color: var(--accent-color, #6366f1); }
+.vendors-page .vd-row-sub { font-size: .8rem; color: #94a3b8; }
+
+/* Soft notice for raw/technical values such as a webhook payload. */
+.vendors-page .vd-raw {
+	background: #0f172a;
+	color: #e2e8f0;
+	border-radius: 12px;
+	padding: 1rem 1.15rem;
+	font-size: .78rem;
+	line-height: 1.6;
+	overflow-x: auto;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	max-height: 26rem;
+}
+</style>

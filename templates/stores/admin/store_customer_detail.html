@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block title %}{{ store.name }} &middot; {{ customer.first_name|default:customer.username }}{% endblock %}
+
+{% block content %}
+<div class="container py-4 vendors-page">
+	{% include 'stores/admin/_vendors_style.html' %}
+
+	<a class="vd-back" href="{% url 'stores_admin:admin_store_customers' store.slug %}">
+		<i class="bi bi-arrow-left"></i> All customers of {{ store.name }}
+	</a>
+	<div class="vd-record-head">
+		<h1 class="vd-record-title">
+			{{ customer.first_name|default:customer.username }}{% if customer.last_name %} {{ customer.last_name }}{% endif %}
+		</h1>
+		<span class="v-chip">
+			{{ stats.order_count }} order{{ stats.order_count|pluralize }} with {{ store.name }}
+		</span>
+	</div>
+
+	{% include 'stores/admin/_store_sections_nav.html' %}
+
+	<div class="row g-4">
+		<div class="col-lg-5">
+			<div class="card mb-4" style="border-color: var(--v-line);">
+				<div class="card-header" style="background: var(--v-tint); border-bottom-color: var(--v-line);">
+					<h2 class="h6 mb-0">Profile</h2>
+				</div>
+				<div class="card-body">
+					<dl class="vd-facts">
+						<div><dt>Email</dt><dd>{{ customer.email|default:"&mdash;" }}</dd></div>
+						<div><dt>Phone</dt><dd>{{ customer.phone|default:"&mdash;" }}</dd></div>
+						<div><dt>Username</dt><dd>{{ customer.username }}</dd></div>
+						<div><dt>Joined</dt><dd>{{ customer.date_joined|date:"j M Y" }}</dd></div>
+						<div><dt>Account</dt>
+							<dd>
+								{% if customer.is_active %}Active{% else %}Inactive{% endif %}
+								{% if customer.email_verified %}&middot; Email verified{% endif %}
+							</dd>
+						</div>
+					</dl>
+				</div>
+			</div>
+
+			<div class="card mb-4" style="border-color: var(--v-line);">
+				<div class="card-header" style="background: var(--v-tint); border-bottom-color: var(--v-line);">
+					<h2 class="h6 mb-0">With this shop</h2>
+				</div>
+				<div class="card-body">
+					<dl class="vd-facts">
+						<div><dt>Orders</dt><dd>{{ stats.order_count }}</dd></div>
+						<div><dt>Spend</dt><dd>&#8358;{{ stats.spend|default:'0.00'|floatformat:2 }}</dd></div>
+						<div><dt>First order</dt><dd>{{ stats.first_order_at|date:"j M Y"|default:"&mdash;" }}</dd></div>
+						<div><dt>Last order</dt><dd>{{ stats.last_order_at|date:"j M Y"|default:"&mdash;" }}</dd></div>
+					</dl>
+				</div>
+			</div>
+
+			<div class="card" style="border-color: var(--v-line);">
+				<div class="card-header" style="background: var(--v-tint); border-bottom-color: var(--v-line);">
+					<h2 class="h6 mb-0">Elsewhere</h2>
+				</div>
+				<div class="card-body">
+					{% comment %}
+					Shown so an operator auditing a relationship sees the whole
+					one, not only this shop's slice of it. These are other shops'
+					figures: this screen is cross-store by design (see the module
+					docstring in stores/admin_views.py).
+					{% endcomment %}
+					{% for row in other_shops %}
+					<div class="d-flex justify-content-between align-items-center py-2{% if not forloop.last %} border-bottom{% endif %}">
+						<span class="vd-row-title">{{ row.store__name }}</span>
+						<span class="vd-row-sub">
+							{{ row.n }} order{{ row.n|pluralize }} &middot;
+							&#8358;{{ row.spend|default:'0.00'|floatformat:2 }}
+						</span>
+					</div>
+					{% empty %}
+					<p class="text-muted mb-0">This customer has not ordered from any other shop.</p>
+					{% endfor %}
+				</div>
+			</div>
+		</div>
+
+		<div class="col-lg-7">
+			<div class="card" style="border-color: var(--v-line);">
+				<div class="card-header" style="background: var(--v-tint); border-bottom-color: var(--v-line);">
+					<h2 class="h6 mb-0">Order history with {{ store.name }}</h2>
+				</div>
+				<div class="table-responsive">
+					<table class="table v-table mb-0">
+						<thead>
+							<tr>
+								<th>Order</th>
+								<th>Date</th>
+								<th>Status</th>
+								<th class="v-num">Total</th>
+							</tr>
+						</thead>
+						<tbody>
+							{% for order in orders %}
+							<tr>
+								<td>
+									<a class="vd-row-title"
+									   href="{% url 'stores_admin:admin_store_order' store.slug order.pk %}">
+										{{ order.number|default:"#" }}{{ order.pk }}
+									</a>
+									<div class="vd-row-sub">{{ order.items.count }} item{{ order.items.count|pluralize }}</div>
+								</td>
+								<td class="vd-row-sub">{{ order.created_at|date:"j M Y" }}</td>
+								<td>{{ order.get_status_display }}</td>
+								<td class="v-num">&#8358;{{ order.grand_total|floatformat:2 }}</td>
+							</tr>
+							{% empty %}
+							<tr><td colspan="4" class="text-center text-muted py-4">No orders.</td></tr>
+							{% endfor %}
+						</tbody>
+					</table>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+{% endblock %}

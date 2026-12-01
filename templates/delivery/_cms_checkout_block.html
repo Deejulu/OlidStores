@@ -1,0 +1,146 @@
+{# Delivery & Locations block, rendered inside Content Management -> Checkout. #}
+<style>
+.dl-block { margin-top: 1.5rem; padding: 1.5rem; border: 2px solid #d1fae5; border-radius: 14px; background: #f0fdf9; }
+.dl-block h4 { font-size: 1.05rem; font-weight: 700; color: #065f46; margin: 0 0 .25rem; display: flex; align-items: center; gap: .5rem; }
+.dl-block .dl-hint { font-size: .85rem; color: #047857; margin-bottom: 1.25rem; }
+.dl-label { font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; color: #047857; margin-bottom: .35rem; display: block; }
+.dl-input { width: 100%; padding: .55rem .7rem; border: 1.5px solid #a7f3d0; border-radius: 9px; font-size: .9rem; background: #fff; color: #1f2937; }
+.dl-input:focus { outline: none; border-color: #059669; box-shadow: 0 0 0 3px rgba(5,150,105,.15); }
+.dl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; }
+.dl-states { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: .4rem .9rem; max-height: 320px; overflow-y: auto; padding: .85rem; background: #fff; border: 1.5px solid #a7f3d0; border-radius: 10px; }
+.dl-state { display: flex; align-items: center; gap: .5rem; font-size: .88rem; padding: .2rem 0; cursor: pointer; }
+.dl-state input { accent-color: #059669; width: 1rem; height: 1rem; }
+.dl-count { font-size: .8rem; color: #065f46; font-weight: 600; }
+.dl-btn { padding: .65rem 1.3rem; border-radius: 10px; font-weight: 700; border: none; cursor: pointer; font-size: .92rem; display: inline-flex; align-items: center; gap: .45rem; background: linear-gradient(135deg,#059669,#0d9488); color: #fff; }
+.dl-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(5,150,105,.3); }
+.dl-btn-ghost { background: #fff; color: #047857; border: 1.5px solid #a7f3d0; }
+.dl-band { font-size: .8rem; color: #065f46; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 7px; padding: .3rem .55rem; }
+</style>
+
+<div class="dl-block" id="delivery-block">
+    <h4><i class="bi bi-geo-alt-fill"></i> Delivery &amp; Locations</h4>
+    <p class="dl-hint">
+        Set your base location once. Every other place is priced from it by distance,
+        so nearer customers pay less. The base price is for a <strong>Small</strong> item
+        delivered to your base location.
+    </p>
+
+    <form method="post" action="{% url 'admin_dashboard:cms_delivery_settings' %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.path }}#checkout-section">
+
+        <div class="dl-grid mb-3">
+            <div>
+                <label class="dl-label" for="dl_base_state">Base state</label>
+                <select name="base_state" id="dl_base_state" class="dl-input" onchange="dlReloadLgas()">
+                    {% for s in cms_states %}
+                    <option value="{{ s }}" {% if s == delivery_settings.base_state %}selected{% endif %}>{{ s }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="dl-label" for="dl_base_lga">Base LGA</label>
+                <select name="base_lga" id="dl_base_lga" class="dl-input">
+                    {% for l in cms_base_lgas %}
+                    <option value="{{ l }}" {% if l == delivery_settings.base_lga %}selected{% endif %}>{{ l }}</option>
+                    {% endfor %}
+                </select>
+                <div class="dl-band mt-1">Distances are measured from this LGA</div>
+            </div>
+            <div>
+                <label class="dl-label" for="dl_base_city">Base town / area</label>
+                <input type="text" name="base_city" id="dl_base_city" class="dl-input"
+                       list="dl_city_options" value="{{ delivery_settings.base_city }}"
+                       placeholder="e.g. Ekpan">
+                <datalist id="dl_city_options">
+                    {% for c in cms_base_cities %}<option value="{{ c }}"></option>{% endfor %}
+                </datalist>
+            </div>
+            <div>
+                <label class="dl-label" for="dl_base_price">Base price (Small item)</label>
+                <input type="number" name="base_price" id="dl_base_price" class="dl-input"
+                       step="50" min="0" value="{{ delivery_settings.base_price|floatformat:0 }}">
+            </div>
+            <div>
+                <label class="dl-label" for="dl_rounding">Round to nearest</label>
+                <input type="number" name="rounding_step" id="dl_rounding" class="dl-input"
+                       step="10" min="1" value="{{ delivery_settings.rounding_step|floatformat:0 }}">
+            </div>
+        </div>
+
+        {% if base_coords and base_coords.0 %}
+            <p class="dl-hint mb-3">
+                <i class="bi bi-crosshair"></i>
+                Base coordinates: {{ base_coords.0 }}, {{ base_coords.1 }}
+            </p>
+        {% endif %}
+
+        <div class="dl-label mb-1">States showing at checkout</div>
+        <p class="dl-hint mb-2">
+            Tick a state to make all of its LGAs and cities available and priceable.
+            Untick it and it disappears from checkout. Individual LGAs and cities inside
+            a state can still be switched off on the
+            <a href="{% url 'admin_dashboard:delivery_locations' %}">Locations</a> and
+            <a href="{% url 'admin_dashboard:delivery_cities' %}">Cities</a> screens.
+        </p>
+        <div class="dl-states mb-2">
+            {% for s in cms_states %}
+            <label class="dl-state">
+                <input type="checkbox" name="active_states" value="{{ s }}"
+                       {% if s in cms_active_states %}checked{% endif %}>
+                <span>{{ s }}</span>
+            </label>
+            {% endfor %}
+        </div>
+        <p class="dl-count mb-3" id="dl_active_count"></p>
+
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <button type="submit" class="dl-btn">
+                <i class="bi bi-check-circle"></i> Save delivery settings
+            </button>
+            <button type="submit" name="recalculate" value="1" class="dl-btn dl-btn-ghost"
+                    title="Recalculate every location's distance and price band from the base location">
+                <i class="bi bi-arrow-repeat"></i> Save &amp; recalculate zones
+            </button>
+            <a href="{% url 'admin_dashboard:delivery_pricing' %}" class="dl-btn dl-btn-ghost">
+                <i class="bi bi-calculator"></i> Full price table
+            </a>
+        </div>
+    </form>
+</div>
+
+<script>
+(function () {
+    // Keep the active-state count visible so the owner can see the effect of
+    // their ticking before saving.
+    const boxes = document.querySelectorAll('#delivery-block input[name="active_states"]');
+    const counter = document.getElementById('dl_active_count');
+    function refresh() {
+        if (!counter) return;
+        const n = Array.from(boxes).filter(b => b.checked).length;
+        counter.textContent = n + (n === 1 ? ' state' : ' states') + ' currently active';
+    }
+    boxes.forEach(b => b.addEventListener('change', refresh));
+    refresh();
+})();
+
+// Reload the LGA list when the base state changes, without losing the form.
+function dlReloadLgas() {
+    const state = document.getElementById('dl_base_state').value;
+    const sel = document.getElementById('dl_base_lga');
+    if (!state || !sel) return;
+    sel.innerHTML = '<option>Loading...</option>';
+    fetch('/delivery/lgas/api/?state=' + encodeURIComponent(state) + '&all=1')
+        .then(r => r.json())
+        .then(data => {
+            sel.innerHTML = '';
+            (data.lgas || []).forEach(item => {
+                const opt = document.createElement('option');
+                opt.value = item.lga;
+                opt.textContent = item.lga;
+                sel.appendChild(opt);
+            });
+        })
+        .catch(() => { sel.innerHTML = '<option>Could not load LGAs</option>'; });
+}
+</script>

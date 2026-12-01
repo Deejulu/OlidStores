@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+{% comment %}
+Admin Management Center: the platform, and nothing about one shop.
+
+One flat grid, deliberately. Sub-headings ("Vendors", "Public shop pages",
+"Content and settings") were tried and cut: every card here is platform-level,
+so a heading that groups them only repeats what the page title already says, and
+adds three more lines of reading to a screen whose whole job is to be scannable.
+
+Anything about one shop's day-to-day is deliberately absent - that is the
+Personal Shop side and the vendor panel behind it. Mixing the two is what made
+this page unreadable before.
+{% endcomment %}
+{% block title %}Admin Management Center{% endblock %}
+
+{% block content %}
+{% include 'admin_dashboard/_admin_cards_style.html' %}
+<div class="admin-dashboard">
+    <div class="container py-4">
+        <div class="admin-header">
+            <h1>⚙ Admin Management Center</h1>
+            <p>The whole platform: vendors, catalogue, content and settings</p>
+        </div>
+
+        <div class="d-flex gap-2 mb-4 flex-wrap">
+            <a href="{% url 'admin_dashboard:dashboard_home' %}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i>Dashboard
+            </a>
+            <a href="{% url 'admin_dashboard:personal_shop' %}" class="btn btn-sm btn-outline-secondary">
+                Admin Personal Shop
+            </a>
+        </div>
+
+        <div class="row g-2 g-sm-3 g-md-4">
+            <div class="col-6 col-md-4 col-lg-3">
+                <a href="{% url 'stores_admin:admin_business_owners' %}" class="admin-stats-card text-center d-block h-100">
+                    <div class="stat-icon icon-success"><i class="fas fa-users"></i></div>
+                    <h5>All Vendors</h5>
+                    <p>Every shop and its owner, with the platform's numbers above the list</p>
+                    <span class="admin-btn">
+                        <span><i class="fas fa-list"></i> View Vendors</span>
+                    </span>
+                </a>
+            </div>
+
+            <div class="col-6 col-md-4 col-lg-3">
+                <a href="{% url 'stores_admin:admin_activity' %}" class="admin-stats-card text-center d-block h-100">
+                    <div class="stat-icon icon-info"><i class="fas fa-clock-rotate-left"></i></div>
+                    <h5>Platform Activity</h5>
+                    <p>What has been done to a shop, and by whom</p>
+                    <span class="admin-btn">
+                        <span><i class="fas fa-history"></i> View Activity</span>
+                    </span>
+                </a>
+            </div>
+
+            <div class="col-6 col-md-4 col-lg-3">
+                <a href="{% url 'stores_admin:admin_commission' %}" class="admin-stats-card text-center d-block h-100">
+                    <div class="stat-icon icon-secondary"><i class="fas fa-percent"></i></div>
+                    <h5>Commission Settings</h5>
+                    <p>The platform rate and per-shop adjustments</p>
+                    <span class="admin-btn">
+                        <span><i class="fas fa-coins"></i> Commission settings</span>
+                    </span>
+                </a>
+            </div>
+
+            <div class="col-6 col-md-4 col-lg-3">
+                <a href="{% url 'admin_dashboard:inventory_management' %}" class="admin-stats-card text-center d-block h-100">
+                    <div class="stat-icon icon-warning"><i class="fas fa-boxes"></i></div>
+                    <h5>Inventory Management</h5>
+                    <p>Every vendor's products and categories, arranged by vendor</p>
+                    <span class="admin-btn">
+                        <span><i class="fas fa-box"></i> Open Inventory</span>
+                    </span>
+                </a>
+            </div>
+
+            <div class="col-6 col-md-4 col-lg-3">
+                <a href="{% url 'stores_admin:admin_vendor_messages' %}" class="admin-stats-card text-center d-block h-100">
+                    <div class="stat-icon icon-primary"><i class="fas fa-comments"></i></div>
+                    <h5>Vendor Chat Inbox</h5>
+                    <p>Message any vendor; every shop is listed, silent ones included</p>
+                    <span class="admin-btn">
+                        <span><i class="fas fa-envelope-open-text"></i> Open inbox</span>
+                    </span>
+                </a>
+            </div>
+
+            <div class="col-6 col-md-4 col-lg-3">
+                <a href="{% url 'stores_platform:catalog' %}" class="admin-stats-card text-center d-block h-100">
+                    <div class="stat-icon icon-primary"><i class="fas fa-layer-group"></i></div>
+                    <h5>Marketplace Catalog</h5>
+                    <p>Every product the platform publishes across shops</p>
+                    <span class="admin-btn">
+                        <span><i class="fas fa-grip"></i> Open catalog</span>
+                    </span>
+                </a>
+            </div>
+
+            <!-- Analytics card: two destinations, card links to primary -->
+            <div class="col-6 col-md-4 col-lg-3">
+                <div class="admin-stats-card text-center">
+                    <div class="stat-icon icon-info"><i class="fas fa-chart-pie"></i></div>
+                    <h5>Vendor Analytics</h5>
+                    <p>Two views: how vendors rank, or one vendor at a time</p>
+                    {% comment %}
+                    One Analytics button, two destinations. "General" compares every
+                    shop against the others; "Personal" lists the shops and opens the
+                    analytics page of the one you pick.
+                    {% endcomment %}
+                    <a href="/admin-dashboard/analytics/vendors/general/" class="admin-btn">
+                        <span><i class="fas fa-chart-line"></i> General Vendor Analytics</span>
+                    </a>
+                    <a href="/admin-dashboard/analytics/vendors/personal/" class="admin-btn mt-2">
+                        <span><i class="fas fa-user-chart"></i> Personal Vendor Analytics</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-6 col-md-4 col-lg-3">
+                <a href="/admin-dashboard/feedback/" class="admin-stats-card text-center d-block h-100">
+                    <div class="stat-icon icon-success"><i class="fas fa-star"></i></div>
+                    <h5>Platform Feedback</h5>
+                    <p>Customer feedback about the site, platform-wide</p>
+                    <span class="admin-btn">
+                        <span><i class="fas fa-comment"></i> View Feedback</span>
+                    </span>
+                </a>
+            </div>
+
+            <div class="col-6 col-md-4 col-lg-3">
+                <a href="{% url 'admin_dashboard:content_manage' %}" class="admin-stats-card text-center d-block h-100">
+                    <div class="stat-icon icon-secondary"><i class="fas fa-image"></i></div>
+                    <h5>Content Management</h5>
+                    <p>Banners and featured content on the homepage</p>
+                    <span class="admin-btn">
+                        <span><i class="fas fa-edit"></i> Edit Content</span>
+                    </span>
+                </a>
+            </div>
+
+            <div class="col-6 col-md-4 col-lg-3">
+                <a href="/admin/" class="admin-stats-card text-center d-block h-100">
+                    <div class="stat-icon icon-dark"><i class="fas fa-sliders-h"></i></div>
+                    <h5>Site Settings</h5>
+                    <p>Configuration for the whole site</p>
+                    <span class="admin-btn">
+                        <span><i class="fas fa-cogs"></i> Open settings</span>
+                    </span>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{% if category %}{{ category.name }} &middot; {% endif %}{{ shop.name }}{% endblock %}
+
+{% block extra_css %}
+{% if shop.shop_font_family and shop.shop_font_family != 'inherit' %}
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family={{ shop.shop_font_family|urlencode }}:wght@400;600;700&display=swap">
+{% endif %}
+{% endblock %}
+{% block content %}
+<script>window.__currentShop = '{{ shop.slug }}';</script>
+<div class="shop-page container shop-layout-{{ shop.layout|default:'classic' }}" data-store-id="{{ shop.pk }}" data-store-slug="{{ shop.slug }}">
+    <section class="shop-hero mb-4" style="
+        position: relative;
+        overflow: hidden;
+        background: #ffffff;
+        color: #0f172a;
+        padding: 2.5rem 2rem;
+        border-radius: 20px;
+        border: 1px solid #e5e7eb;
+        box-shadow: 0 10px 40px rgba(15, 23, 42, 0.06);
+    ">
+        <div style="position:absolute; inset:0; background: linear-gradient(120deg, rgba(99,102,241,0.08) 0%, rgba(255,255,255,0) 45%, rgba(244,114,182,0.06) 100%); pointer-events:none;"></div>
+        <div style="position:absolute; top:0; left:0; right:0; height:4px; background: linear-gradient(90deg, #6366f1, #8b5cf6, #ec4899);"></div>
+        <div class="d-flex align-items-center gap-4 flex-wrap" style="position:relative; z-index:1;">
+            {% if shop.logo %}
+            <div style="flex-shrink:0; width:104px; height:104px; border-radius:24px; background:#fff; border:1px solid #e5e7eb; display:flex; align-items:center; justify-content:center; padding:10px; box-shadow: 0 8px 24px rgba(15,23,42,0.08);">
+                <img src="{{ shop.logo.url }}" alt="{{ shop.name }} logo" style="max-width:100%; max-height:100%; object-fit:contain;">
+            </div>
+            {% else %}
+            <div style="flex-shrink:0; width:104px; height:104px; border-radius:24px; background: linear-gradient(135deg, #6366f1, #ec4899); display:flex; align-items:center; justify-content:center; font-size:2.75rem; font-weight:800; color:#fff; box-shadow: 0 12px 30px rgba(99,102,241,0.25);">
+                {{ shop.name|slice:":1"|upper }}
+            </div>
+            {% endif %}
+            <div style="flex:1; min-width:240px;">
+                <div style="display:inline-flex; align-items:center; gap:.45rem; padding:.35rem .85rem; background:#f5f3ff; color:#6d28d9; border-radius:999px; font-size:.72rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; margin-bottom:.9rem;">
+                    <i class="bi bi-shop" style="font-size:.8rem;"></i> Official Store
+                </div>
+                <h1 class="mb-2" style="font-size: clamp(2rem, 4.5vw, 3rem); font-weight:800; margin:0; line-height:1.15; letter-spacing:-0.03em; color:#0f172a; font-family: {% if shop.shop_font_family and shop.shop_font_family != 'inherit' %}'{{ shop.shop_font_family }}', {% endif %}inherit; font-style: {% if shop.shop_font_style == 'italic' %}italic{% else %}normal{% endif %};">
+                    {{ shop.name }}
+                </h1>
+                {% if shop.tagline %}<p class="mb-0" style="font-size:1.05rem; color:#475569; max-width:600px; line-height:1.7;">{{ shop.tagline }}</p>{% endif %}
+                {% if category %}<p class="mb-0 mt-3" style="display:inline-flex; align-items:center; gap:.4rem; padding:.4rem .9rem; background:#f1f5f9; border-radius:999px; font-size:.85rem; color:#334155; font-weight:500;"><i class="bi bi-tag"></i> Showing: {{ category.name }}</p>{% endif %}
+            </div>
+        </div>
+    </section>
+	<div class="shop-url-bar mb-3 d-flex align-items-center gap-2" style="background:#f8fafc;padding:.5rem;border-radius:8px;border:1px solid #e2e8f0;">
+  <input type="text" readonly value="{{ request.scheme }}://{{ request.get_host }}{% url 'stores:shop_home' shop.slug %}" class="form-control form-control-sm" id="shopUrlInput">
+  <button class="btn btn-sm btn-outline-secondary" onclick="navigator.clipboard.writeText(document.getElementById('shopUrlInput').value);this.textContent='Copied!';setTimeout(()=>this.textContent='Copy',1500);">Copy</button>
+</div>
+	One returns policy for the platform. See the note in shop_product_detail.html:
+	a per-shop policy meant the promise a customer read depended on which shop
+	they landed on.
+	{% endcomment %}
+	<section class="shop-return-policy alert alert-light border mb-4" aria-label="Returns policy">
+		<h2 class="h6">Returns</h2>
+		<p class="mb-0">
+			<a href="{% url 'core:returns_policy' %}" class="text-decoration-none">
+				Read the returns policy
+			</a>
+		</p>
+	</section>
+
+	{% if categories %}
+	<nav class="shop-categories mb-4" aria-label="Categories">
+		<a href="{% url 'stores:shop_home' shop.slug %}" class="btn btn-sm btn-outline-secondary {% if not category %}active{% endif %}">All</a>
+		{% for c in categories %}
+			<a href="{% url 'stores:shop_category' shop.slug c.slug %}"
+			   class="btn btn-sm btn-outline-secondary {% if category and category.pk == c.pk %}active{% endif %}">{{ c.name }}</a>
+		{% endfor %}
+	</nav>
+	{% endif %}
+
+	{% if showcase_products %}
+<section class="shop-showcase mb-4" aria-label="Featured from {{ shop.name }}">
+  <h2 class="h5 mb-3">Featured from {{ shop.name }}</h2>
+  <div class="showcase-slider">
+    <div class="showcase-track">
+      {% for product in showcase_products %}
+      <div class="showcase-slide">
+        {% if product.image %}<img src="{{ product.image.url }}" alt="{{ product.name }}" width="800" height="450" loading="lazy">{% endif %}
+        <div class="showcase-caption">
+          <div class="name">{{ product.name|truncatechars:40 }}</div>
+          <div class="price">&#8358;{{ product.price }}</div>
+          <a href="{% url 'stores:shop_product_detail' shop.slug product.slug %}" class="btn btn-sm btn-light">View product</a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <button class="showcase-btn prev" aria-label="Previous">&#10094;</button>
+    <button class="showcase-btn next" aria-label="Next">&#10095;</button>
+  </div>
+  <div class="showcase-dots">
+    {% for product in showcase_products %}<button class="showcase-dot" data-index="{{ forloop.counter0 }}" aria-label="Slide {{ forloop.counter }}"></button>{% endfor %}
+  </div>
+  <div class="showcase-thumbs d-none d-md-flex gap-2 mt-2">
+    {% for product in showcase_products %}<button class="showcase-thumb" data-index="{{ forloop.counter0 }}" aria-label="Thumbnail {{ forloop.counter }}">{% if product.image %}<img src="{{ product.image.url }}" alt="{{ product.name }}" width="80" height="45">{% endif %}</button>{% endfor %}
+  </div>
+</section>
+<link rel="stylesheet" href="{% static 'css/shop-showcase.css' %}">
+<script src="{% static 'js/shop-showcase.js' %}" defer></script>
+{% endif %}
+
+{% if products %}
+	<div class="row g-3 shop-product-grid">
+		{% for product in products %}
+		<div class="col-6 col-md-4 col-lg-3">
+			<div class="card h-100 border-0 shadow-sm shop-product-card">
+				<a href="{% url 'stores:shop_product_detail' shop.slug product.slug %}" class="text-decoration-none text-dark">
+					{% if product.image %}
+						<img src="{{ product.image.url }}" class="card-img-top" alt="{{ product.name }}" loading="lazy">
+					{% else %}
+						<div class="card-img-top shop-product-placeholder d-flex align-items-center justify-content-center">
+							<i class="bi bi-image"></i>
+						</div>
+					{% endif %}
+					<div class="card-body">
+						<h2 class="h6 card-title mb-1">{{ product.name }}</h2>
+						<p class="mb-0 fw-semibold">&#8358;{{ product.price }}</p>
+					</div>
+				</a>
+			</div>
+		</div>
+		{% endfor %}
+	</div>
+
+	{% if is_paginated %}
+	<nav class="shop-pagination mt-4" aria-label="Pagination">
+		{% if page_obj.has_previous %}
+			<a href="?page={{ page_obj.previous_page_number }}" class="btn btn-outline-secondary btn-sm">Previous</a>
+		{% endif %}
+		<span class="mx-2">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+		{% if page_obj.has_next %}
+			<a href="?page={{ page_obj.next_page_number }}" class="btn btn-outline-secondary btn-sm">Next</a>
+		{% endif %}
+	</nav>
+	{% endif %}
+	{% else %}
+	<p class="shop-empty text-muted">This shop has no products yet.</p>
+	{% endif %}
+</div>
+{% endblock %}

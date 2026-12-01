@@ -1,0 +1,159 @@
+{% extends 'base_customer.html' %}
+{% block content %}
+<div class="container py-4 account-page">
+    <div class="account-header w-100">
+        <div class="d-flex align-items-center gap-3">
+            <div class="display-4 text-white"><i class="bi bi-clock-history"></i></div>
+            <div>
+                <h2 class="mb-0">Your Recent Activity</h2>
+                <p class="mb-0 text-white-50">A personalized timeline of your shopping journey</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="account-panel mt-3 activity-panel">
+        {% if activities %}
+        <div class="activity-timeline">
+            {% for activity in activities %}
+            <div class="activity-item">
+                <div class="activity-dot activity-dot--{{ activity.activity_type }}">
+                    {% if activity.activity_type == 'view' %}<i class="bi bi-eye"></i>
+                    {% elif activity.activity_type == 'cart_add' %}<i class="bi bi-bag-plus"></i>
+                    {% elif activity.activity_type == 'wishlist_add' %}<i class="bi bi-heart"></i>
+                    {% elif activity.activity_type == 'order' %}<i class="bi bi-receipt"></i>
+                    {% else %}<i class="bi bi-activity"></i>{% endif %}
+                </div>
+                <div class="activity-card">
+                    <div class="activity-card-body">
+                        <div class="activity-text">
+                            {% if activity.activity_type == 'view' %}
+                                <span class="activity-verb">Viewed</span>
+                                {% if activity.product %}<a href="{% url 'products:product_detail' activity.product.slug %}" class="activity-product">{{ activity.product.name }}</a>{% else %}<span class="text-muted">a product</span>{% endif %}
+                            {% elif activity.activity_type == 'cart_add' %}
+                                <span class="activity-verb">Added to cart</span>
+                                {% if activity.product %}<a href="{% url 'products:product_detail' activity.product.slug %}" class="activity-product">{{ activity.product.name }}</a>{% endif %}
+                            {% elif activity.activity_type == 'wishlist_add' %}
+                                <span class="activity-verb">Saved to wishlist</span>
+                                {% if activity.product %}<a href="{% url 'products:product_detail' activity.product.slug %}" class="activity-product">{{ activity.product.name }}</a>{% endif %}
+                            {% elif activity.activity_type == 'order' %}
+                                <span class="activity-verb">Placed an order</span>
+                                {% if activity.order_id %}<span class="activity-product">Order #{{ activity.order_id }}</span>{% endif %}
+                            {% else %}
+                                <span class="activity-verb">{{ activity.get_activity_type_display }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="activity-meta">
+                            <span class="activity-type-badge activity-type-badge--{{ activity.activity_type }}">
+                                {% if activity.activity_type == 'view' %}Viewed
+                                {% elif activity.activity_type == 'cart_add' %}Cart
+                                {% elif activity.activity_type == 'wishlist_add' %}Wishlist
+                                {% elif activity.activity_type == 'order' %}Order
+                                {% else %}Activity{% endif %}
+                            </span>
+                            <span class="activity-time"><i class="bi bi-clock me-1"></i>{{ activity.timestamp|date:'M d, Y · H:i' }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="activity-empty">
+            <div class="activity-empty-icon"><i class="bi bi-clock-history"></i></div>
+            <h5>No recent activity yet</h5>
+            <p class="text-muted mb-3">Start shopping to see your actions here.</p>
+            <a href="{% url 'products:shop' %}" class="btn btn-primary">Browse Products</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+.activity-panel { padding: 1.5rem; }
+.activity-timeline { position: relative; padding-left: 0; }
+.activity-timeline::before {
+    content: '';
+    position: absolute;
+    left: 20px;
+    top: 8px;
+    bottom: 8px;
+    width: 2px;
+    background: linear-gradient(180deg, #dbeafe 0%, #e9d5ff 50%, #fce7f3 100%);
+    border-radius: 2px;
+}
+.activity-item { position: relative; display: flex; gap: 1.25rem; padding-bottom: 1.25rem; }
+.activity-item:last-child { padding-bottom: 0; }
+.activity-dot {
+    position: relative;
+    z-index: 1;
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+.activity-dot--view { background: linear-gradient(135deg, #3b82f6, #60a5fa); }
+.activity-dot--cart_add { background: linear-gradient(135deg, #8b5cf6, #a78bfa); }
+.activity-dot--wishlist_add { background: linear-gradient(135deg, #ec4899, #f472b6); }
+.activity-dot--order { background: linear-gradient(135deg, #10b981, #34d399); }
+.activity-card {
+    flex: 1;
+    background: #fff;
+    border: 1px solid #eef2f7;
+    border-radius: 14px;
+    padding: 1rem 1.25rem;
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+.activity-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(15,23,42,0.06);
+    border-color: #e0e7ff;
+}
+.activity-card-body { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+.activity-text { font-size: .98rem; color: #1e293b; line-height: 1.5; }
+.activity-verb { font-weight: 600; color: #334155; margin-right: .25rem; }
+.activity-product { font-weight: 600; color: #4f46e5; text-decoration: none; }
+.activity-product:hover { color: #4338ca; text-decoration: underline; }
+.activity-meta { display: flex; align-items: center; gap: .75rem; flex-shrink: 0; }
+.activity-type-badge {
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    padding: .25rem .65rem;
+    border-radius: 999px;
+}
+.activity-type-badge--view { background: #eff6ff; color: #2563eb; }
+.activity-type-badge--cart_add { background: #f5f3ff; color: #7c3aed; }
+.activity-type-badge--wishlist_add { background: #fdf2f8; color: #db2777; }
+.activity-type-badge--order { background: #ecfdf5; color: #059669; }
+.activity-time { font-size: .82rem; color: #64748b; white-space: nowrap; }
+.activity-empty { text-align: center; padding: 3rem 1rem; }
+.activity-empty-icon { width: 72px; height: 72px; border-radius: 20px; background: #f1f5f9; color: #94a3b8; display: inline-flex; align-items: center; justify-content: center; font-size: 2rem; margin-bottom: 1rem; }
+[data-theme="dark"] .activity-timeline::before { background: linear-gradient(180deg, #1e3a5f 0%, #312e81 50%, #4a1942 100%); }
+[data-theme="dark"] .activity-card { background: #1e293b; border-color: #334155; }
+[data-theme="dark"] .activity-card:hover { border-color: #475569; box-shadow: 0 8px 24px rgba(0,0,0,0.25); }
+[data-theme="dark"] .activity-text { color: #e2e8f0; }
+[data-theme="dark"] .activity-verb { color: #cbd5e1; }
+[data-theme="dark"] .activity-product { color: #a5b4fc; }
+[data-theme="dark"] .activity-time { color: #94a3b8; }
+[data-theme="dark"] .activity-type-badge--view { background: rgba(59,130,246,0.15); color: #93c5fd; }
+[data-theme="dark"] .activity-type-badge--cart_add { background: rgba(139,92,246,0.15); color: #c4b5fd; }
+[data-theme="dark"] .activity-type-badge--wishlist_add { background: rgba(236,72,153,0.15); color: #f9a8d4; }
+[data-theme="dark"] .activity-type-badge--order { background: rgba(16,185,129,0.15); color: #6ee7b7; }
+[data-theme="dark"] .activity-empty-icon { background: #334155; color: #64748b; }
+@media (max-width: 640px) {
+    .activity-card-body { flex-direction: column; gap: .5rem; }
+    .activity-meta { width: 100%; justify-content: space-between; }
+    .activity-timeline::before { left: 18px; }
+    .activity-dot { width: 38px; height: 38px; flex-basis: 38px; font-size: 1rem; border-radius: 10px; }
+    .activity-item { gap: 1rem; }
+}
+</style>
+{% endblock %}
+

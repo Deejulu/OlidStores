@@ -1,0 +1,51 @@
+{% comment %}
+Section navigation for one shop.
+
+Included by every stores/admin/store_* screen so the reader can move between
+products, reviews, customers, orders, payments and activity without going back
+to the shop list. Counts are passed in so a tab can say what is behind it
+instead of making the reader open it to find out.
+{% endcomment %}
+<nav class="vd-tabs" aria-label="{{ store.name }} sections">
+	<a class="vd-tab{% if section == 'overview' %} is-active{% endif %}"
+	   href="{% url 'stores_admin:admin_store' store.slug %}">
+		<i class="bi bi-speedometer2"></i>
+		Overview
+	</a>
+	<a class="vd-tab{% if section == 'products' %} is-active{% endif %}"
+	   href="{% url 'stores_admin:admin_store_products' store.slug %}">
+		<i class="bi bi-box-seam"></i>
+		Products
+		<span class="vd-count">{{ section_counts.products }}</span>
+	</a>
+	<a class="vd-tab{% if section == 'reviews' %} is-active{% endif %}"
+	   href="{% url 'stores_admin:admin_store_reviews' store.slug %}">
+		<i class="bi bi-star"></i>
+		Reviews
+		<span class="vd-count">{{ section_counts.reviews }}</span>
+	</a>
+	<a class="vd-tab{% if section == 'customers' %} is-active{% endif %}"
+	   href="{% url 'stores_admin:admin_store_customers' store.slug %}">
+		<i class="bi bi-people"></i>
+		Customers
+		<span class="vd-count">{{ section_counts.customers }}</span>
+	</a>
+	<a class="vd-tab{% if section == 'orders' %} is-active{% endif %}"
+	   href="{% url 'stores_admin:admin_store_orders' store.slug %}">
+		<i class="bi bi-receipt"></i>
+		Orders
+		<span class="vd-count">{{ section_counts.orders }}</span>
+	</a>
+	<a class="vd-tab{% if section == 'payments' %} is-active{% endif %}"
+	   href="{% url 'stores_admin:admin_store_payments' store.slug %}">
+		<i class="bi bi-credit-card"></i>
+		Payments
+		<span class="vd-count">{{ section_counts.payments }}</span>
+	</a>
+	<a class="vd-tab{% if section == 'activity' %} is-active{% endif %}"
+	   href="{% url 'stores_admin:admin_store_activity' store.slug %}">
+		<i class="bi bi-clock-history"></i>
+		Activity
+		<span class="vd-count">{{ section_counts.activity }}</span>
+	</a>
+</nav>

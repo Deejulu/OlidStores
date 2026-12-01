@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+
+{% block title %}{{ store.name }} &middot; overview{% endblock %}
+
+{% block content %}
+{% comment %}
+The per-shop view, themed off the same variables as the vendors list so the two
+pages read as one admin area. The accent comes from Content Management's theme,
+not from a palette picked here.
+{% endcomment %}
+{% include 'stores/admin/_vendors_style.html' %}
+
+<div class="container py-4 admin-store-drilldown vendors-page" data-store-id="{{ store.pk }}">
+
+	<div class="v-hero">
+		<div class="d-flex justify-content-between align-items-start gap-3">
+			<div class="d-flex align-items-start gap-3">
+				{% if store.logo %}
+					<img src="{{ store.logo.url }}" alt="{{ store.name }} logo"
+						 class="rounded bg-white p-1" style="width:64px;height:64px;object-fit:contain;">
+				{% else %}
+					<span class="rounded bg-white d-inline-flex align-items-center justify-content-center"
+						  style="width:64px;height:64px;font-weight:800;color:var(--accent-dark,#6b5a44);">
+						{{ store.name|first|upper }}
+					</span>
+				{% endif %}
+				<div>
+					<a href="{% url 'stores_admin:admin_business_owners' %}" class="btn btn-sm">&larr; All shops</a>
+					<h1 class="mt-3 mb-0">{{ store.name }}</h1>
+					<p class="v-slug" style="color: rgba(255,255,255,.85);">/{{ store.slug }}</p>
+					{% if store.tagline %}
+						<p class="mb-0 mt-1 small" style="color: rgba(255,255,255,.9);">{{ store.tagline }}</p>
+					{% endif %}
+					<a href="{{ storefront_url }}" target="_blank" rel="noopener"
+					   class="btn btn-sm mt-2">View their shop page &nearr;</a>
+				</div>
+			</div>
+			<div class="text-end">
+				<span class="badge {% if store.status == 'active' %}bg-success{% elif store.status == 'suspended' or store.status == 'verification_failed' %}bg-danger{% elif store.status == 'submitted' or store.status == 'payout_setup_pending' %}bg-warning text-dark{% else %}bg-light text-dark{% endif %}">
+					{{ store.get_status_display }}
+				</span>
+				<div class="small mt-2" style="opacity:.9;">owner {{ store.owner.username }}</div>
+				<a href="{% url 'stores_admin:admin_view_as' store.slug %}" class="btn btn-sm mt-2">View as vendor</a>
+			</div>
+		</div>
+	</div>
+
+	{% if store.banner %}
+		<div class="mb-4 rounded overflow-hidden" style="max-height:180px;">
+			<img src="{{ store.banner.url }}" alt="{{ store.name }} banner" class="w-100" style="object-fit:cover;">
+		</div>
+	{% endif %}
+
+	<div class="v-tiles">
+		<div class="v-tile">
+			<div class="v-tile-label">Gross goods</div>
+			<div class="v-tile-value is-accent">&#8358;{{ entitlement.gross_goods|floatformat:0 }}</div>
+		</div>
+		<div class="v-tile">
+			<div class="v-tile-label">Commission</div>
+			<div class="v-tile-value is-accent">&#8358;{{ entitlement.commission|floatformat:0 }}</div>
+			<div class="v-tile-foot">at {{ entitlement.commission_rate }}%</div>
+		</div>
+		<div class="v-tile">
+			<div class="v-tile-label">Net owed</div>
+			<div class="v-tile-value is-accent">&#8358;{{ entitlement.net_owed|floatformat:0 }}</div>
+		</div>
+		<div class="v-tile">
+			<div class="v-tile-label">Outstanding</div>
+			<div class="v-tile-value {% if entitlement.outstanding < 0 %}is-danger{% endif %}">&#8358;{{ entitlement.outstanding|floatformat:0 }}</div>
+			<div class="v-tile-foot">{{ entitlement.order_count }} earning orders</div>
+		</div>
+	</div>
+
+	<div class="row g-4">
+		<div class="col-lg-6">
+			<div class="card mb-4" style="border-color: var(--v-line); box-shadow: 0 4px 14px rgba(0,0,0,.04);">
+				<div class="card-header" style="background: var(--v-tint); border-bottom-color: var(--v-line);"><h2 class="h6 mb-0">Vendor Details</h2></div>
+				<div class="card-body small">
+					<div class="mb-2"><strong>Shop name:</strong> {{ store.name }}</div>
+					<div class="mb-2"><strong>Status:</strong>
+						{% if store.status == 'active' %}<span class="badge bg-success ms-1">Approved ✓</span>
+						{% elif store.status == 'draft' %}<span class="badge bg-warning text-dark ms-1">Pending</span>
+						{% elif store.status == 'suspended' %}<span class="badge bg-danger ms-1">Suspended</span>
+						{% else %}<span class="badge bg-secondary ms-1">{{ store.status }}</span>{% endif %}
+					</div>
+					{% if store.social_links %}
+					<div class="mb-2"><strong>Social links:</strong>
+						{% for platform, url in store.social_links.items %}
+							<a href="{{ url }}" target="_blank" rel="noopener" class="me-2">{{ platform }}</a>
+						{% endfor %}
+					</div>
+					{% endif %}
+					<div class="mb-2"><strong>Payout:</strong> {{ store.bank_name|default:store.bank_code }} · {{ store.account_number }} · {{ store.account_holder_name }}</div>
+					{% if store.delivery_settings %}
+					<div class="mb-2"><strong>Delivery base:</strong> {{ store.delivery_settings.base_state }} / {{ store.delivery_settings.base_lga }} · ₦{{ store.delivery_settings.base_price }}</div>
+					{% if store.delivery_settings.base_price_medium or store.delivery_settings.base_price_large %}
+					<div class="mb-2"><strong>Per-size base:</strong> Small ₦{{ store.delivery_settings.base_price|floatformat:0 }}{% if store.delivery_settings.base_price_medium %} · Medium ₦{{ store.delivery_settings.base_price_medium|floatformat:0 }}{% endif %}{% if store.delivery_settings.base_price_large %} · Large ₦{{ store.delivery_settings.base_price_large|floatformat:0 }}{% endif %}</div>
+					{% endif %}
+					{% endif %}
+					{% if store.paystack_subaccount_code %}
+					<div class="mb-2 text-success"><i class="bi bi-check-circle-fill me-1"></i>Payout verified by Paystack</div>
+					<form method="post" action="{% url 'stores_admin:admin_reset_payout' store.slug %}" class="d-inline">
+						{% csrf_token %}
+						<button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Clear the stored Paystack payout state? Use this if the subaccount was deleted on Paystack.');">
+							Reset payout
+						</button>
+					</form>
+					{% else %}
+					<div class="mb-2">
+						<form method="post" action="{% url 'stores_admin:admin_setup_payout' store.slug %}">
+							{% csrf_token %}
+							<button type="submit" class="btn btn-sm btn-primary">
+								{% if store.paystack_split_code %}Rebuild payout{% else %}Approve payout{% endif %}
+							</button>
+						</form>
+						<p class="small text-muted mb-0 mt-2">
+							Registers the account with Paystack and builds the split that sends their share automatically.
+						</p>
+					</div>
+					{% endif %}
+					<hr>
+					<form method="post" action="{% url 'stores_admin:admin_store_status' store.slug %}">
+						{% csrf_token %}
+						<div class="mb-2">
+							<label class="form-label small mb-1" for="note">Reason (the vendor can see this)</label>
+							<input type="text" name="note" id="note" class="form-control form-control-sm" placeholder="e.g. details verified">
+						</div>
+						<div class="d-flex gap-2 flex-wrap">
+							{% if store.status != 'active' %}
+							<button name="action" value="approve" class="btn btn-sm btn-success">Approve vendor</button>
+							{% endif %}
+							{% if store.status == 'active' %}
+							<button name="action" value="suspend" class="btn btn-sm btn-outline-danger">Suspend</button>
+							{% else %}
+							<button name="action" value="reactivate" class="btn btn-sm btn-outline-secondary">Reactivate</button>
+							{% endif %}
+						</div>
+					</form>
+				</div>
+			</div>
+			<div class="card mb-4" style="border-color: var(--v-line); box-shadow: 0 4px 14px rgba(0,0,0,.04);">
+				<div class="card-header" style="background: var(--v-tint); border-bottom-color: var(--v-line);"><h2 class="h6 mb-0">Payout routing</h2></div>
+				<div class="card-body small">
+					{% if store.paystack_subaccount_code %}
+						<p class="mb-1">Subaccount: <code>{{ store.paystack_subaccount_code }}</code></p>
+					{% else %}
+						<p class="mb-1">No subaccount yet.</p>
+					{% endif %}
+					{% if store.paystack_split_code %}
+						<p class="mb-1">Split group: <code>{{ store.paystack_split_code }}</code></p>
+						{% if split_is_stale %}
+							<span class="badge bg-danger">Stale</span>
+							<p class="mb-0 mt-1">
+								Built at {{ store.paystack_split_commission_rate }}% commission but the rate is
+								now {{ current_commission_rate }}%. Charges would pay the vendor the old share.
+								Run "Set up payout" again to rebuild it.
+							</p>
+						{% else %}
+							<span class="badge bg-success">Current</span>
+							<p class="mb-0 mt-1">Built at {{ store.paystack_split_commission_rate }}% commission.</p>
+						{% endif %}
+					{% else %}
+						<p class="mb-0">No split group yet, so charges on this shop are not split.</p>
+					{% endif %}
+				</div>
+			</div>
+
+			{% comment %}
+The old "Recent activity" card listed up to 20 events and stopped, with no
+route to the rest. It is now the Activity tab, paginated.
+{% endcomment %}
+<div class="card mb-4" style="border-color: var(--v-line); box-shadow: 0 4px 14px rgba(0,0,0,.04);">
+				<div class="card-header d-flex justify-content-between align-items-center" style="background: var(--v-tint); border-bottom-color: var(--v-line);">
+					<h2 class="h6 mb-0">People</h2>
+					<a href="{% url 'stores_admin:admin_view_as' store.slug %}" class="btn btn-sm btn-outline-secondary">View as vendor</a>
+				</div>
+				<ul class="list-group list-group-flush">
+					{% for membership in memberships %}
+					<li class="list-group-item small">{{ membership.user.username }} <span class="text-muted">&middot; {{ membership.get_role_display }}</span></li>
+					{% empty %}
+					<li class="list-group-item small text-muted">No team members recorded.</li>
+					{% endfor %}
+				</ul>
+			</div>
+		</div>
+
+		{% comment %}
+Replaces what used to sit here: a Customers card, a Payments card, a Products
+card and an Orders card, each holding a handful of rows cut off by a hard slice
+in the view. Two problems with that. A capped list is indistinguishable from a
+complete one - "Recent activity" showing 20 of 400 events reads the same as one
+showing every event - and there was no route past the cap. Each kind of record
+has its own screen now, and each row there leads to the record.
+{% endcomment %}
+<style>
+.shop-records-card { border-radius: 16px; border: 1px solid var(--v-line, #e2e8f0); box-shadow: 0 4px 20px rgba(0,0,0,0.06); overflow: hidden; }
+.shop-records-card .card-header { background: var(--v-tint, #f8fafc); border-bottom: 1px solid var(--v-line, #e2e8f0); padding: 1rem 1.25rem; }
+.shop-records-card .card-header h2 { font-weight: 700; font-size: 1rem; margin: 0; }
+.shop-records-card .list-group-item { padding: 0.75rem 1.25rem; border: none; border-bottom: 1px solid var(--v-line, #f1f5f9); transition: background 0.2s, transform 0.15s; }
+.shop-records-card .list-group-item:hover { background: var(--v-tint, #f8fafc); }
+.shop-records-card .list-group-item:last-child { border-bottom: none; }
+.shop-records-card .vd-row-title { display: flex; align-items: center; gap: 0.6rem; font-weight: 600; text-decoration: none; color: #1e293b; }
+.shop-records-card .vd-row-title i { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 8px; background: rgba(99,102,241,0.1); color: #6366f1; font-size: 1rem; }
+.shop-records-card .v-num { font-size: 0.8rem; color: #64748b; font-weight: 500; }
+.shop-records-card .card-footer { background: var(--v-tint, #f8fafc); border-top: 1px solid var(--v-line, #e2e8f0); font-size: 0.8rem; color: #64748b; padding: 0.75rem 1.25rem; }
+</style>
+<div class="col-lg-6">
+	<div class="card shop-records-card">
+		<div class="card-header">
+			<h2 class="h6 mb-0">This shop's records</h2>
+		</div>
+		<ul class="list-group list-group-flush">
+			<li class="list-group-item d-flex justify-content-between align-items-center" style="padding: 0.65rem 1rem; transition: background 0.15s;">
+				<a class="vd-row-title" href="{% url 'stores_admin:admin_store_products' store.slug %}" style="display: flex; align-items: center; gap: 0.5rem;">
+					<i class="bi bi-box-seam me-2"></i>Products
+				</a>
+				<span class="v-num text-muted">
+					{{ section_counts.products }} &middot; {{ low_stock_count }} low on stock
+				</span>
+			</li>
+			<li class="list-group-item d-flex justify-content-between align-items-center">
+				<a class="vd-row-title" href="{% url 'stores_admin:admin_store_reviews' store.slug %}">
+					<i class="bi bi-star me-2"></i>Reviews
+				</a>
+				<span class="v-num text-muted">{{ section_counts.reviews }}</span>
+			</li>
+			<li class="list-group-item d-flex justify-content-between align-items-center">
+				<a class="vd-row-title" href="{% url 'stores_admin:admin_store_customers' store.slug %}">
+					<i class="bi bi-people me-2"></i>Customers
+				</a>
+				<span class="v-num text-muted">{{ section_counts.customers }}</span>
+			</li>
+			<li class="list-group-item d-flex justify-content-between align-items-center">
+				<a class="vd-row-title" href="{% url 'stores_admin:admin_store_orders' store.slug %}">
+					<i class="bi bi-receipt me-2"></i>Orders
+				</a>
+				<span class="v-num text-muted">
+					{{ section_counts.orders }}
+					{% if status_split.Pending %}&middot; {{ status_split.Pending }} pending{% endif %}
+				</span>
+			</li>
+			<li class="list-group-item d-flex justify-content-between align-items-center">
+				<a class="vd-row-title" href="{% url 'stores_admin:admin_store_payments' store.slug %}">
+					<i class="bi bi-credit-card me-2"></i>Payments
+				</a>
+				<span class="v-num text-muted">
+					{{ payments.succeeded }} of {{ payments.count }} succeeded
+				</span>
+			</li>
+			<li class="list-group-item d-flex justify-content-between align-items-center">
+				<a class="vd-row-title" href="{% url 'stores_admin:admin_adjustments' %}?store={{ store.slug }}">
+					<i class="bi bi-journal-text me-2"></i>Ledger adjustments
+				</a>
+				<span class="v-num text-muted">Manual deductions</span>
+			</li>
+			<li class="list-group-item d-flex justify-content-between align-items-center">
+				<a class="vd-row-title" href="{% url 'stores_admin:admin_store_activity' store.slug %}">
+					<i class="bi bi-clock-history me-2"></i>Activity
+				</a>
+				<span class="v-num text-muted">{{ section_counts.activity }}</span>
+			</li>
+		</ul>
+		<div class="card-footer bg-transparent small text-muted">
+			Every one of these lists is built from this shop alone. Open a record to
+			read it in full.
+		</div>
+	</div>
+</div>
+	</div>
+</div>
+{% endblock %}

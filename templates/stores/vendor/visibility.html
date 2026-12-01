@@ -1,0 +1,61 @@
+{% extends "stores/vendor/_base.html" %}
+{% block title %}Visibility{% endblock %}
+{% block panel_title %}Where you appear{% endblock %}
+
+{% block panel %}
+<div class="row g-4">
+	<div class="col-lg-5">
+		<form method="post">
+			{% csrf_token %}
+
+			<div class="form-check mb-3">
+				<input class="form-check-input" type="checkbox" name="is_listed_in_directory" id="is_listed_in_directory"
+					   {% if store.is_listed_in_directory %}checked{% endif %}>
+				<label class="form-check-label" for="is_listed_in_directory">
+					List {{ store.name }} in the shops directory
+				</label>
+				<div class="form-text">/stores/shops/ &mdash; the page of shops.</div>
+			</div>
+
+			<div class="form-check mb-3">
+				<input class="form-check-input" type="checkbox" name="is_listed_in_catalog" id="is_listed_in_catalog"
+					   {% if store.is_listed_in_catalog %}checked{% endif %}>
+				<label class="form-check-label" for="is_listed_in_catalog">
+					Include my products in the platform catalog
+				</label>
+				<div class="form-text">/stores/catalog/ &mdash; the cross-shop product page.</div>
+			</div>
+
+			<div class="alert alert-light border small">
+				These two are independent. Turning one off does not turn the other off,
+				and buyers never see a shop you have not listed.
+			</div>
+
+			<button type="submit" class="btn btn-primary">Save shop visibility</button>
+		</form>
+	</div>
+
+	<div class="col-lg-7">
+		<h2 class="h6">Hide individual products from the catalog</h2>
+		<p class="small text-muted">
+			Tick a product to keep it out of the platform catalog while leaving it in your
+			own shop. It stays purchasable from your storefront either way.
+		</p>
+		<form method="post">
+			{% csrf_token %}
+			<input type="hidden" name="is_listed_in_directory" value="{% if store.is_listed_in_directory %}on{% endif %}">
+			<input type="hidden" name="is_listed_in_catalog" value="{% if store.is_listed_in_catalog %}on{% endif %}">
+			{% for product in products %}
+			<div class="form-check mb-1">
+				<input class="form-check-input" type="checkbox" name="hidden_product_ids" value="{{ product.pk }}"
+					   id="product_{{ product.pk }}" {% if product.is_listed_in_catalog is False %}checked{% endif %}>
+				<label class="form-check-label" for="product_{{ product.pk }}">{{ product.name }}</label>
+			</div>
+			{% empty %}
+			<p class="text-muted small">No products yet.</p>
+			{% endfor %}
+			<button type="submit" class="btn btn-outline-secondary btn-sm mt-2">Save product visibility</button>
+		</form>
+	</div>
+</div>
+{% endblock %}

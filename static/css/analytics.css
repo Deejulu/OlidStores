@@ -1,0 +1,454 @@
+/* Shared analytics chrome.
+
+These are the SAME rules the existing analytics page carries inline - light
+glass card, rainbow top bar, animated slide-in. They were copied verbatim rather
+than redesigned: an earlier version of this file used a dark gradient, which is
+why the all-shops index looked like it belonged to a different site.
+
+Kept here so the index and the detail page cannot drift apart again. The copy
+inside analytics.html is redundant but identical, so nothing changes visually;
+fold the two together when that page is next edited.
+*/
+
+.analytics-header {
+    background: linear-gradient(135deg,
+        rgba(255, 255, 255, 0.95) 0%,
+        rgba(255, 255, 255, 0.88) 100%);
+    backdrop-filter: blur(20px);
+    color: #1e293b;
+    padding: 3.5rem 3rem;
+    border-radius: 32px;
+    margin-bottom: 2.5rem;
+    box-shadow:
+        0 20px 60px rgba(99, 102, 241, 0.12),
+        0 8px 24px rgba(99, 102, 241, 0.06),
+        inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    animation: slideIn 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.analytics-header::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 5px;
+    background: linear-gradient(90deg,
+        #6366f1 0%,
+        #8b5cf6 25%,
+        #ec4899 50%,
+        #f59e0b 75%,
+        #10b981 100%);
+    background-size: 200% 100%;
+    animation: gradientMove 3s ease infinite;
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-40px) scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes gradientMove {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+.analytics-header h1 {
+    font-size: 2.75rem;
+    font-weight: 800;
+    margin: 0;
+    background: linear-gradient(135deg, #1e293b 0%, #475569 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -0.025em;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.analytics-header h1 .header-icon {
+    font-size: 2.75rem;
+    background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+/* The breadcrumb back to the shop list sits inside the heading, so it has to
+   carry a colour or it disappears against the clipped heading text. */
+.analytics-header .header-breadcrumb {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #6366f1;
+    text-decoration: none;
+    margin-right: .25rem;
+    align-self: flex-start;
+}
+
+.analytics-header .header-breadcrumb:hover {
+    color: #8b5cf6;
+    text-decoration: underline;
+}
+
+.analytics-subtitle {
+    margin: .75rem 0 0;
+    font-size: 1.05rem;
+    color: #64748b;
+    font-weight: 500;
+}
+
+/* All-shops analytics: keep the heading and summary cards consistent with
+   the standard admin page layout. Keep these selectors local to this page. */
+.analytics-store-index {
+    padding: 1rem 0.5rem 2rem;
+}
+
+.analytics-store-index .analytics-header {
+    padding: 0;
+    margin-bottom: 1.25rem;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+    animation: none;
+}
+
+.analytics-store-index .analytics-header::before {
+    display: none;
+}
+
+.analytics-store-index .analytics-header h1 {
+    color: #212529;
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    font-size: 1.75rem;
+    font-weight: 500;
+    letter-spacing: normal;
+    gap: 0.5rem;
+}
+
+.analytics-store-index .analytics-header h1 .header-icon {
+    color: var(--theme-primary, #667eea);
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    font-size: 1.35rem;
+}
+
+.analytics-store-index .analytics-subtitle {
+    margin-top: 0;
+    color: #6c757d;
+    font-size: 0.875rem;
+    font-weight: 400;
+}
+
+.analytics-store-index .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.analytics-store-index .stat-card {
+    min-width: 0;
+    padding: 1.25rem 1.35rem;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    box-shadow: 0 2px 8px rgba(31, 41, 55, 0.045);
+    animation: none;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.analytics-store-index .stat-card::before {
+    display: none;
+}
+
+.analytics-store-index .stat-card:hover {
+    transform: none;
+    border-color: var(--theme-primary, #667eea);
+    box-shadow: 0 5px 16px rgba(31, 41, 55, 0.08);
+}
+
+.analytics-store-index .stat-card-title {
+    gap: 0.55rem;
+    margin: 0 0 0.6rem;
+    color: #64748b;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    text-transform: none;
+}
+
+.analytics-store-index .stat-card-title i {
+    color: var(--theme-primary, #667eea);
+    font-size: 1rem;
+}
+
+.analytics-store-index .stat-card-value {
+    color: #1f2937;
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    font-size: clamp(1.4rem, 2.2vw, 1.9rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.analytics-store-index .table-card,
+.analytics-store-index .empty-state {
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    box-shadow: 0 2px 8px rgba(31, 41, 55, 0.045);
+    animation: none;
+}
+
+.analytics-store-index .table-card .table {
+    min-width: 940px;
+    margin-bottom: 0;
+    color: #374151;
+}
+
+.analytics-store-index .table-card thead th {
+    padding: 0.9rem 1rem;
+    color: #4b5563;
+    background: #f8fafc;
+    border-bottom: 1px solid #e5e7eb;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.035em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.analytics-store-index .table-card tbody td {
+    padding: 0.9rem 1rem;
+    border-bottom: 1px solid #eef0f3;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+.analytics-store-index .table-card tbody tr {
+    transition: background-color 0.15s ease;
+}
+
+.analytics-store-index .table-card tbody tr:hover {
+    background: #f8fafc;
+}
+
+.analytics-store-index .table-card tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.analytics-store-index .shop-name {
+    color: #1f2937;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.analytics-store-index .shop-name:hover {
+    color: var(--theme-primary, #667eea);
+}
+
+.analytics-store-index .shop-slug {
+    margin-top: 0.15rem;
+    color: #9ca3af;
+    font-size: 0.78rem;
+}
+
+.analytics-store-index .status-badge {
+    display: inline-block;
+    padding: 0.28rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.analytics-store-index .status-active { background: #ecfdf5; color: #047857; }
+.analytics-store-index .status-suspended { background: #fef2f2; color: #b91c1c; }
+.analytics-store-index .status-draft { background: #f3f4f6; color: #4b5563; }
+.analytics-store-index .status-other { background: #fffbeb; color: #b45309; }
+
+.analytics-store-index .platform-badge {
+    display: inline-block;
+    margin-left: 0.35rem;
+    padding: 0.18rem 0.5rem;
+    border-radius: 999px;
+    background: #eef2ff;
+    color: #4f46e5;
+    font-size: 0.68rem;
+    font-weight: 600;
+    vertical-align: middle;
+}
+
+.analytics-store-index .btn-open {
+    display: inline-block;
+    padding: 0.38rem 0.8rem;
+    border: 1px solid #d1d5db;
+    border-radius: 7px;
+    color: #374151;
+    background: #fff;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.analytics-store-index .btn-open:hover {
+    color: var(--theme-primary, #667eea);
+    border-color: var(--theme-primary, #667eea);
+    background: #f8fafc;
+}
+
+.analytics-store-index .empty-state {
+    padding: 3rem 1.5rem;
+    color: #64748b;
+    text-align: center;
+}
+
+.analytics-store-index .empty-state i {
+    color: var(--theme-primary, #667eea);
+    font-size: 2rem;
+}
+
+.analytics-store-index .analytics-footnote {
+    max-width: 80ch;
+    margin: 1rem 0 0;
+    color: #6b7280;
+    font-size: 0.82rem;
+    line-height: 1.55;
+}
+
+html.dark-mode .analytics-store-index .stat-card,
+body.dark-mode .analytics-store-index .stat-card,
+html.dark-mode .analytics-store-index .table-card,
+body.dark-mode .analytics-store-index .table-card,
+html.dark-mode .analytics-store-index .empty-state,
+body.dark-mode .analytics-store-index .empty-state {
+    color: #e5e7eb;
+    background: #1f2937;
+    border-color: #374151;
+}
+
+html.dark-mode .analytics-store-index .stat-card-title,
+body.dark-mode .analytics-store-index .stat-card-title,
+html.dark-mode .analytics-store-index .analytics-footnote,
+body.dark-mode .analytics-store-index .analytics-footnote {
+    color: #9ca3af;
+}
+
+html.dark-mode .analytics-store-index .stat-card-value,
+body.dark-mode .analytics-store-index .stat-card-value,
+html.dark-mode .analytics-store-index .shop-name,
+body.dark-mode .analytics-store-index .shop-name,
+html.dark-mode .analytics-store-index .table-card .table,
+body.dark-mode .analytics-store-index .table-card .table {
+    color: #f3f4f6;
+}
+
+html.dark-mode .analytics-store-index .table-card thead th,
+body.dark-mode .analytics-store-index .table-card thead th {
+    color: #d1d5db;
+    background: #111827;
+    border-color: #374151;
+}
+
+html.dark-mode .analytics-store-index .table-card tbody td,
+body.dark-mode .analytics-store-index .table-card tbody td {
+    border-color: #374151;
+}
+
+html.dark-mode .analytics-store-index .table-card tbody tr:hover,
+body.dark-mode .analytics-store-index .table-card tbody tr:hover {
+    background: #273449;
+}
+
+html.dark-mode .analytics-store-index .shop-slug,
+body.dark-mode .analytics-store-index .shop-slug {
+    color: #9ca3af;
+}
+
+html.dark-mode .analytics-store-index .btn-open,
+body.dark-mode .analytics-store-index .btn-open {
+    color: #e5e7eb;
+    background: #1f2937;
+    border-color: #4b5563;
+}
+
+@media (max-width: 900px) {
+    .analytics-store-index .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 575.98px) {
+    .analytics-store-index {
+        padding: 0.5rem 0 1.5rem;
+    }
+
+    .analytics-store-index .analytics-header {
+        padding: 0;
+        margin-bottom: 1rem;
+    }
+
+    .analytics-store-index .analytics-header h1 {
+        font-size: 1.5rem;
+    }
+
+    .analytics-store-index .analytics-header h1 .header-icon {
+        font-size: 1.15rem;
+    }
+
+    .analytics-store-index .analytics-subtitle {
+        font-size: 0.88rem;
+    }
+
+    .analytics-store-index .stats-grid {
+        gap: 0.65rem;
+        margin-bottom: 1rem;
+    }
+
+    .analytics-store-index .stat-card {
+        padding: 0.95rem 0.85rem;
+        border-radius: 12px;
+    }
+
+    .analytics-store-index .stat-card-title {
+        font-size: 0.75rem;
+    }
+
+    .analytics-store-index .stat-card-value {
+        font-size: clamp(1.15rem, 5vw, 1.5rem);
+    }
+
+    .analytics-store-index .table-card {
+        border-radius: 12px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .analytics-store-index *,
+    .analytics-store-index *::before,
+    .analytics-store-index *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+}

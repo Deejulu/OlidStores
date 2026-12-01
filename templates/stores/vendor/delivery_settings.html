@@ -1,0 +1,174 @@
+{% extends "stores/vendor/_base.html" %}
+{% block panel %}
+<style>
+.dlv-card{background:#fff;border:1.5px solid #e5e7eb;border-radius:14px;padding:1.5rem;margin-bottom:1.25rem}
+.dlv-card h5{margin:0 0 .35rem;font-weight:700;color:#111827;display:flex;align-items:center;gap:.5rem}
+.dlv-hint{font-size:.85rem;color:#6b7280;margin-bottom:1.25rem}
+.dlv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1rem}
+.dlv-label{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#374151;margin-bottom:.35rem;display:block}
+.dlv-input{width:100%;padding:.55rem .7rem;border:1.5px solid #d1d5db;border-radius:9px;font-size:.9rem;background:#fff}
+.dlv-input:focus{outline:none;border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.dlv-btn{padding:.65rem 1.2rem;border-radius:10px;font-weight:600;border:none;cursor:pointer;font-size:.9rem;display:inline-flex;align-items:center;gap:.4rem}
+.dlv-btn-primary{background:#1f2937;color:#fff}
+.dlv-btn-ghost{background:#fff;color:#374151;border:1.5px solid #d1d5db}
+.dlv-table{width:100%;font-size:.85rem;border-collapse:collapse}
+.dlv-table th,.dlv-table td{padding:.5rem .6rem;border-bottom:1px solid #f3f4f6;text-align:left}
+.dlv-table th{font-size:.7rem;text-transform:uppercase;letter-spacing:.4px;color:#6b7280}
+.dlv-note{font-size:.78rem;color:#6b7280;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:.6rem .75rem;margin-top:.75rem}
+</style>
+
+<div class="dlv-wrap">
+    <div class="dlv-card">
+        <h5><i class="bi bi-palette"></i> Shop branding</h5>
+        <p class="dlv-hint">Logo, layout and font for your shop name. Shown across your storefront.</p>
+        <form method="post" action="" enctype="multipart/form-data">
+            {% csrf_token %}
+            <input type="hidden" name="theme_color" value="{{ store.theme_color }}">
+            {% if store.logo %}
+            <div class="mb-2"><img src="{{ store.logo.url }}" alt="logo" style="max-height:60px;"></div>
+            {% endif %}
+            <div class="dlv-grid">
+                <div>
+                    <label class="dlv-label" for="logo">Logo</label>
+                    <input type="file" name="logo" id="logo" class="dlv-input" accept="image/*">
+                </div>
+                <div>
+                    <label class="dlv-label" for="layout">Layout</label>
+                    <select name="layout" id="layout" class="dlv-input">
+                        {% for value,label in store.LAYOUT_CHOICES %}
+                        <option value="{{ value }}" {% if store.layout == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="dlv-label" for="shop_font_family">Shop name font</label>
+                    <select name="shop_font_family" id="shop_font_family" class="dlv-input">
+                        {% for value,label in store.FONT_FAMILY_CHOICES %}
+                        <option value="{{ value }}" {% if store.shop_font_family == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="dlv-label" for="shop_font_style">Shop name style</label>
+                    <select name="shop_font_style" id="shop_font_style" class="dlv-input">
+                        {% for value,label in store.FONT_STYLE_CHOICES %}
+                        <option value="{{ value }}" {% if store.shop_font_style == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="mt-3"><button type="submit" class="dlv-btn dlv-btn-primary"><i class="bi bi-check-circle"></i> Save branding</button></div>
+        </form>
+    </div>
+
+    <div class="dlv-card">
+        <h5><i class="bi bi-geo-alt-fill"></i> Shop colour</h5>
+        <p class="dlv-hint">The accent colour customers see on your shop page. Leave it blank to use the platform default.</p>
+        <form method="post" action="">
+            {% csrf_token %}
+            <div class="dlv-grid">
+                <div>
+                    <label class="dlv-label" for="theme_color">Accent colour</label>
+                    <input type="color" name="theme_color" id="theme_color" class="dlv-input" value="{{ store.theme_color|default:'#2563eb' }}">
+                </div>
+            </div>
+            <p class="dlv-note">Current value: <code>{{ store.theme_color|default:'(platform default)' }}</code></p>
+            <div class="mt-3"><button type="submit" class="dlv-btn dlv-btn-primary"><i class="bi bi-check-circle"></i> Save colour</button></div>
+        </form>
+    </div>
+
+    <div class="dlv-card">
+        <h5><i class="bi bi-truck"></i> Delivery location &amp; pricing</h5>
+        <p class="dlv-hint">
+            Set your base location once. Every other place is priced from it by distance, so nearer customers pay less.
+            The base price is for a <strong>Small</strong> item delivered to your base location.
+            Leave the Medium/Large fields blank to derive them automatically (×1.30 / ×1.80).
+        </p>
+        <form method="post" action="">
+            {% csrf_token %}
+            <input type="hidden" name="theme_color" value="{{ store.theme_color }}">
+            <div class="dlv-grid">
+                <div>
+                    <label class="dlv-label" for="base_state">Base state</label>
+                    <select name="base_state" id="base_state" class="dlv-input" onchange="dlvReloadLgas()">
+                        {% for s in cms_states %}
+                        <option value="{{ s }}" {% if s == delivery_settings.base_state %}selected{% endif %}>{{ s }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="dlv-label" for="base_lga">Base LGA</label>
+                    <select name="base_lga" id="base_lga" class="dlv-input">
+                        {% for l in cms_base_lgas %}
+                        <option value="{{ l }}" {% if l == delivery_settings.base_lga %}selected{% endif %}>{{ l }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="dlv-label" for="base_price">Base price (Small item)</label>
+                    <input type="number" name="base_price" id="base_price" class="dlv-input" step="50" min="0" value="{{ delivery_settings.base_price|floatformat:0 }}">
+                </div>
+                <div>
+                    <label class="dlv-label" for="base_price_medium">Base price (Medium item)</label>
+                    <input type="number" name="base_price_medium" id="base_price_medium" class="dlv-input" step="50" min="0" value="{{ delivery_settings.base_price_medium|floatformat:0|default:'' }}">
+                </div>
+                <div>
+                    <label class="dlv-label" for="base_price_large">Base price (Large item)</label>
+                    <input type="number" name="base_price_large" id="base_price_large" class="dlv-input" step="50" min="0" value="{{ delivery_settings.base_price_large|floatformat:0|default:'' }}">
+                </div>
+                <div>
+                    <label class="dlv-label" for="rounding_step">Round to nearest</label>
+                    <input type="number" name="rounding_step" id="rounding_step" class="dlv-input" step="10" min="1" value="{{ delivery_settings.rounding_step|floatformat:0 }}">
+                </div>
+            </div>
+
+            {% if base_coords and base_coords.0 %}
+            <p class="dlv-note"><i class="bi bi-crosshair"></i> Base coordinates: {{ base_coords.0 }}, {{ base_coords.1 }}</p>
+            {% endif %}
+
+            <div class="mt-3">
+                <div class="dlv-label mb-1">Distance bands for this shop</div>
+                <table class="dlv-table">
+                    <thead><tr><th>Band</th><th>Multiplier</th><th>Up to (km)</th></tr></thead>
+                    <tbody>
+                        {% for z in zones %}
+                        <tr>
+                            <td>{{ z.name }}</td>
+                            <td>x{{ z.multiplier }}</td>
+                            <td>{% if z.max_km %}{{ z.max_km }} km{% else %}catch-all{% endif %}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <p class="dlv-note">Distance bands are assigned automatically from your base location.</p>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 align-items-center mt-3">
+                <button type="submit" class="dlv-btn dlv-btn-primary"><i class="bi bi-check-circle"></i> Save delivery settings</button>
+                <button type="submit" name="recalculate" value="1" class="dlv-btn dlv-btn-ghost"><i class="bi bi-arrow-repeat"></i> Save &amp; recalculate zones</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function dlvReloadLgas() {
+    const state = document.getElementById('base_state').value;
+    const sel = document.getElementById('base_lga');
+    if (!state || !sel) return;
+    sel.innerHTML = '<option>Loading...</option>';
+    fetch('/delivery/lgas/api/?state=' + encodeURIComponent(state) + '&all=1')
+        .then(r => r.json())
+        .then(data => {
+            sel.innerHTML = '';
+            (data.lgas || []).forEach(item => {
+                const opt = document.createElement('option');
+                opt.value = item.lga;
+                opt.textContent = item.lga;
+                sel.appendChild(opt);
+            });
+        })
+        .catch(() => { sel.innerHTML = '<option>Could not load LGAs</option>'; });
+}
+</script>
+{% endblock %}

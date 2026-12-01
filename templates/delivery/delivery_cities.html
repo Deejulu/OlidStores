@@ -1,0 +1,202 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load humanize %}
+{% block content %}
+<style>
+.dp-header { background: linear-gradient(135deg, #059669 0%, #0d9488 100%); padding: 2.5rem 0; margin: -2rem -2rem 2rem -2rem; color: #fff; border-radius: 0; }
+.dp-header h1 { font-size: 2rem; font-weight: 700; margin: 0 0 .5rem; display: flex; align-items: center; gap: 1rem; }
+.dp-header h1 i { font-size: 2.5rem; opacity: .9; }
+.dp-header p { margin: 0; opacity: .95; }
+.dp-card { background: #fff; border-radius: 16px; box-shadow: 0 2px 12px rgba(0,0,0,.08); padding: 2rem; border: 1px solid #e5e7eb; margin-bottom: 2rem; }
+.dp-card h3 { font-size: 1.2rem; font-weight: 700; color: #1f2937; margin: 0 0 1rem; padding-bottom: .75rem; border-bottom: 2px solid #f3f4f6; display: flex; align-items: center; gap: .6rem; }
+.dp-card h3 i { color: #059669; }
+.dp-nav { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.dp-nav a { padding: .5rem 1rem; border-radius: 999px; background: #f3f4f6; color: #374151; text-decoration: none; font-weight: 600; font-size: .88rem; }
+.dp-nav a:hover { background: #059669; color: #fff; }
+.dp-nav a.active { background: #059669; color: #fff; }
+.dp-table { width: 100%; border-collapse: collapse; }
+.dp-table th, .dp-table td { padding: .7rem .9rem; text-align: left; border-bottom: 1px solid #e5e7eb; }
+.dp-table thead th { font-size: .78rem; text-transform: uppercase; letter-spacing: .5px; color: #6b7280; background: #f9fafb; }
+.dp-badge { display: inline-block; padding: .2rem .55rem; border-radius: 999px; font-size: .72rem; font-weight: 700; }
+.dp-inherit { background: #f3f4f6; color: #4b5563; }
+.dp-kind { background: #e0f2fe; color: #075985; }
+.dp-child-indent { color: #059669; font-weight: 700; margin-right: .15rem; }
+.dp-off { background: #fee2e2; color: #b91c1c; }
+.dp-on { background: #dcfce7; color: #15803d; }
+.dp-input { width: 100%; padding: .5rem .65rem; border: 2px solid #e5e7eb; border-radius: 8px; font-size: .9rem; }
+.dp-input:focus { outline: none; border-color: #059669; box-shadow: 0 0 0 3px rgba(5,150,105,.12); }
+.dp-btn { padding: .6rem 1.2rem; border-radius: 10px; font-weight: 700; border: none; cursor: pointer; font-size: .9rem; display: inline-flex; align-items: center; gap: .4rem; }
+.dp-btn-primary { background: linear-gradient(135deg, #059669 0%, #0d9488 100%); color: #fff; }
+.dp-btn-danger { background: #fee2e2; color: #b91c1c; }
+.dp-note { background: #eff6ff; border: 2px solid #93c5fd; border-radius: 12px; padding: 1rem 1.25rem; color: #1e3a8a; margin-bottom: 1.5rem; display: flex; gap: .75rem; align-items: flex-start; }
+.dp-note i { font-size: 1.4rem; color: #2563eb; flex-shrink: 0; }
+</style>
+
+<div class="dp-header">
+    <div class="container">
+        <h1><i class="bi bi-buildings"></i> Major Cities</h1>
+        <p>{{ total_cities }} well-known cities customers can pick instead of - or as well as - an LGA.</p>
+    </div>
+</div>
+
+<div class="container pb-5">
+    <div class="dp-nav">
+        <a href="{% url 'admin_dashboard:delivery_pricing' %}"><i class="bi bi-calculator"></i> Pricing</a>
+        <a href="{% url 'admin_dashboard:delivery_zones' %}"><i class="bi bi-signpost-split"></i> Zones</a>
+        <a href="{% url 'admin_dashboard:delivery_locations' %}"><i class="bi bi-geo-alt"></i> Locations</a>
+        <a href="{% url 'admin_dashboard:delivery_cities' %}" class="active"><i class="bi bi-buildings"></i> Cities</a>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'success' }}">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="dp-note">
+        <i class="bi bi-info-circle-fill"></i>
+        <div>
+            A city with a <strong>zone set</strong> uses that zone, overriding the LGA's.
+            A city with <strong>no zone</strong> falls back to the LGA zone the customer picked.
+            If they pick only a city and it has no zone, the area cannot be priced - so give
+            your most important cities an explicit zone.
+        </div>
+    </div>
+
+    <div class="dp-card">
+        <h3><i class="bi bi-{% if editing %}pencil{% else %}plus-circle{% endif %}"></i> {% if editing %}Edit city{% else %}Add a city{% endif %}</h3>
+        <form method="post">
+            {% csrf_token %}
+                <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">State</label>
+                    {{ city_form.state }}
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">City / town name</label>
+                    {{ city_form.city }}
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-semibold">Type</label>
+                    {{ city_form.kind }}
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-semibold">Inside which city</label>
+                    {{ city_form.parent }}
+                    <div class="form-text">Only for a district or area</div>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-semibold">LGA this place is in</label>
+                    {{ city_form.lga }}
+                    <div class="form-text">{{ city_form.lga.help_text }}</div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">{{ city_form.zone.label }}</label>
+                    {{ city_form.zone }}
+                    <div class="form-text">{{ city_form.zone.help_text }}</div>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <div class="form-check mb-2">
+                        {{ city_form.is_active }}
+                        <label class="form-check-label fw-semibold" for="{{ city_form.is_active.id_for_label }}">
+                            Show at checkout
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-3 d-flex gap-2">
+                <button type="submit" class="dp-btn dp-btn-primary">
+                    <i class="bi bi-check-circle"></i> {% if editing %}Save changes{% else %}Add city{% endif %}
+                </button>
+                {% if editing %}
+                <a href="{% url 'admin_dashboard:delivery_cities' %}?state={{ editing.state }}" class="dp-btn" style="background:#f3f4f6;color:#374151;">Cancel</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <div class="dp-card">
+        <h3><i class="bi bi-list-ul"></i> Cities</h3>
+        <form method="get" class="row g-3 align-items-end mb-3">
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">State</label>
+                <select name="state" class="dp-input" onchange="this.form.submit()">
+                    {% for s in states %}
+                    <option value="{{ s }}" {% if s == selected_state %}selected{% endif %}>{{ s }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </form>
+
+        <div class="table-responsive">
+            <table class="dp-table">
+                <thead>
+                    <tr>
+                        <th>Place</th>
+                        <th>Type</th>
+                        <th>LGA</th>
+                        <th>Zone used</th>
+                        <th>Checkout</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for city in cities %}
+                    <tr>
+                        <td class="fw-semibold">
+                            {% if city.parent_id %}<span class="dp-child-indent">└</span>{% endif %}
+                            {{ city.city }}
+                            {% if city.parent_id %}
+                                <div class="text-muted small">inside {{ city.parent.city }}</div>
+                            {% endif %}
+                            {% if not city.is_active %}
+                                <span class="dp-badge dp-off">hidden</span>
+                            {% endif %}
+                        </td>
+                        <td><span class="dp-badge dp-kind">{{ city.get_kind_display }}</span></td>
+                        <td>
+                            {% if city.lga %}
+                                {{ city.lga.lga }}
+                            {% else %}
+                                <span class="dp-badge dp-inherit">not linked</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if city.zone %}
+                                {{ city.zone.name }} <span class="text-muted">&times;{{ city.zone.multiplier }}</span>
+                            {% else %}
+                                <span class="dp-badge dp-inherit">Uses LGA zone</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if city.zone %}
+                                <span class="dp-badge {% if city.zone.is_available %}dp-on{% else %}dp-off{% endif %}">
+                                    {% if city.zone.is_available %}Available{% else %}Off{% endif %}
+                                </span>
+                            {% else %}
+                                <span class="text-muted small">depends on LGA</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <a href="?state={{ city.state }}&edit={{ city.pk }}" class="dp-btn dp-btn-primary py-1 px-3">
+                                <i class="bi bi-pencil"></i> Edit
+                            </a>
+                            <form method="post" style="display:inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="delete" value="{{ city.pk }}">
+                                <button type="submit" class="dp-btn dp-btn-danger py-1 px-3 ms-1"
+                                        onclick="return confirm('Remove {{ city.city }} from the city list?')">
+                                    <i class="bi bi-trash"></i> Remove
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" class="text-center text-muted py-4">No places listed for {{ selected_state }}. Add one above.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

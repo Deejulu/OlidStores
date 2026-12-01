@@ -1,0 +1,141 @@
+{% extends 'stores/vendor/_base.html' %}
+{% load static %}
+{% block title %}Bulk Add Products{% endblock %}
+{% block extra_css %}
+<style>
+.bk-wrap { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+.bk-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; }
+.bk-header h2 { margin: 0; font-weight: 800; color: #1e293b; }
+.bk-card { background: #fff; border-radius: 16px; box-shadow: 0 4px 24px rgba(0,0,0,.08); padding: 1.75rem; margin-bottom: 1.5rem; }
+.bk-setup { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; align-items: end; }
+.bk-setup .field label { display: block; font-weight: 700; font-size: .85rem; color: #475569; margin-bottom: .4rem; text-transform: uppercase; letter-spacing: .04em; }
+.bk-setup .field select { width: 100%; padding: .65rem .9rem; border: 2px solid #e2e8f0; border-radius: 10px; font-size: .95rem; background: #f8fafc; transition: border-color .2s, box-shadow .2s; }
+.bk-setup .field select:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,.15); }
+.bk-row-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; position: relative; }
+.bk-row-card .row-num { position: absolute; top: .75rem; right: 1rem; font-size: .75rem; font-weight: 700; color: #94a3b8; }
+.bk-row-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.bk-row-grid .full { grid-column: 1 / -1; }
+.bk-row-grid .quad { display: grid; grid-template-columns: repeat(4, 1fr); gap: .75rem; }
+.bk-row-grid .field label { display: block; font-size: .78rem; font-weight: 600; color: #64748b; margin-bottom: .25rem; }
+.bk-row-grid .field input, .bk-row-grid .field select, .bk-row-grid .field textarea { width: 100%; padding: .5rem .7rem; border: 1.5px solid #e2e8f0; border-radius: 8px; font-size: .9rem; background: #fff; transition: border-color .2s; }
+.bk-row-grid .field input:focus, .bk-row-grid .field select:focus, .bk-row-grid .field textarea:focus { outline: none; border-color: #667eea; }
+.bk-row-grid .field textarea { resize: vertical; min-height: 60px; }
+.bk-row-grid .field.file input { padding: .35rem; }
+.bk-actions { display: flex; gap: .75rem; margin-top: 1rem; }
+.bk-btn-primary { background: linear-gradient(135deg, #667eea, #4f46e5); color: #fff; border: none; padding: .75rem 1.5rem; border-radius: 10px; font-weight: 700; font-size: .95rem; cursor: pointer; transition: transform .2s, box-shadow .2s; }
+.bk-btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(102,126,234,.35); }
+.bk-btn-secondary { background: #fff; color: #475569; border: 2px solid #e2e8f0; padding: .75rem 1.5rem; border-radius: 10px; font-weight: 600; font-size: .95rem; text-decoration: none; display: inline-flex; align-items: center; }
+.bk-btn-secondary:hover { background: #f8fafc; }
+.bk-error { color: #ef4444; font-size: .8rem; margin-top: .25rem; }
+@media (max-width: 768px) {
+    .bk-setup { grid-template-columns: 1fr; }
+    .bk-row-grid { grid-template-columns: 1fr; }
+    .bk-row-grid .quad { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 520px) {
+    .bk-row-grid .quad { grid-template-columns: 1fr; }
+}
+</style>
+{% endblock %}
+{% block content %}
+<div class="bk-wrap">
+    <div class="bk-header">
+        <h2>Bulk Add Products</h2>
+        <a href="{% url 'stores_vendor:products' %}" class="bk-btn-secondary">← Back to Products</a>
+    </div>
+
+    {% if messages %}
+    {% for m in messages %}
+    <div class="alert alert-{{ m.tags|default:'info' }} alert-dismissible fade show" role="alert">
+        {{ m }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    <div class="bk-card">
+        <form method="get" class="bk-setup">
+            <div class="field">
+                <label>Category</label>
+                <select name="category" onchange="this.form.submit()">
+                    <option value="">Select category...</option>
+                    {% for c in categories %}
+                    <option value="{{ c.id }}" {% if selected_category and selected_category.id == c.id %}selected{% endif %}>{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label>Number of products</label>
+                <select name="count" onchange="this.form.submit()">
+                    {% for n in "12345678910" %}
+                    <option value="{{ forloop.counter }}" {% if count == forloop.counter %}selected{% endif %}>{{ forloop.counter }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </form>
+    </div>
+
+    {% if not selected_category %}
+    <div class="bk-card" style="text-align:center; color:#64748b;">
+        <p class="mb-0">Select a category above to start adding products.</p>
+    </div>
+    {% else %}
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="hidden" name="category" value="{{ selected_category.id }}">
+        <input type="hidden" name="count" value="{{ count }}">
+        {{ formset.management_form }}
+
+        {% for form in formset %}
+        <div class="bk-row-card">
+            <span class="row-num">Row {{ forloop.counter }}</span>
+            <div class="bk-row-grid">
+                <div class="field">
+                    <label>Name *</label>
+                    {{ form.name }}
+                    {% if form.name.errors %}<div class="bk-error">{{ form.name.errors|join:", " }}</div>{% endif %}
+                </div>
+                <div class="field">
+                    <label>Price *</label>
+                    {{ form.price }}
+                    {% if form.price.errors %}<div class="bk-error">{{ form.price.errors|join:", " }}</div>{% endif %}
+                </div>
+                <div class="field full">
+                    <label>Description</label>
+                    {{ form.description }}
+                    {% if form.description.errors %}<div class="bk-error">{{ form.description.errors|join:", " }}</div>{% endif %}
+                </div>
+                <div class="quad full">
+                    <div class="field">
+                        <label>Size</label>
+                        {{ form.size }}
+                    </div>
+                    <div class="field">
+                        <label>Stock</label>
+                        {{ form.stock }}
+                    </div>
+                    <div class="field">
+                        <label>Reorder</label>
+                        {{ form.reorder_level }}
+                    </div>
+                    <div class="field file">
+                        <label>Image</label>
+                        {{ form.image }}
+                        {% if form.image.errors %}<div class="bk-error">{{ form.image.errors|join:", " }}</div>{% endif %}
+                    </div>
+                </div>
+            </div>
+            {% if form.non_field_errors %}
+            <div class="bk-error mt-2">{{ form.non_field_errors|join:", " }}</div>
+            {% endif %}
+        </div>
+        {% endfor %}
+
+        <div class="bk-actions">
+            <button type="submit" class="bk-btn-primary">Save Products</button>
+            <a href="{% url 'stores_vendor:products' %}" class="bk-btn-secondary">Cancel</a>
+        </div>
+    </form>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "stores/vendor/_base.html" %}
+{% block title %}Remove {{ product.name }}?{% endblock %}
+
+{% block panel %}
+<div class="alert alert-warning">
+	<p class="mb-2"><strong>Remove {{ product.name }}?</strong></p>
+	<p class="mb-0 small">
+		It disappears from your shop immediately. Past orders keep a record of it.
+	</p>
+</div>
+
+<form method="post">
+	{% csrf_token %}
+	<button type="submit" class="btn btn-danger">Yes, remove it</button>
+	<a href="{% url 'stores_vendor:products' %}" class="btn btn-outline-secondary">Keep it</a>
+</form>
+{% endblock %}

@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Personal Vendor Analytics{% endblock %}
+
+{% comment %}
+Personal Vendor Analytics - every shop listed, each linking to its own report.
+
+Extends the SAME 'base.html' the owner's analytics page uses, deliberately. That
+is what makes the heading render in the site's serif webfont on the same
+lavender background, instead of the admin shell's sans-serif. An earlier
+version extended admin_dashboard/base.html and the header read as a different
+product even though the card CSS matched.
+
+The header and card styling comes from static/css/vendor-analytics.css; the
+owner's page carries the same rules inline in its own template.
+{% endcomment %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/vendor-analytics.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="analytics-page">
+<div class="container">
+<div class="vga-page">
+
+    <div class="analytics-header">
+        <h1>
+            <i class="bi bi-person-lines-fill header-icon"></i>
+            <div>
+                Personal Vendor Analytics
+                <div class="analytics-subtitle">
+                    <span>Choose a vendor to see that shop's own analytics.</span>
+                    <span class="analytics-live">Live</span>
+                </div>
+            </div>
+        </h1>
+        <div class="vga-meta">
+            <i class="bi bi-calendar3"></i>
+            Showing: {{ start_date|date:"M d, Y" }} - {{ end_date|date:"M d, Y" }}
+        </div>
+    </div>
+
+    <!-- Filters live in their own card, as they do on the owner's page, so the
+         header stays the same height as every other analytics header. -->
+    <div class="controls-card">
+        <form method="get" class="vga-controls">
+            <div class="vga-field">
+                <label><i class="bi bi-calendar"></i> Start date</label>
+                <input type="date" name="start" value="{{ start_date|date:'Y-m-d' }}">
+            </div>
+            <div class="vga-field">
+                <label><i class="bi bi-calendar-check"></i> End date</label>
+                <input type="date" name="end" value="{{ end_date|date:'Y-m-d' }}">
+            </div>
+            <button type="submit" class="vga-apply">
+                <i class="bi bi-funnel-fill"></i> Apply Filters
+            </button>
+            <a href="{% url 'admin_dashboard:vendor_analytics_general' %}" class="vga-switch">
+                <i class="bi bi-graph-up"></i> General Vendor Analytics
+            </a>
+        </form>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <p class="stat-card-title"><i class="bi bi-shop"></i> Shops</p>
+            <p class="stat-card-value">{{ totals.shops }}</p>
+        </div>
+        <div class="stat-card">
+            <p class="stat-card-title"><i class="bi bi-receipt"></i> Orders</p>
+            <p class="stat-card-value">{{ totals.orders }}</p>
+        </div>
+        <div class="stat-card">
+            <p class="stat-card-title"><i class="bi bi-cash-stack"></i> Revenue</p>
+            <p class="stat-card-value is-money">&#8358;{{ totals.revenue|default:'0.00'|floatformat:2 }}</p>
+        </div>
+        <div class="stat-card">
+            <p class="stat-card-title"><i class="bi bi-box-seam"></i> Products</p>
+            <p class="stat-card-value">{{ totals.products }}</p>
+        </div>
+    </div>
+
+    {% if rows %}
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Shop</th>
+                        <th>Status</th>
+                        <th class="text-end">Products</th>
+                        <th class="text-end">Orders</th>
+                        <th class="text-end">Buyers</th>
+                        <th class="text-end">Average order</th>
+                        <th class="text-end">Revenue</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                    <tr>
+                        <td>
+                            <a class="fw-semibold text-decoration-none"
+                               href="{% url 'admin_dashboard:analytics_store' row.store.slug %}">
+                                {{ row.store.name }}
+                            </a>
+                            {% if row.is_platform %}
+                                <span class="badge bg-dark ms-1">This platform</span>
+                            {% endif %}
+                            <div class="small text-muted">/{{ row.store.slug }}</div>
+                        </td>
+                        <td>{{ row.store.get_status_display }}</td>
+                        <td class="text-end">{{ row.products }}</td>
+                        <td class="text-end">{{ row.orders }}</td>
+                        <td class="text-end">{{ row.buyers }}</td>
+                        <td class="text-end">
+                            {% if row.average %}&#8358;{{ row.average|floatformat:2 }}{% else %}&mdash;{% endif %}
+                        </td>
+                        <td class="text-end fw-semibold">
+                            {% if row.revenue %}&#8358;{{ row.revenue|floatformat:2 }}{% else %}&mdash;{% endif %}
+                        </td>
+                        <td class="text-end">
+                            <a class="btn btn-sm btn-primary"
+                               href="{% url 'admin_dashboard:analytics_store' row.store.slug %}">
+                                View analytics
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% else %}
+    <p class="text-muted">No shops exist yet.</p>
+    {% endif %}
+
+    <p class="small text-muted mt-3 mb-0">
+        Counted on orders that were paid or shipped: {{ earning_statuses|join:", " }}.
+        Revenue is goods plus delivery as the customer paid it, before commission.
+    </p>
+</div>
+</div>
+</div>
+{% endblock %}

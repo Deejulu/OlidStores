@@ -1,0 +1,78 @@
+{% comment %}
+"Contact <shop>" — the action that belongs to the shop you are looking at.
+
+Placed on the shop's own pages rather than in the site header, because it is a
+property of that shop, not of whoever is browsing. A customer comparing three
+vendors gets the right button for each without it competing with global
+navigation, and a vendor has one fewer thing in their header bar.
+
+Shown only when there is a shop to contact and it is actually open. The
+platform's own storefront (`shop` is None) has nothing vendor-specific to
+contact, and a draft shop's contact page is closed to customers anyway.
+
+Expects: shop
+Optional: label (defaults to "Contact <name>"), variant (light | solid)
+{% endcomment %}
+{% if shop and shop.status == 'active' %}
+<div class="shop-contact-btn shop-contact-btn--{{ variant|default:'solid' }}">
+	<a href="{% url 'stores:shop_contact' shop.slug %}"
+	   class="btn {% if variant == 'light' %}btn-light{% else %}btn-primary{% endif %}">
+		<i class="bi bi-chat-dots me-1" aria-hidden="true"></i>
+		{{ label|default:'Contact'|add:' ' }}{{ shop.name }}
+	</a>
+</div>
+<style>
+	/* Placed in the flow of the page so it is always visible, not overlaid on the hero. */
+	.shop-contact-btn {
+		display: inline-block;
+		margin: 0 0 .75rem;
+	}
+	.shop-contact-btn .btn {
+		border-radius: 99px;
+		font-size: .85rem;
+		font-weight: 700;
+		padding: .5rem 1.1rem;
+		box-shadow: 0 6px 18px rgba(0, 0, 0, .18);
+		transition: transform .2s, box-shadow .2s, background .2s;
+	}
+	.shop-contact-btn .btn:hover {
+		transform: translateY(-2px) scale(1.03);
+		box-shadow: 0 10px 24px rgba(0, 0, 0, .25);
+	}
+	.shop-contact-btn--light .btn {
+		color: #0f172a;
+		background: #fff;
+		border: 1.5px solid #e2e8f0;
+	}
+	.shop-contact-btn--light .btn:hover {
+		background: var(--pg-accent, #8B7355);
+		color: #fff;
+		border-color: var(--pg-accent, #8B7355);
+	}
+	.shop-contact-btn--solid .btn {
+		background: linear-gradient(135deg, var(--pg-accent, #8B7355), color-mix(in srgb, var(--pg-accent, #8B7355) 70%, #000));
+		color: #fff;
+		border: none;
+	}
+	[data-theme="dark"] .shop-contact-btn--light .btn {
+		color: #f1f5f9;
+		background: rgba(255,255,255,0.08);
+		border: 1.5px solid rgba(255,255,255,0.18);
+	}
+	[data-theme="dark"] .shop-contact-btn--light .btn:hover {
+		background: var(--pg-accent, #8B7355);
+		color: #fff;
+		border-color: var(--pg-accent, #8B7355);
+	}
+	@media (max-width: 575.98px) {
+		.shop-contact-btn {
+			position: static;
+			display: inline-block;
+			margin: .75rem 0 0;
+		}
+		.shop-contact-btn .btn {
+			width: 100%;
+		}
+	}
+</style>
+{% endif %}

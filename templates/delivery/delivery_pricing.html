@@ -1,0 +1,363 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load humanize %}
+{% block content %}
+<style>
+.dp-header {
+    background: linear-gradient(135deg, #059669 0%, #0d9488 100%);
+    padding: 2.5rem 0; margin: -2rem -2rem 2rem -2rem; color: white; border-radius: 0;
+}
+.dp-header h1 { font-size: 2rem; font-weight: 700; margin: 0 0 .5rem; display: flex; align-items: center; gap: 1rem; }
+.dp-header h1 i { font-size: 2.5rem; opacity: .9; }
+.dp-header p { margin: 0; opacity: .95; font-size: 1.05rem; }
+.dp-card { background: #fff; border-radius: 16px; box-shadow: 0 2px 12px rgba(0,0,0,.08); padding: 2rem; border: 1px solid #e5e7eb; margin-bottom: 2rem; }
+.dp-card h3 { font-size: 1.2rem; font-weight: 700; color: #1f2937; margin: 0 0 1rem; padding-bottom: .75rem; border-bottom: 2px solid #f3f4f6; display: flex; align-items: center; gap: .6rem; }
+.dp-card h3 i { color: #059669; }
+.dp-formula { background: #f0fdf4; border: 2px solid #86efac; border-radius: 12px; padding: 1rem 1.25rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .95rem; color: #065f46; text-align: center; font-weight: 600; }
+.dp-base { font-size: 2.5rem; font-weight: 800; color: #059669; line-height: 1.1; }
+.dp-table { width: 100%; border-collapse: collapse; }
+.dp-table th, .dp-table td { padding: .8rem .9rem; text-align: left; border-bottom: 1px solid #e5e7eb; }
+.dp-table thead th { font-size: .78rem; text-transform: uppercase; letter-spacing: .5px; color: #6b7280; background: #f9fafb; }
+.dp-table tbody tr:hover { background: #f9fafb; }
+.dp-price { font-weight: 700; color: #065f46; font-variant-numeric: tabular-nums; }
+.dp-muted { color: #9ca3af; text-decoration: line-through; }
+.dp-badge { display: inline-block; padding: .2rem .55rem; border-radius: 999px; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .3px; }
+.dp-on { background: #dcfce7; color: #15803d; }
+.dp-off { background: #fee2e2; color: #b91c1c; }
+.dp-note { background: #fffbeb; border: 2px solid #fbbf24; border-radius: 12px; padding: 1rem 1.25rem; color: #78350f; margin-bottom: 1.5rem; display: flex; gap: .75rem; align-items: flex-start; }
+.dp-note i { font-size: 1.4rem; color: #d97706; flex-shrink: 0; }
+.dp-zone-name { font-weight: 600; color: #1f2937; }
+.dp-zone-desc { font-size: .82rem; color: #6b7280; }
+.dp-input { width: 100%; padding: .5rem .65rem; border: 2px solid #e5e7eb; border-radius: 8px; font-size: .9rem; }
+.dp-input:focus { outline: none; border-color: #059669; box-shadow: 0 0 0 3px rgba(5,150,105,.12); }
+.dp-size-input { max-width: 110px; }
+.dp-nav { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.dp-nav a { padding: .5rem 1rem; border-radius: 999px; background: #f3f4f6; color: #374151; text-decoration: none; font-weight: 600; font-size: .88rem; }
+.dp-nav a:hover { background: #059669; color: #fff; }
+.dp-nav a.active { background: #059669; color: #fff; }
+.dp-btn { padding: .7rem 1.4rem; border-radius: 10px; font-weight: 700; border: none; cursor: pointer; font-size: .95rem; display: inline-flex; align-items: center; gap: .5rem; }
+.dp-btn-primary { background: linear-gradient(135deg, #059669 0%, #0d9488 100%); color: #fff; }
+.dp-btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(5,150,105,.35); }
+@media (max-width: 576px) {
+    .dp-header { margin: -2rem 0 1.25rem; padding-left: 1rem; padding-right: 1rem; }
+    .dp-header h1 { font-size: 1.25rem; gap: .5rem; }
+    .dp-card { padding: 1.25rem; }
+    .dp-base { font-size: 2rem; }
+    .dp-table { font-size: .85rem; }
+    .dp-table th, .dp-table td { padding: .6rem .5rem; }
+}
+</style>
+
+<div class="dp-header">
+    <div class="container">
+        <h1><i class="bi bi-truck"></i> Delivery Pricing</h1>
+        <p>Set one base price. Every other price is calculated from it automatically.</p>
+    </div>
+</div>
+
+<div class="container pb-5">
+
+    <div class="dp-nav">
+        <a href="{% url 'admin_dashboard:delivery_pricing' %}" class="active"><i class="bi bi-calculator"></i> Pricing</a>
+        <a href="{% url 'admin_dashboard:delivery_zones' %}"><i class="bi bi-signpost-split"></i> Zones</a>
+        <a href="{% url 'admin_dashboard:delivery_locations' %}"><i class="bi bi-geo-alt"></i> Locations</a>
+        <a href="{% url 'admin_dashboard:delivery_cities' %}"><i class="bi bi-buildings"></i> Cities</a>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'success' }}">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="dp-card">
+        <h3><i class="bi bi-geo-alt-fill"></i> Base location</h3>
+        <p class="text-muted">
+            Every distance is measured from here. The base price is what a
+            <strong>Small</strong> item costs to deliver to this exact place.
+        </p>
+        <form method="post" action="{% url 'admin_dashboard:cms_delivery_settings' %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">State</label>
+                    <select name="base_state" class="dp-input" onchange="dpReloadLgas()">
+                        {% for s in cms_states %}
+                        <option value="{{ s }}" {% if s == delivery_settings.base_state %}selected{% endif %}>{{ s }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">LGA</label>
+                    <select name="base_lga" id="dp_base_lga" class="dp-input">
+                        {% for l in cms_base_lgas %}
+                        <option value="{{ l }}" {% if l == delivery_settings.base_lga %}selected{% endif %}>{{ l }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-semibold">Town / area</label>
+                    <input type="text" name="base_city" class="dp-input"
+                           value="{{ delivery_settings.base_city }}" placeholder="e.g. Ekpan">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-semibold">Base price</label>
+                    <input type="number" name="base_price" class="dp-input" step="50" min="0"
+                           value="{{ delivery_settings.base_price|floatformat:0 }}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-semibold">Round to</label>
+                    <input type="number" name="rounding_step" class="dp-input" step="10" min="1"
+                           value="{{ delivery_settings.rounding_step|floatformat:0 }}">
+                </div>
+            </div>
+            {% if base_coords and base_coords.0 %}
+                <p class="text-muted small mt-2 mb-3">
+                    <i class="bi bi-crosshair"></i> Base coordinates: {{ base_coords.0 }}, {{ base_coords.1 }}
+                </p>
+            {% endif %}
+            <input type="hidden" name="active_states" value="__keep__">
+            {% for s in cms_active_states %}
+                <input type="hidden" name="active_states" value="{{ s }}">
+            {% endfor %}
+            <button type="submit" name="recalculate" value="1" class="dp-btn dp-btn-primary">
+                <i class="bi bi-arrow-repeat"></i> Save &amp; recalculate zones from base
+            </button>
+        </form>
+    </div>
+
+    <div class="dp-card">
+        <h3><i class="bi bi-signpost-split"></i> Distance bands</h3>
+        <p class="text-muted">
+            Each zone covers a distance range from the base location. Anything within
+            <strong>0 km</strong> up to the first band's limit is Zone 1, and so on. The last
+            band with no limit catches everything else.
+        </p>
+        <form method="post">
+            {% csrf_token %}
+            <div class="table-responsive">
+                <table class="dp-table">
+                    <thead>
+                        <tr>
+                            <th>Zone</th>
+                            <th style="width:120px;">Multiplier</th>
+                            <th style="width:190px;">Covers up to</th>
+                            <th style="width:150px;">Checkout</th>
+                            <th>Locations</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in rows %}
+                        <tr>
+                            <td>
+                                <div class="dp-zone-name">{{ row.zone.name }}</div>
+                                <div class="dp-zone-desc">{{ row.zone.description }}</div>
+                            </td>
+                            <td>
+                                <input type="number" step="0.05" min="0.01"
+                                       class="dp-input dp-size-input"
+                                       name="zone_mult_{{ row.zone.code }}"
+                                       value="{{ row.zone.multiplier }}">
+                            </td>
+                            <td>
+                                {% if row.zone.max_km %}
+                                    <div class="input-group input-group-sm">
+                                        <input type="number" step="1" min="0"
+                                               class="dp-input" name="zone_km_{{ row.zone.code }}"
+                                               value="{{ row.zone.max_km|floatformat:0 }}">
+                                        <span class="input-group-text">km</span>
+                                    </div>
+                                {% else %}
+                                    <span class="dp-muted">no limit</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <label class="form-check mb-0">
+                                    <input type="checkbox" class="form-check-input"
+                                           name="zone_avail_{{ row.zone.code }}"
+                                           {% if row.zone.is_available %}checked{% endif %}>
+                                    <span class="dp-badge {% if row.zone.is_available %}dp-on{% else %}dp-off{% endif %}">
+                                        {% if row.zone.is_available %}On{% else %}Off{% endif %}
+                                    </span>
+                                </label>
+                            </td>
+                            <td>{{ row.location_count }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <button type="submit" name="save_zones" class="dp-btn dp-btn-primary mt-3">
+                <i class="bi bi-check-circle"></i> Save multipliers &amp; bands
+            </button>
+            <p class="text-muted small mt-2 mb-0">
+                <i class="bi bi-info-circle"></i>
+                Saving a band does not move locations on its own. Use
+                <em>Save &amp; recalculate zones from base</em> above to apply the bands.
+            </p>
+        </form>
+    </div>
+
+    <div class="dp-card">
+        <h3><i class="bi bi-calculator"></i> The formula</h3>
+        <div class="dp-formula">delivery price = base price &times; zone multiplier &times; size multiplier</div>
+        <p class="mt-3 mb-0 text-muted">
+            Change the base price below and every zone price on the page updates. You never
+            price an individual location.
+        </p>
+    </div>
+
+    <div class="dp-card">
+        <h3><i class="bi bi-cash-coin"></i> Base delivery price</h3>
+        <form method="post" class="row g-3 align-items-end">
+            {% csrf_token %}
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">{{ settings_form.base_price.label }}</label>
+                {{ settings_form.base_price }}
+                <div class="form-text">Currently <span class="dp-base">&#8358;{{ settings.base_price|floatformat:2|intcomma }}</span></div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">{{ settings_form.rounding_step.label }}</label>
+                {{ settings_form.rounding_step }}
+                <div class="form-text">Set to 1 to disable rounding.</div>
+            </div>
+            <div class="col-md-5">
+                <button type="submit" name="save_base" class="dp-btn dp-btn-primary">
+                    <i class="bi bi-check-circle"></i> Save &amp; recalculate
+                </button>
+            </div>
+        </form>
+    </div>
+
+    {% if not rows.0.available or rows|length > 3 %}
+    <div class="dp-note">
+        <i class="bi bi-info-circle-fill"></i>
+        <div>
+            <strong>Some zones are switched off.</strong>
+            {{ unavailable_note }}
+            Switch them back on from the <a href="{% url 'admin_dashboard:delivery_zones' %}">Zones</a> tab
+            when your riders are confirmed to cover those areas.
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="dp-card">
+        <h3><i class="bi bi-rulers"></i> Zone multipliers</h3>
+        <form method="post">
+            {% csrf_token %}
+            <div class="table-responsive">
+                <table class="dp-table">
+                    <thead>
+                        <tr>
+                            <th>Zone</th>
+                            <th style="width:130px;">Multiplier</th>
+                            <th style="width:150px;">Checkout</th>
+                            <th style="width:100px;">Locations</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in rows %}
+                        <tr>
+                            <td>
+                                <div class="dp-zone-name">{{ row.zone.name }}</div>
+                                <div class="dp-zone-desc">{{ row.zone.description }}</div>
+                            </td>
+                            <td>
+                                <input type="number" step="0.05" min="0.01"
+                                       class="dp-input dp-size-input"
+                                       name="zone_mult_{{ row.zone.code }}"
+                                       value="{{ row.zone.multiplier }}">
+                            </td>
+                            <td>
+                                <label class="form-check mb-0">
+                                    <input type="checkbox" class="form-check-input"
+                                           name="zone_avail_{{ row.zone.code }}"
+                                           {% if row.zone.is_available %}checked{% endif %}>
+                                    <span class="dp-badge {% if row.zone.is_available %}dp-on{% else %}dp-off{% endif %}">
+                                        {% if row.zone.is_available %}On{% else %}Off{% endif %}
+                                    </span>
+                                </label>
+                            </td>
+                            <td>{{ row.location_count }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <button type="submit" name="save_zones" class="dp-btn dp-btn-primary mt-3">
+                <i class="bi bi-check-circle"></i> Save zone multipliers
+            </button>
+        </form>
+    </div>
+
+    <div class="dp-card">
+        <h3><i class="bi bi-box-seam"></i> Size multipliers</h3>
+        <p class="text-muted">
+            When a customer's cart contains more than one size, the <strong>largest</strong>
+            size in the cart sets the rate for the whole order.
+        </p>
+        <form method="post">
+            {% csrf_token %}
+            <div class="row g-3">
+                {% for rule in size_rules %}
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">{{ rule.get_size_display }}</label>
+                    <div class="input-group">
+                        <span class="input-group-text">&times;</span>
+                        <input type="number" step="0.1" min="0.01" class="dp-input"
+                               name="size_{{ rule.size }}" value="{{ rule.multiplier }}">
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <button type="submit" name="save_sizes" class="dp-btn dp-btn-primary mt-3">
+                <i class="bi bi-check-circle"></i> Save size multipliers
+            </button>
+        </form>
+    </div>
+
+    <div class="dp-card">
+        <h3><i class="bi bi-table"></i> Full price table</h3>
+        <p class="text-muted">
+            Every price a customer can be charged, at the current base price of
+            <strong>&#8358;{{ settings.base_price|floatformat:2|intcomma }}</strong>.
+            Prices for zones that are switched off are shown struck through.
+        </p>
+        <div class="table-responsive">
+            <table class="dp-table">
+                <thead>
+                    <tr>
+                        <th>Zone</th>
+                        {% for rule in size_rules %}
+                        <th>{{ rule.get_size_display }}<br><small>&times;{{ rule.multiplier }}</small></th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                    <tr>
+                        <td>
+                            <div class="dp-zone-name">{{ row.zone.name }}</div>
+                            <span class="dp-badge {% if row.available %}dp-on{% else %}dp-off{% endif %}">
+                                {% if row.available %}Available{% else %}Not available{% endif %}
+                            </span>
+                        </td>
+                        {% for cell in row.cells %}
+                        <td class="{% if not row.available %}dp-muted{% endif %}">
+                            <span class="dp-price">&#8358;{{ cell.price|floatformat:0|intcomma }}</span>
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="text-muted mt-3 mb-0">
+            <i class="bi bi-info-circle"></i>
+            Rounded to the nearest &#8358;{{ settings.rounding_step|floatformat:0|intcomma }}.
+            {{ total_locations }} locations across 37 states and the FCT are mapped to these zones.
+        </p>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Shop application status{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width: 760px;">
+	<h1 class="h3">{{ store.name }} application</h1>
+	<p>Status: <strong>{{ store.get_status_display }}</strong></p>
+	{% if store.status == 'submitted' %}
+		<p>Your application is awaiting platform review. You cannot edit it while it is under review.</p>
+	{% elif store.status == 'approved' %}
+		<p>Your business has been approved. The platform is setting up your payout account; the shop is not public yet.</p>
+	{% elif store.status == 'payout_setup_pending' %}
+		<p>Your payout account is being verified. Your shop will remain private until verification succeeds.</p>
+	{% endif %}
+	{% if store.terms_version_accepted %}
+	<p class="small text-muted">Accepted Vendor Terms version {{ store.terms_version_accepted }}.</p>
+	{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,87 @@
+{% extends "stores/vendor/_base.html" %}
+{% block title %}Order {{ order.number }}{% endblock %}
+{% block panel_title %}Order {{ order.number }}{% endblock %}
+
+{% block panel %}
+<div class="row g-4">
+	<div class="col-lg-7">
+		<div class="card border-0 shadow-sm mb-3">
+			<div class="card-header bg-transparent"><h2 class="h6 mb-0">Items</h2></div>
+			<ul class="list-group list-group-flush">
+				{% for item in order.items.all %}
+				<li class="list-group-item d-flex justify-content-between">
+					<span>{{ item.product.name }}{% if item.variant %} <span class="text-muted small">{{ item.variant.name }}</span>{% endif %} &times; {{ item.quantity }}</span>
+					<span>&#8358;{{ item.price }}</span>
+				</li>
+				{% endfor %}
+			</ul>
+			<div class="card-body border-top">
+				<p class="small mb-1 d-flex justify-content-between"><span>Goods</span><span>&#8358;{{ order.total }}</span></p>
+				<p class="small mb-1 d-flex justify-content-between text-muted"><span>Delivery</span><span>&#8358;{{ order.delivery_fee }}</span></p>
+				<hr class="my-2">
+				<p class="mb-0 fw-semibold d-flex justify-content-between"><span>Total paid</span><span>&#8358;{{ order.total|add:order.delivery_fee }}</span></p>
+			</div>
+		</div>
+	</div>
+	<div class="col-lg-5">
+		<div class="card border-0 shadow-sm mb-3">
+			<div class="card-header bg-transparent"><h2 class="h6 mb-0">Delivery</h2></div>
+			<div class="card-body small">
+				<p class="mb-1">{{ order.full_name }}</p>
+				<p class="mb-1">{{ order.phone }}</p>
+				<p class="mb-1">{{ order.delivery_address }}</p>
+				<p class="mb-0 text-muted">{{ order.delivery_lga }}, {{ order.delivery_state }}</p>
+				{% if order.delivery_band %}
+					<p class="mb-0 text-muted">Priced in band: {{ order.delivery_band.name }}</p>
+				{% endif %}
+			</div>
+		</div>
+		<div class="card border-0 shadow-sm">
+			<div class="card-header bg-transparent"><h2 class="h6 mb-0">Status</h2></div>
+			<div class="card-body small">
+				<p class="mb-1">{{ order.get_status_display }}</p>
+				{% if order.shipped_at %}<p class="mb-0">Shipped {{ order.shipped_at|date:"M d, Y H:i" }}</p>{% endif %}
+				{% if order.delivered_at %}<p class="mb-0">Delivered {{ order.delivered_at|date:"M d, Y H:i" }}</p>{% endif %}
+				{% if order.tracking_number %}<p class="mb-0">Tracking: {{ order.tracking_number }}</p>{% endif %}
+
+				{% comment %}
+				Exactly the moves this order may legally make, decided by the
+				view. An order offered a step it cannot take is a dead button.
+				{% endcomment %}
+				{% if can_start_processing %}
+				<form method="post" action="{% url 'stores_vendor:order_process' order.id %}" class="mt-3">
+					{% csrf_token %}
+					<button class="btn btn-primary" type="submit">Start processing</button>
+				</form>
+				{% endif %}
+
+				{% if can_ship or can_retag %}
+				<form method="post" action="{% url 'stores_vendor:order_ship' order.id %}" class="mt-3">
+					{% csrf_token %}
+					<label class="form-label" for="tracking_number">Tracking number (optional)</label>
+					<input class="form-control mb-2" type="text" id="tracking_number" name="tracking_number" maxlength="100" value="{{ order.tracking_number|default:'' }}">
+					<button class="btn btn-primary" type="submit">
+						{% if can_ship %}Mark as shipped{% else %}Update tracking number{% endif %}
+					</button>
+				</form>
+				{% endif %}
+
+				{% if can_deliver %}
+				<form method="post" action="{% url 'stores_vendor:order_deliver' order.id %}" class="mt-3">
+					{% csrf_token %}
+					<button class="btn btn-success" type="submit">Mark as delivered</button>
+				</form>
+				{% endif %}
+
+				{% if order.status == 'Pending' or order.status == 'Processing' %}
+				<p class="text-muted small mt-3 mb-0">
+					Cancelling an order is a platform decision, not a shop one, because
+					it changes who owes money. Ask support if an order has to be
+					cancelled.
+				</p>
+				{% endif %}
+			</div>
+		</div>
+	</div>
+</div>
+{% endblock %}

@@ -1,0 +1,633 @@
+{% extends "base.html" %}
+{% comment %}
+One shop's own contact page.
+
+These are the details the vendor entered when the shop was created, and they are
+what a customer standing in that shop needs to reach that shop - not Olid
+Stores' details. The platform /contact/ page cannot do this job.
+
+The show_* flags are honoured exactly as they are on the product page: a vendor
+who chose not to publish an email does not get it published here either. That is
+why the page can legitimately be sparse, and it says so rather than showing a
+blank box where an address should be.
+
+Layout is a two-column grid: the shop itself and how to reach it on the left,
+policy and navigation on the right. On a phone the columns stack in that same
+order, because "who is this and how do I reach them" is the only reason anyone
+opened this page.
+{% endcomment %}
+
+{% block title %}Contact {{ shop.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ==========================================================================
+   Shop contact page — premium redesign
+   ========================================================================== */
+.shop-contact-page {
+    --sc-accent: {{ shop.theme_color|default:'#8B7355' }};
+    --sc-accent-rgb: 139, 115, 85;
+    --sc-ease: cubic-bezier(.22, 1, .36, 1);
+    min-height: 100vh;
+    padding: 2rem 0 4rem;
+    background:
+        radial-gradient(1200px 600px at 10% -10%, color-mix(in srgb, var(--sc-accent) 14%, transparent), transparent 60%),
+        radial-gradient(900px 500px at 90% 10%, color-mix(in srgb, var(--sc-accent) 10%, transparent), transparent 60%),
+        linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
+    position: relative;
+    overflow: hidden;
+}
+.shop-contact-page::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(15, 23, 42, 0.04) 1px, transparent 1px);
+    background-size: 24px 24px;
+    pointer-events: none;
+    mask-image: linear-gradient(180deg, #000 0%, transparent 70%);
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 70%);
+}
+[data-theme="dark"] .shop-contact-page {
+    background:
+        radial-gradient(1200px 600px at 10% -10%, color-mix(in srgb, var(--sc-accent) 18%, transparent), transparent 60%),
+        radial-gradient(900px 500px at 90% 10%, color-mix(in srgb, var(--sc-accent) 12%, transparent), transparent 60%),
+        linear-gradient(180deg, #0b1220 0%, #0f172a 100%);
+}
+[data-theme="dark"] .shop-contact-page::before {
+    background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+}
+
+.shop-contact-page .container { position: relative; z-index: 1; }
+
+/* ---------- Breadcrumb ---------- */
+.shop-contact-breadcrumb { margin-bottom: 1.25rem; }
+.shop-contact-breadcrumb .breadcrumb-item a { color: var(--sc-accent); font-weight: 600; text-decoration: none; }
+.shop-contact-breadcrumb .breadcrumb-item a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.shop-contact-breadcrumb .breadcrumb-item.active { color: #64748b; }
+[data-theme="dark"] .shop-contact-breadcrumb .breadcrumb-item.active { color: #94a3b8; }
+
+/* ---------- Layout ---------- */
+.shop-contact-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 1.75rem;
+    align-items: start;
+}
+@media (max-width: 960px) {
+    .shop-contact-layout { grid-template-columns: 1fr; gap: 1.25rem; }
+}
+
+/* ---------- Header / hero card ---------- */
+.shop-contact-head {
+    background: linear-gradient(135deg, #ffffff 0%, #fafafa 100%);
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    border-radius: 24px;
+    padding: 2rem 2rem 1.75rem;
+    box-shadow: 0 12px 40px -18px rgba(15, 23, 42, 0.18), 0 2px 6px -2px rgba(15, 23, 42, 0.06);
+    margin-bottom: 1.5rem;
+    position: relative;
+    overflow: hidden;
+    animation: sc-fade-up .6s cubic-bezier(.22, 1, .36, 1) both;
+}
+.shop-contact-head::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--sc-accent), color-mix(in srgb, var(--sc-accent) 60%, #fff));
+}
+.shop-contact-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--sc-accent);
+    background: color-mix(in srgb, var(--sc-accent) 10%, transparent);
+    padding: .35rem .75rem;
+    border-radius: 999px;
+    margin-bottom: .85rem;
+}
+.shop-contact-head-row {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    margin-bottom: 1rem;
+}
+.shop-contact-avatar {
+    width: 72px;
+    height: 72px;
+    border-radius: 20px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.9rem;
+    font-weight: 800;
+    color: #fff;
+    background: linear-gradient(135deg, var(--sc-accent), color-mix(in srgb, var(--sc-accent) 70%, #000));
+    box-shadow: 0 10px 24px -8px color-mix(in srgb, var(--sc-accent) 50%, transparent);
+    overflow: hidden;
+}
+.shop-contact-avatar img {
+    width: 100%; height: 100%; object-fit: cover; border-radius: 20px;
+}
+.shop-contact-name {
+    font-weight: 800;
+    font-size: clamp(1.6rem, 3vw, 2.2rem);
+    color: #0f172a;
+    margin: 0;
+    letter-spacing: -.02em;
+    line-height: 1.15;
+}
+.shop-contact-tagline {
+    color: #64748b;
+    font-size: 1.05rem;
+    font-style: italic;
+    margin: .25rem 0 0;
+}
+.shop-contact-about {
+    color: #475569;
+    line-height: 1.7;
+    margin: .85rem 0 0;
+    font-size: 1rem;
+}
+[data-theme="dark"] .shop-contact-head {
+    background: linear-gradient(135deg, #1e293b 0%, #162032 100%);
+    border-color: rgba(255, 255, 255, 0.08);
+}
+[data-theme="dark"] .shop-contact-name { color: #f1f5f9; }
+[data-theme="dark"] .shop-contact-tagline { color: #94a3b8; }
+[data-theme="dark"] .shop-contact-about { color: #cbd5e1; }
+
+/* ---------- Contact details block ---------- */
+.shop-contact-block {
+    background: #fff;
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    border-radius: 20px;
+    padding: 1.5rem 1.5rem 1rem;
+    box-shadow: 0 8px 28px -16px rgba(15, 23, 42, 0.14);
+    animation: sc-fade-up .6s .1s cubic-bezier(.22, 1, .36, 1) both;
+}
+.shop-contact-block-title {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    font-weight: 700;
+    font-size: 1.15rem;
+    color: #0f172a;
+    margin: 0 0 1rem;
+    padding-bottom: .75rem;
+    border-bottom: 1px solid #f1f5f9;
+}
+.shop-contact-block-icon {
+    width: 34px; height: 34px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--sc-accent) 12%, transparent);
+    color: var(--sc-accent);
+    font-size: 1rem;
+}
+.shop-contact-list {
+    list-style: none;
+    margin: 0; padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: .6rem;
+}
+.shop-contact-row {
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+    padding: .85rem .9rem;
+    border-radius: 14px;
+    border: 1px solid transparent;
+    transition: background .2s var(--sc-ease, ease), transform .2s var(--sc-ease, ease), border-color .2s;
+    position: relative;
+}
+.shop-contact-row:hover {
+    background: #f8fafc;
+    border-color: #eef2f7;
+    transform: translateX(2px);
+}
+.shop-contact-row-icon {
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+    color: #fff;
+    background: linear-gradient(135deg, var(--sc-accent), color-mix(in srgb, var(--sc-accent) 70%, #000));
+    box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--sc-accent) 45%, transparent);
+    transition: transform .25s;
+}
+.shop-contact-row:hover .shop-contact-row-icon { transform: scale(1.06) rotate(-3deg); }
+.shop-contact-row-body { flex: 1; min-width: 0; }
+.shop-contact-row-label {
+    display: block;
+    font-size: .7rem;
+    text-transform: uppercase;
+    color: #94a3b8;
+    letter-spacing: .08em;
+    font-weight: 700;
+    margin-bottom: .15rem;
+}
+.shop-contact-row-value {
+    color: #0f172a;
+    font-weight: 600;
+    font-size: .98rem;
+    text-decoration: none;
+    word-break: break-word;
+    display: block;
+}
+.shop-contact-row-value:hover { color: var(--sc-accent); text-decoration: underline; text-underline-offset: 3px; }
+.shop-contact-row-value--url { font-size: .85rem; color: #475569; }
+.shop-contact-copy,
+.shop-contact-row-action {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .45rem .75rem;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    background: #fff;
+    color: #475569;
+    font-size: .8rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all .2s;
+}
+.shop-contact-copy:hover,
+.shop-contact-row-action:hover {
+    background: var(--sc-accent);
+    border-color: var(--sc-accent);
+    color: #fff;
+    transform: translateY(-1px);
+}
+.shop-contact-copy.is-copied {
+    background: #10b981;
+    border-color: #10b981;
+    color: #fff;
+}
+
+/* Brand-colored social icons */
+.shop-contact-icon--instagram .shop-contact-row-icon { background: linear-gradient(135deg, #E1306C, #833AB4); }
+.shop-contact-icon--facebook .shop-contact-row-icon { background: linear-gradient(135deg, #1877F2, #0d5dbd); }
+.shop-contact-icon--twitter .shop-contact-row-icon,
+.shop-contact-icon--x .shop-contact-row-icon { background: linear-gradient(135deg, #1DA1F2, #0d8bd9); }
+.shop-contact-icon--tiktok .shop-contact-row-icon { background: linear-gradient(135deg, #000, #333); }
+.shop-contact-icon--youtube .shop-contact-row-icon { background: linear-gradient(135deg, #FF0000, #cc0000); }
+.shop-contact-icon--whatsapp .shop-contact-row-icon { background: linear-gradient(135deg, #25D366, #128C7E); }
+.shop-contact-icon--telegram .shop-contact-row-icon { background: linear-gradient(135deg, #229ED9, #1a7bb5); }
+.shop-contact-icon--linkedin .shop-contact-row-icon { background: linear-gradient(135deg, #0A66C2, #084d94); }
+.shop-contact-icon--pinterest .shop-contact-row-icon { background: linear-gradient(135deg, #E60023, #b8001c); }
+
+/* ---------- Empty state ---------- */
+.shop-contact-empty {
+    display: flex;
+    align-items: flex-start;
+    gap: .75rem;
+    padding: 1.1rem 1.2rem;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+    border: 1px dashed #cbd5e1;
+    color: #475569;
+}
+.shop-contact-empty i { font-size: 1.3rem; color: #94a3b8; margin-top: .1rem; }
+
+/* ---------- Aside cards ---------- */
+.shop-contact-card {
+    background: #fff;
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    border-radius: 20px;
+    padding: 1.5rem;
+    box-shadow: 0 8px 28px -16px rgba(15, 23, 42, 0.14);
+    margin-bottom: 1.25rem;
+    animation: sc-fade-up .6s .2s cubic-bezier(.22, 1, .36, 1) both;
+}
+.shop-contact-card-title {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: #0f172a;
+    margin: 0 0 .85rem;
+}
+.shop-contact-card-title i { color: var(--sc-accent); }
+.shop-contact-policy {
+    color: #475569;
+    line-height: 1.7;
+    font-size: .95rem;
+    white-space: pre-wrap;
+}
+.shop-contact-policy--empty { color: #94a3b8; font-style: italic; }
+
+/* ---------- Nav actions ---------- */
+.shop-contact-card--nav { padding: .75rem; }
+.shop-contact-action {
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+    padding: .85rem 1rem;
+    border-radius: 14px;
+    background: #f8fafc;
+    text-decoration: none;
+    color: #0f172a;
+    transition: transform .2s var(--sc-ease, ease), background .2s, box-shadow .2s;
+    margin-bottom: .5rem;
+}
+.shop-contact-action:last-child { margin-bottom: 0; }
+.shop-contact-action:hover {
+    transform: translateX(4px);
+    background: #fff;
+    box-shadow: 0 6px 18px -8px rgba(15, 23, 42, 0.16);
+}
+.shop-contact-action-icon {
+    width: 40px; height: 40px;
+    border-radius: 12px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: color-mix(in srgb, var(--sc-accent) 12%, transparent);
+    color: var(--sc-accent);
+    font-size: 1.15rem;
+    flex-shrink: 0;
+}
+.shop-contact-action-body { flex: 1; min-width: 0; }
+.shop-contact-action-label { display: block; font-weight: 700; font-size: .95rem; }
+.shop-contact-action-hint { display: block; font-size: .78rem; color: #64748b; margin-top: .1rem; }
+.shop-contact-action-arrow { color: #94a3b8; transition: transform .2s, color .2s; }
+.shop-contact-action:hover .shop-contact-action-arrow { transform: translateX(3px); color: var(--sc-accent); }
+
+/* ---------- Dark mode ---------- */
+[data-theme="dark"] .shop-contact-block,
+[data-theme="dark"] .shop-contact-card { background: #1e293b; border-color: rgba(255,255,255,0.08); box-shadow: 0 8px 28px -16px rgba(0,0,0,0.5); }
+[data-theme="dark"] .shop-contact-block-title { color: #f1f5f9; border-bottom-color: rgba(255,255,255,0.08); }
+[data-theme="dark"] .shop-contact-row:hover { background: #273449; border-color: rgba(255,255,255,0.08); }
+[data-theme="dark"] .shop-contact-row-value { color: #f1f5f9; }
+[data-theme="dark"] .shop-contact-row-value--url { color: #cbd5e1; }
+[data-theme="dark"] .shop-contact-copy,
+[data-theme="dark"] .shop-contact-row-action { background: #0f172a; border-color: rgba(255,255,255,0.1); color: #cbd5e1; }
+[data-theme="dark"] .shop-contact-empty { background: #162032; border-color: rgba(255,255,255,0.12); color: #cbd5e1; }
+[data-theme="dark"] .shop-contact-policy { color: #cbd5e1; }
+[data-theme="dark"] .shop-contact-card-title { color: #f1f5f9; }
+[data-theme="dark"] .shop-contact-action { background: #162032; color: #f1f5f9; }
+[data-theme="dark"] .shop-contact-action:hover { background: #1e293b; }
+[data-theme="dark"] .shop-contact-action-hint { color: #94a3b8; }
+
+/* ---------- Animations ---------- */
+@keyframes sc-fade-up {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .shop-contact-head, .shop-contact-block, .shop-contact-card { animation: none !important; }
+    .shop-contact-row:hover, .shop-contact-copy:hover, .shop-contact-row-action:hover, .shop-contact-action:hover { transform: none !important; }
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 576px) {
+    .shop-contact-page { padding: 1rem 0 3rem; }
+    .shop-contact-head { padding: 1.5rem 1.25rem 1.25rem; border-radius: 18px; }
+    .shop-contact-head-row { gap: .85rem; }
+    .shop-contact-avatar { width: 56px; height: 56px; border-radius: 16px; font-size: 1.5rem; }
+    .shop-contact-block, .shop-contact-card { padding: 1.15rem; border-radius: 16px; }
+    .shop-contact-row { padding: .7rem .75rem; gap: .65rem; }
+    .shop-contact-row-icon { width: 40px; height: 40px; border-radius: 11px; font-size: 1.1rem; }
+    .shop-contact-copy span, .shop-contact-row-action span { display: none; }
+    .shop-contact-copy, .shop-contact-row-action { padding: .45rem; }
+    .shop-contact-copy-text { display: none; }
+}
+@media (max-width: 390px) {
+    .shop-contact-name { font-size: 1.4rem; }
+    .shop-contact-avatar { width: 48px; height: 48px; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="shop-contact-page">
+	<div class="container py-2">
+		<nav aria-label="Breadcrumb">
+			<ol class="breadcrumb small shop-contact-breadcrumb">
+				<li class="breadcrumb-item"><a href="{% url 'stores:shop_home' shop.slug %}">{{ shop.name }}</a></li>
+				<li class="breadcrumb-item active" aria-current="page">Contact</li>
+			</ol>
+		</nav>
+
+		<div class="shop-contact-layout">
+			<div class="shop-contact-main">
+				<header class="shop-contact-head">
+					<span class="shop-contact-eyebrow"><i class="bi bi-chat-heart"></i> Contact</span>
+					<div class="shop-contact-head-row">
+						<div class="shop-contact-avatar" aria-hidden="true">
+							{% if shop.logo %}
+								<img src="{{ shop.logo.url }}" alt="">
+							{% else %}
+								{{ shop.name|slice:":1"|upper }}
+							{% endif %}
+						</div>
+						<div>
+							<h1 class="shop-contact-name" style="font-family: {% if shop.shop_font_family and shop.shop_font_family != 'inherit' %}'{{ shop.shop_font_family }}', {% endif %}inherit; font-style: {% if shop.shop_font_style == 'italic' %}italic{% else %}normal{% endif %}; font-weight: {% if shop.shop_font_style == 'bold' %}700{% else %}600{% endif %};">{{ shop.name }}</h1>
+							{% if shop.tagline %}<p class="shop-contact-tagline">{{ shop.tagline }}</p>{% endif %}
+						</div>
+					</div>
+					{% if shop.about %}
+						<p class="shop-contact-about">{{ shop.about }}</p>
+					{% endif %}
+				</header>
+
+				<section class="shop-contact-block" aria-labelledby="shop-contact-details-heading">
+					<h2 class="shop-contact-block-title" id="shop-contact-details-heading">
+						<span class="shop-contact-block-icon"><i class="bi bi-send" aria-hidden="true"></i></span>
+						Contact details
+					</h2>
+
+					{% if email or phone or socials %}
+						<ul class="shop-contact-list">
+							{% if email %}
+								<li class="shop-contact-row">
+									<span class="shop-contact-row-icon shop-contact-icon--email" aria-hidden="true">
+										<i class="bi bi-envelope"></i>
+									</span>
+									<span class="shop-contact-row-body">
+										<span class="shop-contact-row-label">Email</span>
+										<a class="shop-contact-row-value" href="mailto:{{ email }}">{{ email }}</a>
+									</span>
+									<button type="button" class="shop-contact-copy"
+									        data-copy="{{ email }}"
+									        aria-label="Copy the email address for {{ shop.name }}">
+										<i class="bi bi-clipboard" aria-hidden="true"></i>
+										<span class="shop-contact-copy-text">Copy</span>
+									</button>
+								</li>
+							{% endif %}
+
+							{% if phone %}
+								<li class="shop-contact-row">
+									<span class="shop-contact-row-icon shop-contact-icon--phone" aria-hidden="true">
+										<i class="bi bi-telephone"></i>
+									</span>
+									<span class="shop-contact-row-body">
+										<span class="shop-contact-row-label">Phone</span>
+										<a class="shop-contact-row-value" href="tel:{{ phone }}">{{ phone }}</a>
+									</span>
+									<button type="button" class="shop-contact-copy"
+									        data-copy="{{ phone }}"
+									        aria-label="Copy the phone number for {{ shop.name }}">
+										<i class="bi bi-clipboard" aria-hidden="true"></i>
+										<span class="shop-contact-copy-text">Copy</span>
+									</button>
+								</li>
+							{% endif %}
+
+							{% for network, url in socials.items %}
+								<li class="shop-contact-row">
+									<span class="shop-contact-row-icon shop-contact-icon--{{ network|slugify }}" aria-hidden="true">
+										<i class="bi bi-{% if network|lower == 'instagram' %}instagram{% elif network|lower == 'facebook' %}facebook{% elif network|lower == 'twitter' or network|lower == 'x' %}twitter-x{% elif network|lower == 'tiktok' %}tiktok{% elif network|lower == 'youtube' %}youtube{% elif network|lower == 'whatsapp' %}whatsapp{% elif network|lower == 'telegram' %}telegram{% elif network|lower == 'linkedin' %}linkedin{% elif network|lower == 'pinterest' %}pinterest{% else %}link-45deg{% endif %}"></i>
+									</span>
+									<span class="shop-contact-row-body">
+										<span class="shop-contact-row-label">{{ network }}</span>
+										<a class="shop-contact-row-value shop-contact-row-value--url"
+										   href="{{ url }}" rel="noopener noreferrer nofollow" target="_blank">{{ url }}</a>
+									</span>
+									<a class="shop-contact-row-action"
+									   href="{{ url }}" rel="noopener noreferrer nofollow" target="_blank"
+									   aria-label="Open {{ shop.name }} on {{ network }} in a new tab">
+										<i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+										<span>Open</span>
+									</a>
+								</li>
+							{% endfor %}
+						</ul>
+					{% else %}
+						<div class="shop-contact-empty">
+							<i class="bi bi-info-circle" aria-hidden="true"></i>
+							<p class="mb-0">
+								{{ shop.name }} has not published contact details yet. Its products and
+								shop page are still the best way to reach it.
+							</p>
+						</div>
+					{% endif %}
+				</section>
+			</div>
+
+			<aside class="shop-contact-aside">
+				<section class="shop-contact-card" aria-labelledby="shop-contact-returns-heading">
+					<h2 class="shop-contact-card-title" id="shop-contact-returns-heading">
+						<i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+						Returns and exchanges
+					</h2>
+					{% if shop.return_policy %}
+						<div class="shop-contact-policy">{{ shop.return_policy }}</div>
+					{% else %}
+						<div class="shop-contact-policy shop-contact-policy--empty">
+							{{ shop.name }} has not published a returns policy.
+						</div>
+					{% endif %}
+				</section>
+
+				<nav class="shop-contact-card shop-contact-card--nav" aria-label="{{ shop.name }} pages">
+					{% if shop.status == 'active' %}
+						<a href="{% url 'stores:shop_home' shop.slug %}" class="shop-contact-action">
+							<span class="shop-contact-action-icon"><i class="bi bi-shop" aria-hidden="true"></i></span>
+							<span class="shop-contact-action-body">
+								<span class="shop-contact-action-label">Back to the shop</span>
+								<span class="shop-contact-action-hint">Everything {{ shop.name }} sells</span>
+							</span>
+							<i class="bi bi-chevron-right shop-contact-action-arrow" aria-hidden="true"></i>
+						</a>
+						<a href="{% url 'stores:shop_lookbook' shop.slug %}" class="shop-contact-action">
+							<span class="shop-contact-action-icon"><i class="bi bi-images" aria-hidden="true"></i></span>
+							<span class="shop-contact-action-body">
+								<span class="shop-contact-action-label">Lookbook</span>
+								<span class="shop-contact-action-hint">Pieces already made</span>
+							</span>
+							<i class="bi bi-chevron-right shop-contact-action-arrow" aria-hidden="true"></i>
+						</a>
+					{% else %}
+						<a href="{% url 'stores_vendor:shop_preview' %}" class="shop-contact-action">
+							<span class="shop-contact-action-icon"><i class="bi bi-shop" aria-hidden="true"></i></span>
+							<span class="shop-contact-action-body">
+								<span class="shop-contact-action-label">Back to my shop</span>
+								<span class="shop-contact-action-hint">Your public preview</span>
+							</span>
+							<i class="bi bi-chevron-right shop-contact-action-arrow" aria-hidden="true"></i>
+						</a>
+						<a href="{% url 'stores_vendor:shop_lookbook_preview' %}" class="shop-contact-action">
+							<span class="shop-contact-action-icon"><i class="bi bi-images" aria-hidden="true"></i></span>
+							<span class="shop-contact-action-body">
+								<span class="shop-contact-action-label">Lookbook</span>
+								<span class="shop-contact-action-hint">Your preview</span>
+							</span>
+							<i class="bi bi-chevron-right shop-contact-action-arrow" aria-hidden="true"></i>
+						</a>
+					{% endif %}
+				</nav>
+			</aside>
+		</div>
+	</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Copy buttons on the contact rows.
+(function () {
+    const buttons = document.querySelectorAll('.shop-contact-copy');
+    if (!buttons.length) return;
+
+    function flash(button, copied) {
+        const icon = button.querySelector('i');
+        if (icon) {
+            icon.classList.toggle('bi-clipboard', !copied);
+            icon.classList.toggle('bi-check2', copied);
+        }
+        const label = button.querySelector('.shop-contact-copy-text');
+        if (label) label.textContent = copied ? 'Copied' : 'Copy';
+        button.classList.toggle('is-copied', copied);
+        clearTimeout(button._copyTimer);
+        button._copyTimer = setTimeout(function () {
+            button.classList.remove('is-copied');
+            if (icon) {
+                icon.classList.add('bi-clipboard');
+                icon.classList.remove('bi-check2');
+            }
+            if (label) label.textContent = 'Copy';
+        }, 1800);
+    }
+
+    function legacyCopy(value) {
+        const field = document.createElement('textarea');
+        field.value = value;
+        field.setAttribute('readonly', '');
+        field.style.position = 'fixed';
+        field.style.opacity = '0';
+        document.body.appendChild(field);
+        field.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        document.body.removeChild(field);
+        return ok;
+    }
+
+    buttons.forEach(function (button) {
+        button.addEventListener('click', function () {
+            const value = button.dataset.copy || '';
+            if (!value) return;
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(value).then(
+                    function () { flash(button, true); },
+                    function () { flash(button, legacyCopy(value)); }
+                );
+            } else {
+                flash(button, legacyCopy(value));
+            }
+        });
+    });
+})();
+</script>
+{% endblock %}

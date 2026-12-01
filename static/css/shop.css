@@ -1,0 +1,2710 @@
+/* ==========================================================================
+   Olid Stores — Marketplace & Shop Surfaces
+   --------------------------------------------------------------------------
+   One stylesheet for every shop-facing surface: the storefront
+   (/shop/), a shop's own pages (/shops/<slug>/...), the marketplace
+   catalog (/catalog/) and the shops directory (/shops/).
+
+   Loaded after pages.css, themes.css and every inline <style> block in
+   <head>, so `body .main-content`-scoped rules here settle the legacy
+   and inline rules those templates carry. The inline blocks inside
+   `extra_css` and in includes/shop_contact_button.html load even later,
+   but at single-class specificity — the three-deep selectors below beat
+   them without !important.
+
+   Every colour, radius, shadow and easing comes from the page-system
+   tokens in pages.css (--pg-*); the --sh-* names below are aliases so
+   the older sections keep working, and they flip automatically in dark
+   mode because the tokens they alias are redefined there.
+
+   Presentation only: no markup, copy or links are added or removed here.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Tokens — aliases of the page system, never new values
+   -------------------------------------------------------------------------- */
+:root {
+    --sh-font: var(--pg-font-ui);
+    --sh-surface: var(--pg-surface);
+    --sh-surface-raised: var(--pg-surface-raised);
+    --sh-sunken: var(--pg-surface-sunken);
+    --sh-surface-hover: var(--pg-surface-hover);
+    --sh-hairline: var(--pg-hairline);
+    --sh-hairline-strong: var(--pg-hairline-strong);
+    --sh-ink: var(--pg-ink);
+    --sh-muted: var(--pg-ink-muted);
+    --sh-faint: var(--pg-ink-faint);
+    --sh-accent: var(--pg-accent);
+    --sh-accent-deep: var(--pg-accent-deep);
+    --sh-accent-tint: var(--pg-accent-tint);
+    --sh-accent-tint-strong: var(--pg-accent-tint-strong);
+    --sh-success: var(--pg-success);
+    --sh-warning: var(--pg-warning);
+    --sh-danger: var(--pg-danger);
+    --sh-info: var(--pg-info);
+    --sh-ease: var(--pg-ease);
+    --sh-dur: var(--pg-dur);
+    --sh-radius-sm: var(--pg-radius-sm);
+    --sh-radius: var(--pg-radius);
+    --sh-radius-lg: var(--pg-radius-lg);
+    --sh-radius-pill: var(--pg-radius-pill);
+    --sh-shadow-xs: var(--pg-shadow-xs);
+    --sh-shadow-sm: var(--pg-shadow-sm);
+    --sh-shadow: var(--pg-shadow);
+    --sh-shadow-lg: var(--pg-shadow-lg);
+    --sh-shadow-accent: var(--pg-shadow-accent);
+
+    /* Line-art icons used as CSS-drawn accents (no extra markup). */
+    --sh-icon-zoom: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M21 21l-4.35-4.35'/%3E%3C/svg%3E");
+    --sh-icon-shop: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 9l1.6-5h14.8L21 9'/%3E%3Cpath d='M3 9c0 1.66 1.34 3 3 3s3-1.34 3-3c0 1.66 1.34 3 3 3s3-1.34 3-3c0 1.66 1.34 3 3 3s3-1.34 3-3'/%3E%3Cpath d='M5 12v8h14v-8'/%3E%3Cpath d='M10 20v-5h4v5'/%3E%3C/svg%3E");
+}
+
+/* Dark-mode text that must stay readable on a dark surface: the accent
+   deep token is a light-mode value, so on dark surfaces the accent is
+   brightened the same way the page system brightens its own accents. */
+html[data-theme='dark'] body .main-content {
+    --sh-accent-deep: color-mix(in srgb, var(--theme-accent, #D4AF37) 88%, #ffffff);
+}
+
+/* ==========================================================================
+   1. Contact <shop> button
+   ==========================================================================
+   includes/shop_contact_button.html positions itself `position: absolute;
+   top: 1rem; right: 1rem`, which is correct only if the hero is the
+   containing block. It was not: `.shop-hero .hero-content` is a centred,
+   max-width column and is also positioned, so `right: 1rem` resolved to
+   that column's right edge and dropped the button into the middle of the
+   headline. Making the hero the containing block is the whole fix —
+   `position: static` on the inner column stops it competing for that role.
+
+   The same include on the product detail page sits at the top corner of
+   `.shop-page`, which is given `position: relative` in §9 so the button
+   resolves against the page, not the document. */
+body .main-content .shop-hero {
+    position: relative;
+}
+
+body .main-content .shop-hero .hero-content {
+    position: static;
+    /* Centre the hero column: the inline block centres the text but
+       leaves the 44rem column itself flush left. */
+    margin-inline: auto;
+    padding-inline: 1rem;
+}
+
+body .main-content .shop-hero .shop-contact-btn {
+    position: absolute;
+    top: 1.25rem;
+    right: 1.25rem;
+    z-index: 6;
+    margin: 0;
+}
+
+body .main-content .shop-hero .shop-contact-btn .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.5rem 1rem;
+    font-family: var(--sh-font);
+    font-size: 0.8125rem;
+    font-weight: 620;
+    line-height: 1.2;
+    border-radius: var(--pg-radius-pill, 999px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+    transition: transform var(--sh-dur) var(--sh-ease), box-shadow var(--sh-dur) var(--sh-ease);
+    max-width: min(60vw, 20rem);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body .main-content .shop-hero .shop-contact-btn .btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.26);
+}
+
+/* On a phone the button drops into the flow under the shop badge, where
+   the include's own media query made it a full-bleed block that pushed
+   the headline below the fold. It is a compact pill in the metadata row. */
+@media (max-width: 767.98px) {
+    body .main-content .shop-hero .shop-contact-btn {
+        position: static;
+        display: block;
+        margin: 0 0 0.75rem;
+        width: auto;
+    }
+    body .main-content .shop-hero .shop-contact-btn .btn {
+        display: inline-block;
+        width: auto;
+        max-width: 100%;
+    }
+}
+
+/* The same button on the product detail page sits in its own page header,
+   so it is already correctly placed — only the shared sizing is restated. */
+body .main-content .shop-contact-btn:not(.shop-hero .shop-contact-btn) .btn {
+    font-family: var(--sh-font);
+    font-weight: 620;
+    border-radius: var(--pg-radius-pill, 999px);
+}
+
+/* ==========================================================================
+   2. Unified product/shop card
+   ==========================================================================
+   The marketplace catalog, the shops directory and every shop's own grid
+   render Bootstrap's raw `.card.h-100.border-0.shadow-sm`. They are
+   brought onto the same language as `.product-card`: a hairline border,
+   one radius, one shadow step, one image ratio, a vendor line that reads
+   as a deliberate label, and a hover that lifts rather than jumps. */
+body .main-content .card.h-100.border-0.shadow-sm {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-width: 0;
+    background: var(--sh-surface);
+    /* `border-0` is a Bootstrap utility carrying `!important`, so this
+       needs `!important` too or the hairline is dropped and the card
+       keeps Bootstrap's flat, borderless look. */
+    border: 1px solid var(--sh-hairline) !important;
+    border-radius: var(--sh-radius-lg);
+    box-shadow: var(--sh-shadow-xs);
+    transition: transform var(--sh-dur) var(--sh-ease),
+                box-shadow var(--sh-dur) var(--sh-ease),
+                border-color var(--sh-dur) var(--sh-ease);
+}
+
+body .main-content .card.h-100.border-0.shadow-sm:hover {
+    transform: translateY(-4px);
+    border-color: var(--sh-hairline-strong);
+    box-shadow: var(--sh-shadow);
+}
+
+body .main-content .card.h-100.border-0.shadow-sm:focus-within {
+    border-color: color-mix(in srgb, var(--sh-accent) 45%, transparent);
+    box-shadow: 0 0 0 3px var(--sh-accent-tint), var(--sh-shadow-xs);
+}
+
+body .main-content .card.h-100.border-0.shadow-sm > a {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+}
+
+/* One aspect ratio for every product image on the marketplace. Bootstrap
+   sizes `.card-img-top` from the image's intrinsic dimensions, so the
+   ratio has to be forced rather than merely suggested, and the height
+   released. */
+body .main-content .card.h-100.border-0.shadow-sm .card-img-top {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 5 !important;
+    height: auto !important;
+    object-fit: cover;
+    border-radius: 0;
+    background: var(--sh-sunken);
+    transition: transform 520ms var(--sh-ease);
+}
+
+body .main-content .card.h-100.border-0.shadow-sm .card-img-top.d-flex {
+    align-items: center;
+    justify-content: center;
+}
+
+@media (hover: hover) {
+    body .main-content .card.h-100.border-0.shadow-sm:hover .card-img-top {
+        transform: scale(1.04);
+    }
+}
+
+/* Directory cards without a logo carry the shop's initial in a circle
+   on an accent-tinted field, so the card still reads as a shop. */
+body .main-content .card.h-100.border-0.shadow-sm .card-img-top.shop-logo-placeholder {
+    background: var(--sh-accent-tint);
+}
+
+body .main-content .card.h-100.border-0.shadow-sm .shop-logo-placeholder .h4 {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 4.5rem;
+    height: 4.5rem;
+    margin: 0;
+    font-family: var(--pg-font-display, 'Cormorant Garamond', Georgia, serif);
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--sh-accent-deep);
+    background: var(--sh-surface-raised);
+    border-radius: 50%;
+    box-shadow: var(--sh-shadow-sm);
+}
+
+/* Body: tighter than Bootstrap's 24px so a 2-up phone grid breathes. */
+body .main-content .card.h-100.border-0.shadow-sm .card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    flex: 1 1 auto;
+    padding: 0.9rem 1rem 1rem;
+}
+
+/* The vendor line is the reason a marketplace card exists, so it is
+   promoted from `text-muted` body copy to a small uppercase label. */
+body .main-content .card.h-100.border-0.shadow-sm .card-body .small.text-muted {
+    display: inline-flex;
+    align-self: flex-start;
+    padding: 0.12rem 0.5rem;
+    font-family: var(--sh-font);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--sh-accent-deep);
+    background: var(--sh-accent-tint);
+    border-radius: 999px;
+}
+
+body .main-content .card.h-100.border-0.shadow-sm .card-body .card-title {
+    margin: 0;
+    font-family: var(--sh-font);
+    font-size: 0.9375rem;
+    font-weight: 620;
+    line-height: 1.35;
+    letter-spacing: -0.015em;
+    color: var(--sh-ink);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+body .main-content .card.h-100.border-0.shadow-sm .card-body .fw-semibold {
+    margin-top: auto;
+    padding-top: 0.6rem;
+    font-family: var(--sh-font);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--sh-ink);
+}
+
+/* Directory cards carry a tagline rather than a price. */
+body .main-content .card.h-100.border-0.shadow-sm .card-body .small.text-muted.mb-0:not(.text-muted:first-child) {
+    background: none;
+    padding: 0;
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--sh-muted);
+}
+
+/* A product placeholder (no photo yet) gets the same treatment as the
+   lookbook's empty state: a quiet icon in an accent-tint circle. */
+body .main-content .card.h-100.border-0.shadow-sm .card-img-top.shop-product-placeholder i {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    padding: 0.85rem;
+    font-size: 1.25rem;
+    line-height: 1;
+    color: var(--sh-accent-deep);
+    background: var(--sh-surface-raised);
+    border-radius: 50%;
+}
+
+/* ==========================================================================
+   3. Marketplace search (catalog + directory)
+   ==========================================================================
+   Bootstrap's `.input-group` let the submit button wrap onto its own line
+   below a full-width input, which read as broken. Forced onto one row
+   with the input taking the slack, pill ends, and a gradient submit. */
+body .main-content .input-group {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 0.5rem;
+}
+
+body .main-content .input-group > .form-control,
+body .main-content .input-group > input[type='search'],
+body .main-content .input-group > input[type='text'] {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    min-height: 46px;
+    font-family: var(--sh-font);
+    font-size: 0.9375rem;
+    color: var(--sh-ink);
+    background: var(--sh-surface);
+    border: 1px solid var(--sh-hairline-strong);
+    border-radius: 999px;
+}
+
+body .main-content .input-group > .form-control:focus,
+body .main-content .input-group > input[type='search']:focus {
+    border-color: color-mix(in srgb, var(--sh-accent) 60%, transparent);
+    box-shadow: 0 0 0 4px var(--sh-accent-tint);
+}
+
+body .main-content .input-group > .btn {
+    flex: 0 0 auto;
+    min-height: 46px;
+    padding: 0 1.35rem;
+    font-family: var(--sh-font);
+    font-size: 0.875rem;
+    font-weight: 620;
+    color: #fff;
+    background: linear-gradient(140deg, var(--sh-accent) 0%, var(--sh-accent-deep) 100%);
+    border: 0;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+/* The "Clear" query pill next to Search: a ghost control, not a second
+   primary button, so the row reads as one search with an escape hatch. */
+body .main-content .input-group > a.btn-outline-secondary,
+body .main-content .input-group > .btn-outline-secondary {
+    min-height: 46px;
+    padding: 0 1.1rem;
+    font-family: var(--sh-font);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--sh-muted);
+    background: transparent;
+    border: 1px solid var(--sh-hairline-strong);
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+body .main-content .input-group > a.btn-outline-secondary:hover,
+body .main-content .input-group > .btn-outline-secondary:hover {
+    color: var(--sh-ink);
+    background: var(--sh-surface-hover);
+    border-color: var(--sh-hairline-strong);
+    box-shadow: none;
+    transform: none;
+}
+
+body .main-content form.d-flex .form-control,
+body .main-content form.d-flex input[type='search'],
+body .main-content form.d-flex input[type='text'] {
+    min-height: 46px;
+    font-family: var(--sh-font);
+    font-size: 0.9375rem;
+    color: var(--sh-ink);
+    background: var(--sh-surface);
+    border: 1px solid var(--sh-hairline-strong);
+    border-radius: 999px;
+}
+
+body .main-content form.d-flex .btn {
+    flex: 0 0 auto;
+    min-height: 46px;
+    padding: 0 1.35rem;
+    font-family: var(--sh-font);
+    font-size: 0.875rem;
+    font-weight: 620;
+    color: #fff;
+    background: linear-gradient(140deg, var(--sh-accent) 0%, var(--sh-accent-deep) 100%);
+    border: 0;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+/* ==========================================================================
+   4. Storefront: one search field, not two
+   ==========================================================================
+   The sidebar search and the toolbar search are the same form twice, on
+   the same row at desktop. The toolbar one stays — it sits in the main
+   content flow and is the one that survives to mobile. */
+body .main-content .shop-container .filter-sidebar .filter-section .search-container {
+    display: none;
+}
+
+body .main-content .shop-container .filter-sidebar .filter-section:first-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+    margin-bottom: 0.5rem;
+}
+
+/* Once the duplicate heading is gone the sidebar opens with Categories. */
+body .main-content .shop-container .filter-sidebar .filter-section:first-child .filter-title {
+    display: none;
+}
+
+/* ==========================================================================
+   5. Last-visited shop nav item
+   ==========================================================================
+   Sits immediately after "Shop". The shop icon is what tells it apart from
+   the "Shops" directory entry, and the label truncates so a long trading
+   name cannot stretch the bar. It is a convenience, so it is deliberately
+   quieter than the primary links: no accent fill, a hairline separator
+   instead. */
+body .main-header .nav-item--last-shop {
+    position: relative;
+}
+
+body .main-header .nav-item--last-shop::before {
+    content: '';
+    position: absolute;
+    left: -0.45rem;
+    top: 50%;
+    width: 1px;
+    height: 18px;
+    transform: translateY(-50%);
+    background: var(--hdr-hairline-strong);
+    pointer-events: none;
+}
+
+body .main-header .nav-link--shop {
+    gap: 0.45rem;
+    max-width: 15rem;
+}
+
+body .main-header .nav-link--shop i {
+    color: var(--hdr-accent);
+    font-size: 0.95em;
+}
+
+body .main-header .nav-shop-label {
+    display: block;
+    max-width: 12rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (max-width: 991.98px) {
+    body .main-header .nav-item--last-shop::before { display: none; }
+    body .main-header .nav-link--shop { max-width: 100%; }
+    body .main-header .nav-shop-label { max-width: 15rem; }
+}
+
+/* ==========================================================================
+   6. "Continue shopping" strip (home page)
+   ==========================================================================
+   Sits above the marketplace's own featured grid and deliberately reads
+   as a quiet band rather than a second hero: the home page has to keep
+   looking like a marketplace, and this is continuity, not promotion.
+   The home page is always dark and paints with its own token set, so
+   this band borrows those tokens — the shop's light ones would leave
+   it invisible there. */
+body .main-content .continue-shop-section {
+    padding: clamp(2rem, 4vw, 3rem) 0;
+    background: var(--gradient-dark, linear-gradient(135deg, #0A0A0A 0%, #1A1A1A 100%));
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+body .main-content .continue-shop-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+body .main-content .continue-shop-id {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    min-width: 0;
+}
+
+body .main-content .continue-shop-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    flex: 0 0 auto;
+    font-size: 1.125rem;
+    color: var(--accent-light, #D4AF37);
+    background: var(--gradient-glass, linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%));
+    border-radius: var(--sh-radius);
+}
+
+body .main-content .continue-shop-eyebrow {
+    display: block;
+    margin-bottom: 0.1rem;
+    font-family: var(--sh-font);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gray-500, #6A6A6A);
+}
+
+body .main-content .continue-shop-title {
+    margin: 0;
+    font-family: var(--sh-font);
+    font-size: clamp(1.15rem, 2.2vw, 1.5rem);
+    font-weight: 700;
+    letter-spacing: -0.028em;
+    line-height: 1.15;
+    color: var(--white, #FFFFFF);
+    /* A long trading name must not push the link out of line. */
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body .main-content .continue-shop-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 0 1.2rem;
+    font-family: var(--sh-font);
+    font-size: 0.875rem;
+    font-weight: 620;
+    color: var(--white, #FFFFFF);
+    background: linear-gradient(135deg, var(--accent-light, #D4AF37), var(--accent-dark, #6b5a44));
+    border-radius: 999px;
+    text-decoration: none;
+    transition: transform var(--sh-dur) var(--sh-ease), box-shadow var(--sh-dur) var(--sh-ease);
+}
+body .main-content .continue-shop-link:hover {
+    color: var(--white, #FFFFFF);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px -10px color-mix(in srgb, var(--accent-light, #D4AF37) 75%, transparent);
+}
+body .main-content .continue-shop-link i { transition: transform var(--sh-dur) var(--sh-ease); }
+body .main-content .continue-shop-link:hover i { transform: translateX(3px); }
+
+/* A slightly tighter grid than the main one: this is a reminder, not the
+   page's main event. The 220px floor keeps it to roughly four or five cards
+   per row — a 170px floor fitted seven across and read as a wall of stock. */
+body .main-content .continue-shop-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)) !important;
+    gap: clamp(0.75rem, 1.4vw, 1.1rem);
+    margin-bottom: 0;
+}
+
+body .main-content .continue-shop-img-fallback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    color: var(--gray-500, #6A6A6A);
+}
+
+/* The badge is left to the home page's own .product-badge, which
+   already paints it with the theme's accent gradient. */
+
+/* ==========================================================================
+   6b. Featured showcase (home page)
+   ==========================================================================
+   Replaces the home page's image slider: the product cards
+   themselves rotate through the featured pool, so the section
+   is always showing product rather than decoration. The template
+   renders one slot per card; the script in the page swaps the
+   card inside each slot every few seconds. */
+body .main-content .featured-showcase {
+    padding: clamp(2.5rem, 5vw, 4rem) 0;
+    background: var(--gradient-dark, linear-gradient(135deg, #0A0A0A 0%, #1A1A1A 100%));
+}
+
+body .main-content .showcase-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(1rem, 2vw, 1.5rem);
+    align-items: stretch;
+}
+
+body .main-content .showcase-grid .showcase-slot {
+    min-width: 0;
+}
+
+/* The home page paints a fade-in on every .product-card, which
+   would replay each time a slot swaps products. The entrance
+   is re-gated on .is-entering so it plays once, on load only,
+   and the swap itself crossfades through .is-switching. */
+body .main-content .showcase-grid .showcase-slot .product-card {
+    animation: none;
+    transition: opacity 260ms ease, transform 260ms ease;
+}
+
+body .main-content .showcase-grid.is-entering .showcase-slot .product-card {
+    animation: fadeInUpProduct 0.6s ease-out backwards;
+}
+
+/* The stagger the home page used to get from nth-child delays;
+   the cards now sit one level deeper, inside their slot. */
+body .main-content .showcase-grid.is-entering .showcase-slot:nth-child(1) .product-card { animation-delay: 0.1s; }
+body .main-content .showcase-grid.is-entering .showcase-slot:nth-child(2) .product-card { animation-delay: 0.15s; }
+body .main-content .showcase-grid.is-entering .showcase-slot:nth-child(3) .product-card { animation-delay: 0.2s; }
+body .main-content .showcase-grid.is-entering .showcase-slot:nth-child(4) .product-card { animation-delay: 0.25s; }
+
+body .main-content .showcase-grid .showcase-slot.is-switching .product-card {
+    opacity: 0;
+    transform: translateY(10px);
+}
+
+@media (max-width: 1199.98px) {
+    body .main-content .showcase-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 991.98px) {
+    body .main-content .showcase-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 575.98px) {
+    body .main-content .showcase-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ==========================================================================
+   7. A shop's own page header (shop home)
+   ==========================================================================
+   templates/stores/shop_home.html opens with `.shop-header` — the shop's
+   name, tagline and an optional "Showing: <category>" line. It is the
+   hero of this page, so it gets the display face and a deliberate band
+   rather than bare default headings. */
+body .main-content .shop-page .shop-header {
+    padding: clamp(1.75rem, 4vw, 2.75rem) 0 clamp(1.25rem, 3vw, 1.75rem);
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--sh-hairline);
+}
+
+body .main-content .shop-page .shop-header .shop-name {
+    margin: 0 0 0.35rem;
+    font-family: var(--pg-font-display, 'Cormorant Garamond', Georgia, serif);
+    font-size: clamp(1.9rem, 4.5vw, 2.75rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    color: var(--sh-ink);
+    overflow-wrap: anywhere;
+}
+
+body .main-content .shop-page .shop-header .shop-tagline {
+    margin: 0;
+    font-size: 1.0625rem;
+    line-height: 1.55;
+    color: var(--sh-muted);
+}
+
+body .main-content .shop-page .shop-header .shop-category-label {
+    display: inline-block;
+    margin-top: 0.85rem;
+    padding: 0.2rem 0.65rem;
+    font-family: var(--sh-font);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--sh-accent-deep);
+    background: var(--sh-accent-tint);
+    border-radius: var(--pg-radius-pill, 999px);
+}
+
+/* The returns-policy strip: one platform-wide policy, presented as a
+   quiet info row rather than a default Bootstrap alert box. */
+body .main-content .shop-page .shop-return-policy {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem 0.75rem;
+    margin-bottom: 1.5rem;
+    padding: 0.8rem 1.1rem;
+    font-size: 0.875rem;
+    background: var(--pg-info-tint);
+    border: 1px solid color-mix(in srgb, var(--pg-info) 26%, transparent) !important;
+    border-radius: var(--pg-radius);
+    color: var(--sh-muted);
+}
+
+body .main-content .shop-page .shop-return-policy .h6 {
+    margin: 0;
+    font-family: var(--sh-font);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--pg-info);
+}
+
+body .main-content .shop-page .shop-return-policy a {
+    font-weight: 600;
+    color: var(--sh-accent-deep);
+}
+
+/* Category chips: Bootstrap's `btn-sm btn-outline-secondary` row becomes
+   a pill row with a filled active state, so the current filter is
+   unmistakable. */
+body .main-content .shop-page .shop-categories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+}
+
+body .main-content .shop-page .shop-categories .btn {
+    min-height: 40px;
+    padding: 0.4rem 1.05rem;
+    font-family: var(--sh-font);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--sh-ink);
+    background: var(--sh-surface);
+    border: 1px solid var(--sh-hairline-strong);
+    border-radius: var(--pg-radius-pill, 999px);
+    box-shadow: none;
+    transition: background-color var(--sh-dur) var(--sh-ease),
+                color var(--sh-dur) var(--sh-ease),
+                border-color var(--sh-dur) var(--sh-ease),
+                transform var(--sh-dur) var(--sh-ease);
+}
+
+body .main-content .shop-page .shop-categories .btn:hover {
+    color: var(--sh-ink);
+    background: var(--sh-surface-hover);
+    border-color: var(--sh-hairline-strong);
+    box-shadow: none;
+    transform: none;
+}
+
+body .main-content .shop-page .shop-categories .btn.active,
+body .main-content .shop-page .shop-categories .btn.active:hover {
+    color: #fff;
+    background: var(--sh-ink);
+    border-color: var(--sh-ink);
+}
+
+/* The shop's own pagination: prev/next pills around a quiet page count. */
+body .main-content .shop-page .shop-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 2rem;
+}
+
+body .main-content .shop-page .shop-pagination .btn {
+    min-height: 40px;
+    padding: 0.4rem 1.1rem;
+    font-family: var(--sh-font);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--sh-ink);
+    background: var(--sh-surface);
+    border: 1px solid var(--sh-hairline-strong);
+    border-radius: var(--pg-radius-pill, 999px);
+    box-shadow: none;
+    transition: background-color var(--sh-dur) var(--sh-ease),
+                border-color var(--sh-dur) var(--sh-ease);
+}
+
+body .main-content .shop-page .shop-pagination .btn:hover {
+    background: var(--sh-surface-hover);
+    border-color: var(--sh-hairline-strong);
+    box-shadow: none;
+    transform: none;
+}
+
+body .main-content .shop-page .shop-pagination > span {
+    padding: 0 0.5rem;
+    font-family: var(--sh-font);
+    font-size: 0.875rem;
+    font-weight: 550;
+    color: var(--sh-muted);
+    white-space: nowrap;
+}
+
+/* Empty state: centred, quiet, and honest. */
+body .main-content .shop-page .shop-empty {
+    padding: clamp(2.5rem, 6vw, 4rem) 1rem;
+    text-align: center;
+    font-size: 0.9375rem;
+    color: var(--sh-muted);
+}
+
+/* ==========================================================================
+   8. Breadcrumbs (shared by the shop pages)
+   ==========================================================================
+   The shop pages' breadcrumbs are plain Bootstrap. Given a hairline
+   separator, muted links and an accent hover, they read as wayfinding
+   rather than leftover list items. */
+body .main-content nav[aria-label='Breadcrumb'] .breadcrumb,
+body .main-content .shop-page .breadcrumb {
+    margin-bottom: 1rem;
+    padding: 0;
+    font-family: var(--sh-font);
+    font-size: 0.8125rem;
+    background: transparent;
+    border-radius: 0;
+}
+
+body .main-content nav[aria-label='Breadcrumb'] .breadcrumb-item,
+body .main-content .shop-page .breadcrumb-item {
+    display: inline-flex;
+    align-items: center;
+}
+
+body .main-content nav[aria-label='Breadcrumb'] .breadcrumb-item + .breadcrumb-item::before,
+body .main-content .shop-page .breadcrumb-item + .breadcrumb-item::before {
+    content: '/';
+    padding-inline: 0.5rem;
+    color: var(--sh-faint);
+}
+
+body .main-content nav[aria-label='Breadcrumb'] .breadcrumb-item a,
+body .main-content .shop-page .breadcrumb-item a {
+    color: var(--sh-muted);
+    text-decoration: none;
+    transition: color var(--sh-dur) var(--sh-ease);
+}
+
+body .main-content nav[aria-label='Breadcrumb'] .breadcrumb-item a:hover,
+body .main-content .shop-page .breadcrumb-item a:hover {
+    color: var(--sh-accent-deep);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+body .main-content nav[aria-label='Breadcrumb'] .breadcrumb-item.active,
+body .main-content .shop-page .breadcrumb-item.active {
+    color: var(--sh-faint);
+    font-weight: 550;
+}
+
+/* ==========================================================================
+   9. Product detail page
+   ==========================================================================
+   Two columns — the photo, then everything about it — collapsing to one
+   column on a phone, where the photo leads and the buy box follows. */
+body .main-content .shop-page {
+    position: relative;
+}
+
+body .main-content .shop-page .row.g-4 > .col-md-5,
+body .main-content .shop-page .row.g-4 > .col-md-7 {
+    min-width: 0;
+}
+
+/* ---- Photo ----
+   A square crop with a hairline frame; on a desktop with a real pointer
+   it breathes under the cursor. Touch devices get no hover transform —
+   a stuck scale on a finger is worse than none. */
+body .main-content .shop-page .row.g-4 > .col-md-5 > img.img-fluid {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    background: var(--sh-sunken);
+    border: 1px solid var(--sh-hairline);
+    border-radius: var(--pg-radius-lg);
+    transition: transform 520ms var(--sh-ease);
+}
+
+@media (hover: hover) and (min-width: 768px) {
+    body .main-content .shop-page .row.g-4 > .col-md-5 > img.img-fluid:hover {
+        transform: scale(1.02);
+    }
+}
+
+body .main-content .shop-page .row.g-4 > .col-md-5 > .shop-product-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    background: var(--sh-sunken);
+    border: 1px solid var(--sh-hairline);
+    border-radius: var(--pg-radius-lg);
+    color: var(--sh-faint);
+}
+
+body .main-content .shop-page .row.g-4 > .col-md-5 > .shop-product-placeholder i {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 4.5rem;
+    height: 4.5rem;
+    padding: 1.1rem;
+    font-size: 1.5rem;
+    line-height: 1;
+    color: var(--sh-accent-deep);
+    background: var(--sh-surface-raised);
+    border-radius: 50%;
+}
+
+/* ---- Info column ---- */
+body .main-content .shop-page .row.g-4 > .col-md-7 > h1.h3 {
+    margin: 0 0 0.5rem;
+    font-family: var(--pg-font-display, 'Cormorant Garamond', Georgia, serif);
+    font-size: clamp(1.6rem, 3vw, 2.1rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    color: var(--sh-ink);
+    overflow-wrap: anywhere;
+}
+
+body .main-content .shop-page .row.g-4 > .col-md-7 > p.h4 {
+    margin: 0 0 1rem;
+    font-size: clamp(1.4rem, 2.4vw, 1.75rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    color: var(--sh-ink);
+}
+
+body .main-content .shop-page .row.g-4 > .col-md-7 > p.mb-3:not(.h4) {
+    max-width: 46rem;
+    font-size: 0.9375rem;
+    line-height: 1.75;
+    color: var(--sh-muted);
+}
+
+/* The platform returns note: an info card, not a grey Bootstrap alert. */
+body .main-content .shop-page .row.g-4 > .col-md-7 > .alert {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.6rem;
+    margin-bottom: 1rem;
+    padding: 0.8rem 1.1rem;
+    font-size: 0.875rem;
+    background: var(--pg-info-tint);
+    border: 1px solid color-mix(in srgb, var(--pg-info) 26%, transparent);
+    border-radius: var(--pg-radius);
+    color: var(--sh-muted);
+}
+
+body .main-content .shop-page .row.g-4 > .col-md-7 > .alert strong {
+    color: var(--pg-info);
+}
+
+body .main-content .shop-page .row.g-4 > .col-md-7 > .alert a {
+    font-weight: 600;
+    color: var(--sh-accent-deep);
+}
+
+/* Stock line with an availability dot, so "in stock" is seen, not read. */
+body .main-content .shop-page .row.g-4 > .col-md-7 > p.text-muted.small {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+    font-weight: 550;
+}
+
+body .main-content .shop-page .row.g-4 > .col-md-7 > p.text-muted.small::before {
+    content: '';
+    flex: 0 0 auto;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--pg-success);
+}
+
+/* ---- Buy box ----
+   The option select and the submit stack, and on a phone both go
+   full-width: a half-width CTA on a phone is a missed thumb. */
+body .main-content .shop-page .shop-add-to-cart {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.9rem;
+    margin-top: 0.5rem;
+}
+
+body .main-content .shop-page .shop-add-to-cart .form-label {
+    margin-bottom: 0.4rem;
+}
+
+body .main-content .shop-page .shop-add-to-cart > .btn {
+    min-height: 50px;
+    padding: 0.7rem 2.25rem;
+    font-size: 0.9375rem;
+}
+
+body .main-content .shop-page .shop-add-to-cart > .btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+@media (max-width: 575.98px) {
+    body .main-content .shop-page .shop-add-to-cart {
+        width: 100%;
+    }
+    body .main-content .shop-page .shop-add-to-cart > .btn {
+        width: 100%;
+    }
+}
+
+/* ---- About / contact cards ---- */
+body .main-content .shop-page .shop-about,
+body .main-content .shop-page .shop-contact {
+    margin-top: 1.5rem;
+    padding: 1.25rem 1.35rem;
+    background: var(--sh-surface-raised);
+    border: 1px solid var(--sh-hairline);
+    border-radius: var(--pg-radius-lg);
+    box-shadow: var(--sh-shadow-xs);
+}
+
+body .main-content .shop-page .shop-about h2.h6,
+body .main-content .shop-page .shop-contact h2.h6 {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin: 0 0 0.75rem;
+    padding-bottom: 0.65rem;
+    border-bottom: 1px solid var(--sh-hairline);
+    font-family: var(--sh-font);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--sh-ink);
+}
+
+body .main-content .shop-page .shop-about p {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.75;
+    color: var(--sh-muted);
+}
+
+body .main-content .shop-page .shop-contact p.mb-1 {
+    margin: 0 0 0.35rem;
+    padding: 0.5rem 0.7rem;
+    font-size: 0.9375rem;
+    border-radius: var(--pg-radius-sm);
+    transition: background-color var(--sh-dur) var(--sh-ease);
+}
+
+body .main-content .shop-page .shop-contact p.mb-1:last-child {
+    margin-bottom: 0;
+}
+
+body .main-content .shop-page .shop-contact p.mb-1:hover {
+    background: var(--sh-surface-hover);
+}
+
+body .main-content .shop-page .shop-contact p.mb-1 a {
+    font-weight: 600;
+    color: var(--sh-accent-deep);
+    text-decoration: none;
+}
+
+body .main-content .shop-page .shop-contact p.mb-1 a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* ---- Related products ----
+   The same card language as the grids above, applied to the markup this
+   page actually has: a link wrapping a title and a price. */
+body .main-content .shop-page .shop-related {
+    margin-top: 2.5rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--sh-hairline);
+}
+
+body .main-content .shop-page .shop-related h2.h5 {
+    margin: 0 0 1rem;
+    font-family: var(--pg-font-display, 'Cormorant Garamond', Georgia, serif);
+    font-size: clamp(1.2rem, 2vw, 1.45rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--sh-ink);
+}
+
+body .main-content .shop-page .shop-related .row > .col-6.col-md-3 > a {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    height: 100%;
+    padding: 1rem 1.1rem 1.1rem;
+    background: var(--sh-surface-raised);
+    border: 1px solid var(--sh-hairline);
+    border-radius: var(--pg-radius-lg);
+    box-shadow: var(--sh-shadow-xs);
+    text-decoration: none;
+    transition: transform var(--sh-dur) var(--sh-ease),
+                box-shadow var(--sh-dur) var(--sh-ease),
+                border-color var(--sh-dur) var(--sh-ease);
+}
+
+body .main-content .shop-page .shop-related .row > .col-6.col-md-3 > a:hover {
+    transform: translateY(-4px);
+    border-color: var(--sh-hairline-strong);
+    box-shadow: var(--sh-shadow);
+}
+
+body .main-content .shop-page .shop-related h3.h6 {
+    margin: 0;
+    font-family: var(--sh-font);
+    font-size: 0.9375rem;
+    font-weight: 620;
+    line-height: 1.35;
+    letter-spacing: -0.015em;
+    color: var(--sh-ink);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+body .main-content .shop-page .shop-related p.fw-semibold {
+    margin: 0;
+    font-family: var(--sh-font);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--sh-ink);
+}
+
+/* Related grid: 4 columns on desktop, 2 on a tablet, 1 on a phone. */
+@media (max-width: 767.98px) {
+    body .main-content .shop-page .shop-related .row > .col-6.col-md-3 {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+}
+
+@media (min-width: 768px) and (max-width: 991.98px) {
+    body .main-content .shop-page .shop-related .row > .col-6.col-md-3 {
+        flex: 0 0 50%;
+        max-width: 50%;
+    }
+}
+
+/* ==========================================================================
+   10. Lookbook
+   ==========================================================================
+   The shop's own gallery. The Bootstrap row becomes a true
+   auto-fill grid so the tiles wrap evenly at every width, each tile is
+   a square with a zoom overlay, and the tiles rise in one after another
+   as the page draws. */
+body .main-content .container.py-4 > header.mb-4 {
+    margin-bottom: 1.5rem;
+}
+
+body .main-content .container.py-4 > header.mb-4 h1 {
+    margin: 0 0 0.35rem;
+    font-family: var(--pg-font-display, 'Cormorant Garamond', Georgia, serif);
+    font-size: clamp(1.75rem, 3.5vw, 2.4rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    color: var(--sh-ink);
+}
+
+body .main-content .container.py-4 > header.mb-4 p.text-muted {
+    margin: 0;
+    font-size: 1rem;
+    color: var(--sh-muted);
+}
+
+body .main-content .row.g-3.g-sm-4 {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+    gap: clamp(0.9rem, 1.6vw, 1.25rem);
+    margin: 0;
+}
+
+body .main-content .row.g-3.g-sm-4 > .col-6.col-md-4.col-lg-3 {
+    flex: none;
+    width: auto;
+    max-width: none;
+    padding: 0;
+    animation: sh-tile-in 480ms var(--sh-ease) both;
+}
+
+@keyframes sh-tile-in {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* The stagger: each tile lands a beat after the one before it, so the
+   gallery unfolds rather than popping in as a wall. Capped at a dozen
+   — past that the delay would outlast the animation itself. */
+body .main-content .row.g-3.g-sm-4 > .col-6.col-md-4.col-lg-3:nth-child(1) { animation-delay: 30ms; }
+body .main-content .row.g-3.g-sm-4 > .col-6.col-md-4.col-lg-3:nth-child(2) { animation-delay: 60ms; }
+body .main-content .row.g-3.g-sm-4 > .col-6.col-md-4.col-lg-3:nth-child(3) { animation-delay: 90ms; }
+body .main-content .row.g-3.g-sm-4 > .col-6.col-md-4.col-lg-3:nth-child(4) { animation-delay: 120ms; }
+body .main-content .row.g-3.g-sm-4 > .col-6.col-md-4.col-lg-3:nth-child(5) { animation-delay: 150ms; }
+body .main-content .row.g-3.g-sm-4 > .col-6.col-md-4.col-lg-3:nth-child(6) { animation-delay: 180ms; }
+body .main-content .row.g-3.g-sm-4 > .col-6.col-md-4.col-lg-3:nth-child(7) { animation-delay: 210ms; }
+body .main-content .row.g-3.g-sm-4 > .col-6.col-md-4.col-lg-3:nth-child(8) { animation-delay: 240ms; }
+body .main-content .row.g-3.g-sm-4 > .col-6.col-md-4.col-lg-3:nth-child(9) { animation-delay: 270ms; }
+body .main-content .row.g-3.g-sm-4 > .col-6.col-md-4.col-lg-3:nth-child(10) { animation-delay: 300ms; }
+body .main-content .row.g-3.g-sm-4 > .col-6.col-md-4.col-lg-3:nth-child(11) { animation-delay: 330ms; }
+body .main-content .row.g-3.g-sm-4 > .col-6.col-md-4.col-lg-3:nth-child(12) { animation-delay: 360ms; }
+
+body .main-content .row.g-3.g-sm-4 > .col-6.col-md-4.col-lg-3 > a {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+}
+
+body .main-content .row.g-3.g-sm-4 .ratio-1 {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    background: var(--sh-sunken);
+    border: 1px solid var(--sh-hairline);
+    border-radius: var(--pg-radius-lg);
+}
+
+body .main-content .row.g-3.g-sm-4 .ratio-1 img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 520ms var(--sh-ease);
+}
+
+/* Hover overlay: a dimmed scrim with a zoom glyph, drawn in CSS so no
+   markup was needed for it. Only on pointers that can hover. */
+body .main-content .row.g-3.g-sm-4 .ratio-1::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: rgba(15, 12, 8, 0.45) var(--sh-icon-zoom) center / 2.25rem 2.25rem no-repeat;
+    opacity: 0;
+    transition: opacity var(--sh-dur) var(--sh-ease);
+    pointer-events: none;
+}
+
+@media (hover: hover) {
+    body .main-content .row.g-3.g-sm-4 a:hover .ratio-1 img { transform: scale(1.06); }
+    body .main-content .row.g-3.g-sm-4 a:hover .ratio-1::after,
+    body .main-content .row.g-3.g-sm-4 a:focus-visible .ratio-1::after {
+        opacity: 1;
+    }
+}
+
+body .main-content .row.g-3.g-sm-4 > .col-6.col-md-4.col-lg-3 > a > p.text-truncate {
+    margin: 0.6rem 0.1rem 0;
+    font-family: var(--sh-font);
+    font-size: 0.875rem;
+    font-weight: 620;
+    line-height: 1.35;
+    color: var(--sh-ink);
+}
+
+body .main-content .row.g-3.g-sm-4 > .col-6.col-md-4.col-lg-3 > a > p.text-muted {
+    margin: 0.15rem 0.1rem 0;
+    font-family: var(--sh-font);
+    font-size: 0.9375rem;
+    font-weight: 650;
+    color: var(--sh-ink);
+}
+
+/* The lookbook's empty state icon: an accent-tint medallion. */
+body .main-content i.bi-images.fs-1 {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 4.25rem;
+    height: 4.25rem;
+    padding: 1rem;
+    margin-bottom: 0.75rem;
+    font-size: 1.625rem;
+    line-height: 1;
+    color: var(--sh-accent-deep);
+    background: var(--sh-accent-tint);
+    border-radius: 50%;
+}
+
+/* Footer nav pills. */
+body .main-content .container.py-4 > .mt-4 > .btn {
+    min-height: 44px;
+    padding: 0.5rem 1.15rem;
+    font-family: var(--sh-font);
+    font-size: 0.875rem;
+    font-weight: 600;
+    border-radius: var(--pg-radius-pill, 999px);
+}
+
+/* ==========================================================================
+   11. Shop unavailable
+   ==========================================================================
+   A closed shop gets a centred card with an icon, an honest message and
+   one primary way out — back to the directory. */
+body .main-content .shop-unavailable {
+    max-width: 36rem;
+    margin: clamp(1.5rem, 5vw, 3rem) auto;
+    padding: clamp(2.25rem, 5vw, 3.25rem) clamp(1.5rem, 4vw, 2.5rem);
+    text-align: center;
+    background: var(--sh-surface-raised);
+    border: 1px solid var(--sh-hairline);
+    border-radius: var(--pg-radius-lg);
+    box-shadow: var(--sh-shadow-sm);
+}
+
+body .main-content .shop-unavailable::before {
+    content: '';
+    display: block;
+    width: 4.5rem;
+    height: 4.5rem;
+    margin: 0 auto 1.25rem;
+    background-color: var(--sh-accent-tint);
+    background-image: var(--sh-icon-shop);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 2.25rem 2.25rem;
+    border-radius: 50%;
+    color: var(--sh-accent-deep);
+}
+
+body .main-content .shop-unavailable h1.h4 {
+    margin: 0 0 0.75rem;
+    font-family: var(--pg-font-display, 'Cormorant Garamond', Georgia, serif);
+    font-size: clamp(1.5rem, 3vw, 1.9rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    color: var(--sh-ink);
+}
+
+body .main-content .shop-unavailable p.text-muted {
+    max-width: 26rem;
+    margin: 0 auto 1.75rem;
+    font-size: 0.9375rem;
+    line-height: 1.7;
+    color: var(--sh-muted);
+}
+
+/* The one way out is a primary action, so the outline button is
+   restated as the filled pill the page system uses for CTAs. */
+body .main-content .shop-unavailable .btn-outline-secondary {
+    min-height: 48px;
+    padding: 0.65rem 1.75rem;
+    font-family: var(--sh-font);
+    font-size: 0.9375rem;
+    font-weight: 620;
+    color: #fff;
+    background: linear-gradient(140deg, var(--sh-accent) 0%, var(--sh-accent-deep) 100%);
+    border-color: transparent;
+    border-radius: var(--pg-radius-pill, 999px);
+    box-shadow: var(--sh-shadow-accent);
+    transition: transform var(--sh-dur) var(--sh-ease), box-shadow var(--sh-dur) var(--sh-ease);
+}
+
+body .main-content .shop-unavailable .btn-outline-secondary:hover {
+    color: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--sh-accent) 75%, transparent);
+}
+
+/* ==========================================================================
+   12. Marketplace catalog & directory headers
+   ==========================================================================
+   The /catalog/ and /shops/ pages open with a title and a one-line
+   description; both get the display face and a comfortable measure. */
+body .main-content .platform-catalog > .h3,
+body .main-content .shops-directory > .h3 {
+    margin: 0 0 0.5rem;
+    font-family: var(--pg-font-display, 'Cormorant Garamond', Georgia, serif);
+    font-size: clamp(1.75rem, 3.5vw, 2.4rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    color: var(--sh-ink);
+}
+
+body .main-content .platform-catalog > .text-muted,
+body .main-content .shops-directory > .text-muted {
+    max-width: 44rem;
+    margin-bottom: 1.5rem;
+    font-size: 1rem;
+    line-height: 1.65;
+    color: var(--sh-muted);
+}
+
+/* The "Open your shop" call-out above the directory search. */
+body .main-content .shops-directory > .mb-4 > .btn-outline-primary {
+    min-height: 44px;
+    padding: 0.55rem 1.3rem;
+    font-size: 0.875rem;
+    border-radius: var(--pg-radius-pill, 999px);
+}
+
+/* ==========================================================================
+   13. Storefront hero
+   ==========================================================================
+   products/shop.html carries its own hero with an inline style block.
+   The page system already paints the dark gradient; what is added here
+   is the centred column and a still badge — the float animation is
+   decoration that must not outlive a visitor's motion preferences. */
+body .main-content .shop-hero .hero-badge {
+    animation: none;
+}
+
+/* ==========================================================================
+   14. Storefront toolbar — search, sort, result count
+   ==========================================================================
+   Search, sort and the result count share one row with a hairline
+   under it; on a phone they stack so the select and the count never
+   squeeze the search. */
+body .main-content .shop-container .shop-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--sh-hairline);
+}
+
+body .main-content .shop-container .shop-toolbar .toolbar-sort select {
+    min-height: 46px;
+    padding: 0 2.4rem 0 1rem;
+    font-family: var(--sh-font);
+    font-size: 0.875rem;
+    color: var(--sh-ink);
+    background-color: var(--sh-surface-raised);
+    border: 1px solid var(--sh-hairline-strong);
+    border-radius: var(--pg-radius-pill, 999px);
+    cursor: pointer;
+}
+
+body .main-content .shop-container .shop-toolbar .toolbar-results {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.875rem;
+    font-weight: 550;
+    color: var(--sh-muted);
+    white-space: nowrap;
+}
+
+@media (max-width: 575.98px) {
+    body .main-content .shop-container .shop-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.5rem;
+        margin-bottom: 0.5rem !important;
+        padding-bottom: 0.5rem;
+    }
+    body .main-content .shop-container .toolbar-search {
+        flex: 1 1 100%;
+    }
+    body .main-content .shop-container .shop-toolbar .toolbar-sort {
+        width: 100%;
+    }
+    body .main-content .shop-container .shop-toolbar .toolbar-sort select {
+        width: 100%;
+    }
+    body .main-content .shop-container .shop-toolbar .toolbar-results {
+        width: 100%;
+        justify-content: center;
+        text-align: center;
+    }
+    body .main-content .shop-container .filter-chips {
+        margin-bottom: 0.5rem !important;
+    }
+}
+
+/* ==========================================================================
+   15. Storefront category rail (phones + tablets)
+   ==========================================================================
+   The category bar below the sidebar breakpoint. A horizontal rail with
+   scroll-snap: every pill stays whole, every category is one swipe away,
+   and soft edge fades show which way there is more to scroll — the fades
+   are painted with the local/scroll background trick so they disappear
+   at the ends instead of grey-ing out the first and last pills.
+
+   The pill grid this replaces capped itself at three rows and hid the
+   rest behind a "Show all" button; a rail needs no cap and no reveal
+   control, so the toggle is retired here. */
+@media (max-width: 991.98px) {
+    body .main-content .mobile-cat-bar {
+        padding: 0.3rem 0 0.3rem !important;
+        margin: 0 !important;
+    }
+
+    body .main-content .mobile-cat-bar .mobile-cat-bar-inner {
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: stretch;
+        grid-template-columns: none;
+        max-height: none;
+        gap: 0.4rem;
+        padding: 0 0.15rem 0.15rem;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scroll-snap-type: x mandatory;
+        scroll-behavior: smooth;
+        scrollbar-width: none;
+        background:
+            linear-gradient(to right, var(--pg-surface) 30%, color-mix(in srgb, var(--pg-surface) 0%, transparent)) left / 1.75rem 100% no-repeat local,
+            linear-gradient(to left, var(--pg-surface) 30%, color-mix(in srgb, var(--pg-surface) 0%, transparent)) right / 1.75rem 100% no-repeat local,
+            radial-gradient(farthest-side at 0% 50%, var(--pg-hairline-strong), transparent) left / 0.5625rem 100% no-repeat scroll,
+            radial-gradient(farthest-side at 100% 50%, var(--pg-hairline-strong), transparent) right / 0.5625rem 100% no-repeat scroll;
+    }
+
+    body .main-content .mobile-cat-bar .mobile-cat-bar-inner::-webkit-scrollbar {
+        display: none;
+    }
+
+    body .main-content .mobile-cat-bar .mcat-pill {
+        width: auto;
+        flex: 0 0 auto;
+        scroll-snap-align: start;
+    }
+
+    /* Nothing is hidden behind a cap, so the reveal control is moot. */
+    body .main-content .mobile-cat-bar .mcat-toggle {
+        display: none;
+    }
+}
+
+/* ==========================================================================
+   16. Storefront product grid
+   ==========================================================================
+   One rhythm for every product grid on the site: a single column on a
+   phone, two on a tablet, three on a small desktop and four from 1200px
+   up. The storefront's own grid (a CSS grid, not Bootstrap columns) is
+   scoped to `.shop-main` so the marketplace home's auto-fill grid keeps
+   its own behaviour. */
+@media (max-width: 767.98px) {
+    /* Bootstrap-column grids (shop home, catalog, directory): the
+       `col-6` base would leave two cramped cards side by side at 320px. */
+    body .main-content .row > .col-6.col-md-4.col-lg-3 {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+
+    body .main-content .card.h-100.border-0.shadow-sm .card-img-top {
+        aspect-ratio: 1 / 1 !important;
+    }
+
+    body .main-content .card.h-100.border-0.shadow-sm .card-body {
+        padding: 0.85rem 0.95rem 1rem;
+    }
+
+    /* The storefront's compact phone rules were written for a two-column
+       card. At one column the card has the width back, so the full
+       proportions return: the category label, the rating and a real
+       title size, and an "Add to cart" that is a button again, not a
+       32px icon. */
+    body .main-content .shop-main .products-grid {
+        gap: clamp(0.75rem, 2vw, 1rem);
+    }
+
+    body .main-content .product-card .product-content {
+        padding: 1rem 1.1rem 1.15rem;
+    }
+
+    body .main-content .product-card .product-category {
+        display: inline-flex;
+        font-size: 0.6875rem;
+    }
+
+    body .main-content .product-card .product-title {
+        font-size: 0.9375rem;
+        -webkit-line-clamp: 2;
+    }
+
+    body .main-content .product-card .product-rating {
+        display: flex;
+    }
+
+    body .main-content .product-card .product-price {
+        font-size: 1.0625rem;
+    }
+
+    body .main-content .product-card .product-price-old {
+        font-size: 0.8125rem;
+    }
+
+    body .main-content .product-card .add-to-cart-btn {
+        width: auto;
+        min-height: 40px;
+        padding: 0.45rem 1rem;
+        font-size: 0.8125rem;
+        border-radius: var(--pg-radius-pill, 999px);
+    }
+
+    body .main-content .product-card .add-to-cart-btn span {
+        display: inline;
+    }
+
+    body .main-content .product-card .action-btn {
+        width: 38px;
+        height: 38px;
+        font-size: 1rem;
+    }
+}
+
+@media (min-width: 576px) and (max-width: 767.98px) {
+    body .main-content .row > .col-6.col-md-4.col-lg-3 {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+}
+
+@media (min-width: 576px) and (max-width: 767.98px) {
+    body .main-content .shop-main .products-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: clamp(0.75rem, 1.4vw, 1rem);
+    }
+}
+
+@media (min-width: 768px) and (max-width: 991.98px) {
+    body .main-content .row > .col-6.col-md-4.col-lg-3 {
+        flex: 0 0 50%;
+        max-width: 50%;
+    }
+
+    body .main-content .shop-main .products-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: clamp(0.9rem, 1.6vw, 1.25rem);
+    }
+}
+
+@media (min-width: 992px) and (max-width: 1199.98px) {
+    body .main-content .row > .col-6.col-md-4.col-lg-3 {
+        flex: 0 0 33.3333%;
+        max-width: 33.3333%;
+    }
+
+    body .main-content .shop-main .products-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: clamp(0.9rem, 1.6vw, 1.25rem);
+    }
+}
+
+@media (min-width: 1200px) {
+    body .main-content .shop-main .products-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: clamp(1rem, 1.8vw, 1.5rem);
+    }
+}
+
+/* The storefront grid base: two columns on mobile, scaling up.
+   This gives the 2/3/3/4 rhythm the design calls for. */
+body .main-content .shop-main .products-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(0.75rem, 1.4vw, 1rem);
+}
+
+/* ==========================================================================
+   16b. Storefront product cards
+   ==========================================================================
+   Modern, professional product cards with consistent 1/2/3/4 column
+   rhythm. Cards use a flex column layout so the footer always sits at
+   the bottom. Hover/touch states are polished and accessible. */
+body .main-content .shop-main .product-card {
+    background: var(--sh-surface-raised);
+    border: 1px solid var(--sh-hairline);
+    border-radius: var(--pg-radius);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    transition: transform var(--sh-dur) var(--sh-ease),
+                box-shadow var(--sh-dur) var(--sh-ease),
+                border-color var(--sh-dur) var(--sh-ease);
+    box-shadow: var(--sh-shadow-xs);
+    position: relative;
+}
+
+@media (hover: hover) {
+    body .main-content .shop-main .product-card:hover {
+        transform: translateY(-6px);
+        border-color: var(--sh-accent);
+        box-shadow: var(--sh-shadow-lg);
+    }
+}
+
+@media (hover: none) {
+    body .main-content .shop-main .product-card:active {
+        transform: scale(0.99);
+    }
+}
+
+body .main-content .shop-main .product-card:focus-within {
+    outline: 2px solid var(--sh-accent);
+    outline-offset: 2px;
+}
+
+/* Badges */
+body .main-content .shop-main .product-badges {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    z-index: 3;
+}
+
+body .main-content .shop-main .product-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0.5rem;
+    font-family: var(--sh-font);
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    border-radius: var(--pg-radius-pill);
+    white-space: nowrap;
+    line-height: 1;
+}
+
+body .main-content .shop-main .badge-new {
+    background: var(--sh-success);
+    color: #fff;
+}
+
+body .main-content .shop-main .badge-sale {
+    background: var(--sh-danger);
+    color: #fff;
+}
+
+/* Image container */
+body .main-content .shop-main .product-image-container {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    overflow: hidden;
+    background: var(--sh-sunken);
+}
+
+body .main-content .shop-main .product-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 500ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (hover: hover) {
+    body .main-content .shop-main .product-card:hover .product-image {
+        transform: scale(1.05);
+    }
+}
+
+body .main-content .shop-main .product-image-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    font-size: 2.5rem;
+    color: var(--sh-faint);
+    background: linear-gradient(135deg, var(--sh-sunken), var(--sh-surface));
+}
+
+/* Product actions (wishlist, quick view) */
+body .main-content .shop-main .product-actions {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    z-index: 3;
+    opacity: 0;
+    transform: translateX(8px);
+    transition: opacity var(--sh-dur) var(--sh-ease),
+                transform var(--sh-dur) var(--sh-ease);
+}
+
+@media (hover: hover) {
+    body .main-content .shop-main .product-card:hover .product-actions {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@media (hover: none) {
+    body .main-content .shop-main .product-actions {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+body .main-content .shop-main .action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    background: var(--sh-surface-raised);
+    border: 1px solid var(--sh-hairline);
+    border-radius: var(--pg-radius);
+    color: var(--sh-ink);
+    font-size: 1rem;
+    box-shadow: var(--sh-shadow-sm);
+    transition: background-color var(--sh-dur) var(--sh-ease),
+                color var(--sh-dur) var(--sh-ease),
+                transform var(--sh-dur) var(--sh-ease),
+                box-shadow var(--sh-dur) var(--sh-ease);
+}
+
+body .main-content .shop-main .action-btn:hover,
+body .main-content .shop-main .action-btn:focus-visible {
+    background: var(--sh-accent);
+    color: #fff;
+    border-color: var(--sh-accent);
+    transform: scale(1.1);
+    box-shadow: var(--sh-shadow);
+}
+
+body .main-content .shop-main .action-btn:active {
+    transform: scale(0.95);
+}
+
+body .main-content .shop-main .wishlist-btn.active {
+    background: var(--sh-danger);
+    color: #fff;
+    border-color: var(--sh-danger);
+}
+
+/* Product content */
+body .main-content .shop-main .product-content {
+    padding: 1rem 1.1rem 1.15rem;
+    flex: 1 1 0%;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+body .main-content .shop-main .product-category {
+    display: inline-block;
+    font-family: var(--sh-font);
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--sh-muted);
+    margin-bottom: 0.35rem;
+}
+
+body .main-content .shop-main .product-title {
+    margin: 0 0 0.5rem;
+    font-family: var(--sh-font);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.35;
+    color: var(--sh-ink);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    flex: 1 1 0%;
+    min-height: 2.7em;
+}
+
+/* Rating */
+body .main-content .shop-main .product-rating {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-bottom: 0.5rem;
+}
+
+body .main-content .shop-main .rating-stars {
+    color: var(--sh-warning);
+    font-size: 0.8125rem;
+    line-height: 1;
+    letter-spacing: 1px;
+}
+
+body .main-content .shop-main .rating-count {
+    font-family: var(--sh-font);
+    font-size: 0.6875rem;
+    color: var(--sh-faint);
+}
+
+/* Footer: price + add to cart */
+body .main-content .shop-main .product-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: auto;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--sh-hairline);
+    flex-wrap: wrap;
+}
+
+body .main-content .shop-main .product-price {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    flex-shrink: 0;
+}
+
+body .main-content .shop-main .product-price .current-price {
+    font-family: var(--sh-font);
+    font-size: 1.125rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--sh-ink);
+}
+
+body .main-content .shop-main .product-price-old {
+    font-family: var(--sh-font);
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--sh-muted);
+    text-decoration: line-through;
+}
+
+/* Add to cart button */
+body .main-content .shop-main .add-to-cart-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    flex: 1 1 auto;
+    min-width: 120px;
+    min-height: 44px;
+    padding: 0.55rem 1rem;
+    font-family: var(--sh-font);
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: #fff;
+    background: var(--sh-accent);
+    border: none;
+    border-radius: var(--pg-radius);
+    cursor: pointer;
+    transition: background-color var(--sh-dur) var(--sh-ease),
+                transform var(--sh-dur) var(--sh-ease),
+                box-shadow var(--sh-dur) var(--sh-ease);
+    white-space: nowrap;
+}
+
+@media (hover: hover) {
+    body .main-content .shop-main .add-to-cart-btn:hover {
+        background: var(--sh-accent-deep);
+        transform: translateY(-1px);
+        box-shadow: var(--sh-shadow);
+    }
+}
+
+@media (hover: none) {
+    body .main-content .shop-main .add-to-cart-btn:active {
+        transform: scale(0.98);
+    }
+}
+
+body .main-content .shop-main .add-to-cart-btn:focus-visible {
+    outline: 2px solid var(--sh-accent);
+    outline-offset: 2px;
+}
+
+body .main-content .shop-main .add-to-cart-btn.loading {
+    cursor: progress;
+    opacity: 0.8;
+}
+
+body .main-content .shop-main .add-to-cart-btn.loading i {
+    animation: sh-spin 1s linear infinite;
+}
+
+@keyframes sh-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+/* ==========================================================================
+   17. Storefront mobile filter overlay
+   ==========================================================================
+   The slide-in filter panel: a dimmed, blurred backdrop and a panel that
+   travels in from the left. The inline block this restates painted the
+   panel with a fixed white surface, which is a white flash in dark mode —
+   here the panel follows the surface tokens. */
+body .main-content .mobile-filter-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1001;
+    display: flex;
+    background: rgba(15, 12, 8, 0.55);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--sh-dur) var(--sh-ease),
+                visibility 0s linear var(--sh-dur);
+}
+
+body .main-content .mobile-filter-overlay.active {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity var(--sh-dur) var(--sh-ease), visibility 0s;
+}
+
+body .main-content .mobile-filter-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 1002;
+    width: 17.5rem;
+    max-width: 85vw;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    background: var(--sh-surface-raised);
+    border-right: 1px solid var(--sh-hairline);
+    box-shadow: var(--sh-shadow-lg);
+    transform: translateX(-100%);
+    transition: transform 300ms var(--sh-ease);
+}
+
+body .main-content .mobile-filter-overlay.active .mobile-filter-sidebar {
+    transform: translateX(0);
+}
+
+/* The header row (title + close) is the panel's only chrome; make it a
+   sticky, bordered strip so long category lists scroll under it. */
+body .main-content .mobile-filter-sidebar > .p-4 > .d-flex:first-child {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    margin-bottom: 0.5rem;
+    padding-bottom: 0.75rem;
+    background: var(--sh-surface-raised);
+    border-bottom: 1px solid var(--sh-hairline);
+}
+
+body .main-content .mobile-filter-sidebar h4,
+body .main-content .mobile-filter-sidebar h5 {
+    margin: 0;
+    font-family: var(--sh-font);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--sh-ink);
+}
+
+body .main-content .mobile-filter-sidebar h5 {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+    color: var(--sh-faint);
+}
+
+/* The close control: a 44px round button, not Bootstrap's bare ×. */
+body .main-content .mobile-filter-sidebar .btn-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    font-size: 1.1rem;
+    line-height: 1;
+    color: var(--sh-muted);
+    background: var(--sh-sunken);
+    border: 1px solid var(--sh-hairline);
+    border-radius: 50%;
+    opacity: 1;
+    transition: background-color var(--sh-dur) var(--sh-ease),
+                color var(--sh-dur) var(--sh-ease),
+                border-color var(--sh-dur) var(--sh-ease),
+                transform var(--sh-dur) var(--sh-ease);
+}
+
+body .main-content .mobile-filter-sidebar .btn-close:hover {
+    color: var(--sh-ink);
+    background: var(--sh-surface-hover);
+    border-color: var(--sh-hairline-strong);
+    transform: rotate(90deg);
+}
+
+/* Category rows inside the panel. */
+body .main-content .mobile-category-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+body .main-content .mobile-category-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 52px;
+    padding: 0.75rem 1rem;
+    font-family: var(--sh-font);
+    font-size: 0.9375rem;
+    font-weight: 550;
+    color: var(--sh-muted);
+    background: var(--sh-sunken);
+    border: 1px solid transparent;
+    border-radius: var(--pg-radius);
+    text-decoration: none;
+    transition: background-color var(--sh-dur) var(--sh-ease),
+                color var(--sh-dur) var(--sh-ease),
+                border-color var(--sh-dur) var(--sh-ease),
+                transform var(--sh-dur) var(--sh-ease);
+}
+
+body .main-content .mobile-category-item:hover {
+    color: var(--sh-ink);
+    background: var(--sh-surface-hover);
+    transform: translateX(4px);
+}
+
+body .main-content .mobile-category-item.active {
+    color: var(--sh-accent-deep);
+    background: var(--sh-accent-tint);
+    border-color: color-mix(in srgb, var(--sh-accent) 30%, transparent);
+    font-weight: 620;
+}
+
+body .main-content .mobile-category-item > i {
+    flex: 0 0 auto;
+    font-size: 1rem;
+    color: var(--sh-accent-deep);
+}
+
+body .main-content .mobile-category-item .count {
+    margin-left: auto;
+    flex: 0 0 auto;
+    padding: 0.15rem 0.55rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--sh-faint);
+    background: var(--sh-surface-raised);
+    border-radius: var(--pg-radius-pill, 999px);
+}
+
+body .main-content .mobile-category-item.active .count {
+    color: var(--sh-accent-deep);
+}
+
+/* The panel's own filter controls follow the page-system form language. */
+body .main-content .mobile-filter-sidebar .form-label {
+    margin-bottom: 0.4rem;
+    font-family: var(--sh-font);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--sh-ink);
+}
+
+body .main-content .mobile-filter-sidebar .btn {
+    min-height: 46px;
+    font-family: var(--sh-font);
+    font-size: 0.9375rem;
+    border-radius: var(--pg-radius-pill, 999px);
+}
+
+/* ==========================================================================
+   18. Product image slider
+   ==========================================================================
+   Shared by the storefront and the marketplace home. The inline slider
+   stylesheet sized cards from a fixed 180px image height, painted every
+   surface with light-only legacy variables (a white panel in dark mode),
+   and left the arrows at 36px and the dots at 8px — below the 44px
+   touch floor. Here the slider is a proper carousel: the track is the
+   only thing that moves (the JS sets its transform), the slide count
+   follows the breakpoints, images crop to an aspect ratio, and every
+   control clears the touch-target floor. */
+body .main-content .shop-slider-container {
+    max-width: 1400px;
+    margin: 1.5rem auto;
+    padding-inline: clamp(0.75rem, 2vw, 1rem);
+    overflow: hidden;
+    background: var(--sh-sunken);
+    border: 1px solid var(--sh-hairline);
+    border-radius: var(--pg-radius-lg);
+    box-shadow: var(--sh-shadow-xs);
+}
+
+body .main-content .shop-slider {
+    display: flex;
+    flex-wrap: wrap;
+    overflow: hidden;
+    scroll-snap-type: none;
+    gap: 0;
+    padding: 1rem;
+}
+
+/* The track carries the slides and is moved by the slider script. It is
+   the full first row so the dots sit in their own row beneath it, and
+   its transform is smoothed here — the script sets positions, the CSS
+   makes the travel gentle. */
+body .main-content .shop-slider-track {
+    display: flex;
+    flex: 0 0 100%;
+    width: 100%;
+    gap: 0.75rem;
+    transition: transform 450ms var(--sh-ease);
+    will-change: transform;
+}
+
+body .main-content .shop-slider-card {
+    position: relative;
+    flex: 0 0 100%;
+    overflow: hidden;
+    background: var(--sh-surface-raised);
+    border: 1px solid var(--sh-hairline);
+    border-radius: var(--pg-radius);
+    box-shadow: var(--sh-shadow-xs);
+    scroll-snap-align: start;
+    transition: transform var(--sh-dur) var(--sh-ease),
+                box-shadow var(--sh-dur) var(--sh-ease),
+                border-color var(--sh-dur) var(--sh-ease);
+}
+
+@media (hover: hover) {
+    body .main-content .shop-slider-card:hover {
+        transform: translateY(-4px);
+        border-color: var(--sh-hairline-strong);
+        box-shadow: var(--sh-shadow);
+    }
+}
+
+body .main-content .shop-slider-link {
+    display: block;
+    width: 100%;
+    height: 100%;
+    text-decoration: none;
+}
+
+body .main-content .shop-slider-image {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    background: var(--sh-sunken);
+}
+
+body .main-content .shop-slider-image-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    font-size: 0.875rem;
+    color: var(--sh-faint);
+    background: linear-gradient(140deg, var(--sh-sunken), var(--sh-surface-raised));
+}
+
+body .main-content .shop-slider-image-placeholder i {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    padding: 0.7rem;
+    font-size: 1.25rem;
+    line-height: 1;
+    color: var(--sh-accent-deep);
+    background: var(--sh-surface-raised);
+    border-radius: 50%;
+}
+
+/* Slide counts: one card on a phone, two on a large phone, three on a
+   tablet, four on a desktop — the same 1/2/3/4 rhythm as the grids. */
+@media (min-width: 576px) {
+    body .main-content .shop-slider-card {
+        flex-basis: calc(50% - 0.375rem);
+    }
+}
+
+@media (min-width: 768px) {
+    body .main-content .shop-slider-card {
+        flex-basis: calc(33.3333% - 0.5rem);
+    }
+}
+
+@media (min-width: 992px) {
+    body .main-content .shop-slider-card {
+        flex-basis: calc(25% - 0.5625rem);
+    }
+}
+
+/* Arrows: 44px round controls that sit over the slide band, vertically
+   centred on the slides (the dot row below is excluded from the
+   measurement by half its height). */
+body .main-content .shop-slider-arrow {
+    top: calc(50% - 1.75rem);
+    z-index: 10;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    font-size: 1.1rem;
+    color: var(--sh-ink);
+    background: var(--sh-surface-raised);
+    border: 1px solid var(--sh-hairline);
+    border-radius: 50%;
+    box-shadow: var(--sh-shadow-sm);
+    cursor: pointer;
+    transition: background-color var(--sh-dur) var(--sh-ease),
+                color var(--sh-dur) var(--sh-ease),
+                border-color var(--sh-dur) var(--sh-ease),
+                transform var(--sh-dur) var(--sh-ease),
+                box-shadow var(--sh-dur) var(--sh-ease);
+}
+
+body .main-content .shop-slider-arrow-prev { left: 0.75rem; }
+body .main-content .shop-slider-arrow-next { right: 0.75rem; }
+
+body .main-content .shop-slider-arrow:hover {
+    color: var(--sh-accent-deep);
+    background: var(--sh-surface-raised);
+    border-color: color-mix(in srgb, var(--sh-accent) 45%, transparent);
+    box-shadow: var(--sh-shadow);
+    transform: translateY(-1px);
+}
+
+body .main-content .shop-slider-arrow:active {
+    transform: translateY(0) scale(0.96);
+}
+
+/* Dots: a 44px hit area per slide with the visible dot drawn inside it,
+   so a fat thumb lands the slide it aims at. */
+body .main-content .shop-slider-dots {
+    flex: 0 0 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    padding: 0.6rem 0 0;
+}
+
+body .main-content .shop-slider-dot {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+body .main-content .shop-slider-dot::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 8px;
+    height: 8px;
+    background: var(--sh-hairline-strong);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    transition: background-color var(--sh-dur) var(--sh-ease),
+                transform var(--sh-dur) var(--sh-ease);
+}
+
+body .main-content .shop-slider-dot:hover::before {
+    background: var(--sh-faint);
+}
+
+body .main-content .shop-slider-dot.active::before {
+    background: var(--sh-accent);
+    transform: translate(-50%, -50%) scale(1.3);
+}
+
+/* ==========================================================================
+   19. Global polish
+   ==========================================================================
+   Focus visibility, touch-target floors and shared pagination sizing. */
+
+/* Links that are not already-styled controls get a real focus ring. */
+body .main-content a:not(.btn):not(.page-link):not(.action-btn):focus-visible,
+body .main-content .shop-page .shop-related a:focus-visible,
+body .main-content .row.g-3.g-sm-4 > .col-6.col-md-4.col-lg-3 > a:focus-visible,
+body .main-content .mobile-category-item:focus-visible,
+body .main-content .shop-slider-card:focus-within {
+    outline: 2px solid color-mix(in srgb, var(--pg-accent) 70%, transparent);
+    outline-offset: 3px;
+    border-radius: var(--pg-radius-sm);
+}
+
+/* Pagination on the marketplace pages clears the 44px floor. */
+body .main-content .platform-catalog .pagination .page-link,
+body .main-content .shops-directory .pagination .page-link,
+body .main-content .container.py-4 .pagination .page-link {
+    min-width: 44px;
+    height: 44px;
+}
+
+/* Phone-sized controls get the touch floor where they are used as
+   primary navigation. */
+@media (max-width: 767.98px) {
+    body .main-content .shop-page .shop-categories .btn,
+    body .main-content .shop-page .shop-pagination .btn,
+    body .main-content .container.py-4 > .mt-4 > .btn {
+        min-height: 44px;
+    }
+}
+
+/* ==========================================================================
+   20. Responsive
+   ==========================================================================
+   Nothing below 400px needs the full card title size. */
+@media (max-width: 400px) {
+    body .main-content .card.h-100.border-0.shadow-sm .card-body .card-title {
+        font-size: 0.875rem;
+    }
+}
+
+/* ==========================================================================
+   21. Motion, dark mode, forced colours
+   ==========================================================================
+   Reduced motion: no transform, no transition, no animation — the page
+   renders in its final state immediately. Forced colours: every surface
+   keeps a visible border and text falls back to the system palette. */
+@media (prefers-reduced-motion: reduce) {
+    body .main-content :is(
+        .card.h-100.border-0.shadow-sm,
+        .card.h-100.border-0.shadow-sm .card-img-top,
+        .shop-contact-btn .btn,
+        .shop-page .shop-related a,
+        .row.g-3.g-sm-4 .ratio-1 img,
+        .row.g-3.g-sm-4 > .col-6.col-md-4.col-lg-3,
+        .shop-slider-track,
+        .shop-slider-card,
+        .shop-slider-arrow,
+        .shop-slider-dot::before,
+        .shop-unavailable .btn-outline-secondary,
+        .mobile-filter-overlay,
+        .mobile-filter-sidebar,
+        .mobile-category-item,
+        .mobile-cat-bar .mcat-pill,
+        .continue-shop-link,
+        .continue-shop-link i,
+        .product-card,
+        .product-card .product-image,
+        .product-card .product-image-placeholder,
+        .shop-hero .hero-badge
+    ) {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+
+    body .main-content :is(
+        .card.h-100.border-0.shadow-sm,
+        .card.h-100.border-0.shadow-sm:hover,
+        .card.h-100.border-0.shadow-sm:hover .card-img-top,
+        .shop-contact-btn .btn:hover,
+        .shop-page .shop-related a:hover,
+        .shop-slider-card:hover,
+        .shop-slider-arrow:hover,
+        .continue-shop-link:hover,
+        .continue-shop-link:hover i
+    ) {
+        transform: none !important;
+    }
+
+    body .main-content .row.g-3.g-sm-4 > .col-6.col-md-4.col-lg-3 {
+        animation: none !important;
+    }
+}
+
+/* Touch-first devices: a hover state that sticks under a finger is
+   worse than none, so the lifts and zooms are pointer-only above. */
+@media (hover: none) {
+    body .main-content .card.h-100.border-0.shadow-sm:hover,
+    body .main-content .shop-page .shop-related a:hover,
+    body .main-content .shop-slider-card:hover {
+        transform: none;
+    }
+}
+
+/* Dark mode: the tokens flip themselves; only the surfaces that were
+   painted with light literals or that need a different shadow step are
+   restated here. */
+html[data-theme='dark'] body .main-content .card.h-100.border-0.shadow-sm {
+    background: var(--sh-surface-raised);
+    border-color: var(--sh-hairline);
+    box-shadow: none;
+}
+
+html[data-theme='dark'] body .main-content .card.h-100.border-0.shadow-sm:hover {
+    box-shadow: var(--sh-shadow);
+}
+
+html[data-theme='dark'] body .main-content .card.h-100.border-0.shadow-sm .card-body .small.text-muted {
+    color: color-mix(in srgb, var(--theme-accent, #D4AF37) 88%, #ffffff);
+    background: color-mix(in srgb, var(--theme-accent, #D4AF37) 16%, transparent);
+}
+
+html[data-theme='dark'] body .main-content .card.h-100.border-0.shadow-sm .shop-logo-placeholder .h4,
+html[data-theme='dark'] body .main-content .card.h-100.border-0.shadow-sm .card-img-top.shop-product-placeholder i,
+html[data-theme='dark'] body .main-content .row.g-3.g-sm-4 .ratio-1,
+html[data-theme='dark'] body .main-content i.bi-images.fs-1,
+html[data-theme='dark'] body .main-content .shop-page .shop-header .shop-category-label {
+    color: color-mix(in srgb, var(--theme-accent, #D4AF37) 88%, #ffffff);
+}
+
+html[data-theme='dark'] body .main-content .shop-page .shop-categories .btn.active,
+html[data-theme='dark'] body .main-content .shop-page .shop-categories .btn.active:hover {
+    color: #171717;
+    background: #f5f5f5;
+    border-color: #f5f5f5;
+}
+
+html[data-theme='dark'] body .main-content .shop-page .shop-return-policy {
+    background: var(--pg-info-tint);
+    border-bottom-color: color-mix(in srgb, var(--pg-info) 26%, transparent);
+}
+
+html[data-theme='dark'] body .main-content .shop-unavailable .btn-outline-secondary,
+html[data-theme='dark'] body .main-content .input-group > .btn,
+html[data-theme='dark'] body .main-content form.d-flex .btn {
+    background: linear-gradient(140deg, var(--theme-accent, #D4AF37), var(--theme-accent-light, #f4d06f));
+    color: #0a0a0a;
+}
+
+/* The slider's own stylesheet paints with light-only legacy variables, so
+   its surfaces are restated on the tokens here. */
+html[data-theme='dark'] body .main-content .shop-slider-container {
+    background: var(--sh-sunken);
+    border-color: var(--sh-hairline);
+}
+
+html[data-theme='dark'] body .main-content .shop-slider-card {
+    background: var(--sh-surface-raised);
+    border-color: var(--sh-hairline);
+    box-shadow: none;
+}
+
+html[data-theme='dark'] body .main-content .shop-slider-card:hover {
+    box-shadow: var(--sh-shadow);
+}
+
+html[data-theme='dark'] body .main-content .shop-slider-image {
+    background: #1b1b1b;
+}
+
+html[data-theme='dark'] body .main-content .shop-slider-image-placeholder {
+    background: linear-gradient(140deg, #1b1b1b, #232323);
+    color: #8a8a8a;
+}
+
+html[data-theme='dark'] body .main-content .shop-slider-image-placeholder i {
+    color: color-mix(in srgb, var(--theme-accent, #D4AF37) 88%, #ffffff);
+    background: #232323;
+}
+
+html[data-theme='dark'] body .main-content .shop-slider-arrow {
+    color: var(--sh-ink);
+    background: var(--sh-surface-raised);
+    border-color: var(--sh-hairline);
+}
+
+html[data-theme='dark'] body .main-content .shop-slider-arrow:hover {
+    color: color-mix(in srgb, var(--theme-accent, #D4AF37) 88%, #ffffff);
+    border-color: color-mix(in srgb, var(--theme-accent, #D4AF37) 45%, transparent);
+}
+
+html[data-theme='dark'] body .main-content .shop-slider-dot::before {
+    background: var(--sh-hairline-strong);
+}
+
+html[data-theme='dark'] body .main-content .shop-slider-dot:hover::before {
+    background: #8a8a8a;
+}
+
+html[data-theme='dark'] body .main-content .shop-slider-dot.active::before {
+    background: var(--theme-accent, #D4AF37);
+}
+
+html[data-theme='dark'] body .main-content .mobile-filter-overlay {
+    background: rgba(0, 0, 0, 0.65);
+}
+
+html[data-theme='dark'] body .main-content .mobile-category-item.active {
+    color: color-mix(in srgb, var(--theme-accent, #D4AF37) 88%, #ffffff);
+}
+
+html[data-theme='dark'] body .main-content .mobile-category-item.active .count {
+    color: color-mix(in srgb, var(--theme-accent, #D4AF37) 88%, #ffffff);
+}
+
+html[data-theme='dark'] body .main-content .mobile-filter-sidebar .btn-close:hover {
+    color: var(--sh-ink);
+}
+
+/* The storefront's inline block paints its hero with its own gradient;
+   the page system's hero treatment wins on specificity, and in dark
+   mode the badge keeps the gold it was designed with. */
+html[data-theme='dark'] body .main-content .shop-hero .hero-badge {
+    color: #f4e4c1;
+    background: rgba(212, 175, 55, 0.14);
+    border-color: rgba(212, 175, 55, 0.28);
+}
+html[data-theme='dark'] body .main-content .shop-hero--storefront .shop-hero__meta-item {
+    background: rgba(255,255,255,0.05);
+    border-color: rgba(255,255,255,0.08);
+    color: rgba(255,255,255,0.88);
+}
+
+/* Forced colours: borders survive, gradients fall back to system colours,
+    and text is never lost to a decorative fill. */
+@media (forced-colors: active) {
+    body .main-content .card.h-100.border-0.shadow-sm,
+    body .main-content .shop-page .shop-related a,
+    body .main-content .row.g-3.g-sm-4 .ratio-1,
+    body .main-content .shop-page .shop-about,
+    body .main-content .shop-page .shop-contact,
+    body .main-content .shop-page .shop-return-policy,
+    body .main-content .shop-unavailable,
+    body .main-content .shop-slider-card,
+    body .main-content .shop-slider-arrow,
+    body .main-content .mobile-filter-sidebar,
+    body .main-content .mobile-category-item,
+    body .main-content .mobile-filter-sidebar .btn-close,
+    body .main-content .shop-page .shop-categories .btn,
+    body .main-content .shop-page .shop-pagination .btn,
+    body .main-content .input-group > .form-control,
+    body .main-content .input-group > input[type='search'],
+    body .main-content .shop-container .shop-toolbar .toolbar-sort select {
+        border: 1px solid CanvasText;
+    }
+
+    body .main-content .card.h-100.border-0.shadow-sm .card-body .small.text-muted,
+    body .main-content .shop-page .shop-header .shop-category-label,
+    body .main-content .shop-unavailable .btn-outline-secondary,
+    body .main-content .input-group > .btn,
+    body .main-content form.d-flex .btn,
+    body .main-content .shop-page .shop-categories .btn.active,
+    body .main-content .shop-slider-dot.active::before {
+        forced-color-adjust: none;
+        border: 1px solid CanvasText;
+    }
+
+    body .main-content .row.g-3.g-sm-4 .ratio-1::after {
+        background-color: Canvas;
+        background-image: none;
+        opacity: 0.25;
+    }
+}
+/* ---------- Brighten shop page button/link text ---------- */
+.shop-contact-btn .btn { color: #ffffff !important; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+.shop-contact-btn--light .btn { color: #ffffff !important; background: rgba(255,255,255,.12) !important; border: 1px solid rgba(255,255,255,.25) !important; }
+.shop-categories .btn { color: #f8fafc !important; border-color: rgba(255,255,255,.25) !important; background: rgba(255,255,255,.06) !important; }
+.shop-categories .btn.active, .shop-categories .btn:hover { color: #ffffff !important; background: var(--pg-accent, #8B7355) !important; border-color: var(--pg-accent, #8B7355) !important; }
+.shop-categories .btn .bi { color: inherit !important; }

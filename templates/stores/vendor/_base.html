@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}{{ store.name }} &middot; {{ panel_title|default:"Dashboard" }}{% endblock %}
+
+{% block content %}
+<div class="container py-4 vendor-panel" data-store-id="{{ store.pk }}">
+	<div class="d-flex justify-content-between align-items-start mb-3">
+		<div>
+			<h1 class="h4 mb-0">{{ store.name }}</h1>
+			<p class="text-muted small mb-0">Your shop at <code>/shops/{{ store.slug }}/</code></p>
+		</div>
+		<span class="badge {% if store.status == 'active' %}bg-success{% elif store.status == 'suspended' %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+			{{ store.get_status_display }}
+		</span>
+	</div>
+
+	{% if read_only %}
+	<div class="alert alert-light border small py-2">
+		Read only for now. Editing is being switched on in the next release.
+	</div>
+	{% endif %}
+
+	<nav class="mb-4">
+		<a href="{% url 'stores_vendor:home' %}" class="btn btn-sm btn-outline-secondary">Overview</a>
+		<a href="{% url 'stores_vendor:products' %}" class="btn btn-sm btn-outline-secondary">Products</a>
+		<a href="{% url 'stores_vendor:categories' %}" class="btn btn-sm btn-outline-secondary">Categories</a>
+		<a href="{% url 'stores_vendor:orders' %}" class="btn btn-sm btn-outline-secondary">Orders</a>
+		<a href="{% url 'stores_vendor:customers' %}" class="btn btn-sm btn-outline-secondary">Customers</a>
+		<a href="{% url 'stores_vendor:payments' %}" class="btn btn-sm btn-outline-secondary">Payments</a>
+		<a href="{% url 'stores_vendor:messages' %}" class="btn btn-sm btn-outline-secondary">Messages</a>
+	<a href="{% url 'stores_vendor:activity' %}" class="btn btn-sm btn-outline-secondary">Activity</a>
+	<a href="{% url 'stores_vendor:content' %}" class="btn btn-sm btn-outline-secondary">Shop content</a>
+	<a href="{% url 'stores_vendor:visibility' %}" class="btn btn-sm btn-outline-secondary">Shop Visibility</a>
+		<a href="{% url 'stores_vendor:delivery_settings' %}" class="btn btn-sm btn-outline-secondary">Delivery & pricing</a>
+	{% comment %}
+	Payout approval is linked, not buried at a URL only I know about. It was
+	built, routed and tested, and a vendor still could not find it - which is
+	the same failure as the oversight link nobody could find on the admin side.
+	{% endcomment %}
+	<a href="{% url 'stores_vendor:payout' %}" class="btn btn-sm btn-outline-secondary">Vendor Approval</a>
+	<a href="{% url 'stores:shop_home' store.slug %}" class="btn btn-sm btn-outline-secondary">View my shop</a>
+	</nav>
+
+	{% block panel %}{% endblock %}
+
+	{% comment %}
+	Page scripts. The payout form needs JS to ask Paystack live. This block is
+	a real {% block extra_scripts %} - written as a single line on purpose,
+	because a multi-line {# comment #} is not a comment in Django and its
+	contents get parsed as tags.
+	{% endcomment %}
+	{% block extra_scripts %}{% endblock %}
+</div>
+{% endblock %}

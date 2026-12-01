@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Activity &middot; {{ store.name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4 vendors-page">
+	{% include 'stores/admin/_vendors_style.html' %}
+
+	<a class="vd-back" href="{% url 'stores_admin:admin_store_activity' store.slug %}">
+		<i class="bi bi-arrow-left"></i> All activity of {{ store.name }}
+	</a>
+	<div class="vd-record-head">
+		<h1 class="vd-record-title">
+			{% if event.note %}{{ event.note }}{% else %}{{ event.get_to_status_display }}{% endif %}
+		</h1>
+		<span class="v-chip">{{ event.created_at|date:"j M Y, H:i" }}</span>
+	</div>
+
+	{% include 'stores/admin/_store_sections_nav.html' %}
+
+	<div class="row g-4">
+		<div class="col-lg-6">
+			<div class="card" style="border-color: var(--v-line);">
+				<div class="card-header" style="background: var(--v-tint); border-bottom-color: var(--v-line);">
+					<h2 class="h6 mb-0">Event</h2>
+				</div>
+				<div class="card-body">
+					<dl class="vd-facts">
+						<div><dt>Action</dt><dd>{{ event.note|default:"&mdash;" }}</dd></div>
+						<div><dt>Shop</dt><dd>{{ event.store.name }}</dd></div>
+						<div><dt>From</dt><dd>{{ event.get_from_status_display|default:"&mdash;" }}</dd></div>
+						<div><dt>To</dt><dd>{{ event.get_to_status_display }}</dd></div>
+						<div><dt>By</dt><dd>{{ event.actor.username|default:"system" }}</dd></div>
+						<div><dt>When</dt><dd>{{ event.created_at|date:"j M Y, H:i" }}</dd></div>
+					</dl>
+				</div>
+			</div>
+		</div>
+
+		<div class="col-lg-6">
+			<div class="card" style="border-color: var(--v-line);">
+				<div class="card-header" style="background: var(--v-tint); border-bottom-color: var(--v-line);">
+					<h2 class="h6 mb-0">Note</h2>
+				</div>
+				<div class="card-body">
+					{% if event.note %}
+					<p class="mb-0">{{ event.note|linebreaksbr }}</p>
+					{% else %}
+					<p class="text-muted mb-0">This event carries no note.</p>
+					{% endif %}
+
+					{% comment %}
+					StoreStatusEvent.note does double duty: a human reason on a status
+					change, and a machine marker like 'admin_viewed_store' on a read.
+					A read and a status change look identical here, and that is the
+					honest record of what the column holds.
+					{% endcomment %}
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+{% endblock %}

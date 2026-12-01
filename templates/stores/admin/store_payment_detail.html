@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}Payment {{ payment.reference }} &middot; {{ store.name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4 vendors-page">
+	{% include 'stores/admin/_vendors_style.html' %}
+
+	<a class="vd-back" href="{% url 'stores_admin:admin_store_payments' store.slug %}">
+		<i class="bi bi-arrow-left"></i> All payments of {{ store.name }}
+	</a>
+	<div class="vd-record-head">
+		<h1 class="vd-record-title" style="font-family: ui-monospace, Menlo, monospace; font-size: 1.15rem;">
+			{{ payment.reference }}
+		</h1>
+		<span class="v-chip">{{ payment.status|default:"unknown" }}</span>
+	</div>
+
+	{% include 'stores/admin/_store_sections_nav.html' %}
+
+	<div class="row g-4">
+		<div class="col-lg-5">
+			<div class="card mb-4" style="border-color: var(--v-line);">
+				<div class="card-header" style="background: var(--v-tint); border-bottom-color: var(--v-line);">
+					<h2 class="h6 mb-0">Transaction</h2>
+				</div>
+				<div class="card-body">
+					<dl class="vd-facts">
+						<div><dt>Amount</dt><dd>&#8358;{{ payment.amount|default:'0.00'|floatformat:2 }}</dd></div>
+						<div><dt>Currency</dt><dd>{{ payment.currency }}</dd></div>
+						<div><dt>Status</dt><dd>{{ payment.status|default:"&mdash;" }}</dd></div>
+						<div><dt>Method</dt><dd>{{ payment.payment_method|default:"&mdash;" }}</dd></div>
+						<div><dt>Received</dt><dd>{{ payment.created_at|date:"j M Y, H:i" }}</dd></div>
+						<div><dt>Shop</dt><dd>{{ payment.store.name }}</dd></div>
+					</dl>
+				</div>
+			</div>
+
+			<div class="card" style="border-color: var(--v-line);">
+				<div class="card-header" style="background: var(--v-tint); border-bottom-color: var(--v-line);">
+					<h2 class="h6 mb-0">Order</h2>
+				</div>
+				<div class="card-body">
+					{% if payment.order %}
+					<dl class="vd-facts">
+						<div>
+							<dt>Reference</dt>
+							<dd>
+								<a class="vd-row-title"
+								   href="{% url 'stores_admin:admin_store_order' store.slug payment.order.pk %}">
+									{{ payment.order.number|default:"#" }}{{ payment.order.pk }}
+								</a>
+							</dd>
+						</div>
+						<div><dt>Customer</dt><dd>{{ payment.order.full_name }}</dd></div>
+						<div><dt>Status</dt><dd>{{ payment.order.get_status_display }}</dd></div>
+						<div><dt>Order total</dt><dd>&#8358;{{ payment.order.grand_total|floatformat:2 }}</dd></div>
+					</dl>
+					{% else %}
+					{% comment %}
+					PaymentTransaction.store is denormalised on purpose: a webhook can
+					arrive for a reference that was never linked to an order, so this
+					state is expected and is not an error.
+					{% endcomment %}
+					<p class="text-muted mb-0">
+						No order is linked to this reference. It was still attributed
+						to {{ store.name }} so it can be reconciled by hand.
+					</p>
+					{% endif %}
+				</div>
+			</div>
+		</div>
+
+		<div class="col-lg-7">
+			<div class="card" style="border-color: var(--v-line);">
+				<div class="card-header" style="background: var(--v-tint); border-bottom-color: var(--v-line);">
+					<h2 class="h6 mb-0">Gateway response</h2>
+				</div>
+				<div class="card-body">
+					{% if payment.raw_response %}
+					<pre class="vd-raw">{{ payment.raw_response }}</pre>
+					{% else %}
+					<p class="text-muted mb-0">The gateway did not return a stored payload for this reference.</p>
+					{% endif %}
+					{% if payment.split_code %}
+					<p class="vd-row-sub mt-3 mb-0">Split code: <code>{{ payment.split_code }}</code></p>
+					{% endif %}
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+{% endblock %}

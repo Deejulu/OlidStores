@@ -1,0 +1,20 @@
+.shop-showcase{margin:2rem 0}
+.shop-showcase h2{margin-bottom:1rem}
+.showcase-slider{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.08);background:#f1f5f9}
+@media(max-width:640px){.showcase-slider{aspect-ratio:4/5}}
+.showcase-track{display:flex;height:100%;transition:transform .4s ease}
+.showcase-slide{min-width:100%;position:relative}
+.showcase-slide img{width:100%;height:100%;object-fit:cover}
+.showcase-caption{position:absolute;left:0;right:0;bottom:0;padding:1rem;background:linear-gradient(transparent,rgba(0,0,0,.7));color:#fff}
+.showcase-caption .name{font-weight:700;font-size:1.1rem}
+.showcase-caption .price{font-size:1rem;margin:.25rem 0}
+.showcase-btn{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border:none;border-radius:50%;background:rgba(255,255,255,.8);cursor:pointer;z-index:2}
+.showcase-btn.prev{left:.5rem}.showcase-btn.next{right:.5rem}
+.showcase-dots{display:flex;justify-content:center;gap:.5rem;margin-top:.75rem}
+.showcase-dot{width:10px;height:10px;border-radius:50%;border:none;background:#cbd5e1;cursor:pointer}
+.showcase-dot.active{background:#6366f1}
+
+[data-theme="dark"] .showcase-slider{background:#1e293b;box-shadow:0 4px 20px rgba(0,0,0,.4)}
+[data-theme="dark"] .showcase-btn{background:rgba(30,41,59,.8);color:#fff}
+[data-theme="dark"] .showcase-dot{background:#475569}
+[data-theme="dark"] .showcase-dot.active{background:#818cf8}

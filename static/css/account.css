@@ -1,0 +1,1797 @@
+/* ==========================================================================
+   Olid Stores — Account & Admin System v1
+   --------------------------------------------------------------------------
+   Styling for the signed-in surfaces: profile settings, customer order
+   history, admin order management and the payments dashboard.
+
+   Same design language as header.css and pages.css, so a shopper moving from
+   the storefront into their account sees one continuous product.
+
+   PRESENTATION ONLY. No markup, copy or links are added, moved or removed here.
+   Scoped three-deep under each surface's own root class because these
+   templates carry inline <style> blocks in the document body, which outrank a
+   head stylesheet on source order.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Tokens (mirrors pages.css; declared again so this file stands alone)
+   -------------------------------------------------------------------------- */
+:root {
+    --ac-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+
+    --ac-surface: #ffffff;
+    --ac-surface-sunken: #f7f7f5;
+    --ac-surface-raised: #ffffff;
+    --ac-surface-hover: rgba(23, 23, 23, 0.04);
+    --ac-hairline: rgba(23, 23, 23, 0.09);
+    --ac-hairline-strong: rgba(23, 23, 23, 0.16);
+
+    --ac-ink: #171717;
+    --ac-ink-muted: #525252;
+    --ac-ink-faint: #8a8a8a;
+
+    --ac-accent: var(--accent-color, #8B7355);
+    --ac-accent-deep: var(--accent-dark, #6b5a44);
+    --ac-accent-tint: color-mix(in srgb, var(--ac-accent) 10%, transparent);
+    --ac-accent-tint-strong: color-mix(in srgb, var(--ac-accent) 16%, transparent);
+
+    --ac-success: #0f7b52;
+    --ac-success-tint: rgba(15, 123, 82, 0.10);
+    --ac-warning: #a16207;
+    --ac-warning-tint: rgba(161, 98, 7, 0.11);
+    --ac-danger: #b91c1c;
+    --ac-danger-tint: rgba(185, 28, 28, 0.09);
+    --ac-info: #1d4ed8;
+    --ac-info-tint: rgba(29, 78, 216, 0.10);
+
+    --ac-blue: #2563eb;
+    --ac-blue-tint: rgba(37, 99, 235, 0.10);
+    --ac-green: #0f7b52;
+    --ac-green-tint: rgba(15, 123, 82, 0.10);
+    --ac-purple: #7c3aed;
+    --ac-purple-tint: rgba(124, 58, 237, 0.10);
+    --ac-amber: #b45309;
+    --ac-amber-tint: rgba(180, 83, 9, 0.11);
+    --ac-teal: #0d9488;
+    --ac-teal-tint: rgba(13, 148, 136, 0.10);
+    --ac-red: #b91c1c;
+    --ac-red-tint: rgba(185, 28, 28, 0.09);
+
+    --ac-radius-sm: 10px;
+    --ac-radius: 14px;
+    --ac-radius-lg: 20px;
+    --ac-radius-pill: 999px;
+
+    --ac-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --ac-dur: 220ms;
+
+    --ac-shadow-xs: 0 1px 2px rgba(23, 23, 23, 0.05);
+    --ac-shadow-sm: 0 2px 8px -2px rgba(23, 23, 23, 0.10), 0 1px 2px rgba(23, 23, 23, 0.04);
+    --ac-shadow: 0 8px 24px -10px rgba(23, 23, 23, 0.18), 0 2px 6px -2px rgba(23, 23, 23, 0.06);
+    --ac-shadow-lg: 0 24px 56px -22px rgba(23, 23, 23, 0.30);
+}
+
+html[data-theme='dark'] {
+    --ac-surface: #141414;
+    --ac-surface-sunken: #1b1b1b;
+    --ac-surface-raised: #1a1a1a;
+    --ac-surface-hover: rgba(255, 255, 255, 0.06);
+    --ac-hairline: rgba(255, 255, 255, 0.10);
+    --ac-hairline-strong: rgba(255, 255, 255, 0.18);
+
+    --ac-ink: #f5f5f5;
+    --ac-ink-muted: #b8b8b8;
+    --ac-ink-faint: #8a8a8a;
+
+    --ac-success: #34d399;   --ac-success-tint: rgba(52, 211, 153, 0.14);
+    --ac-warning: #fbbf24;   --ac-warning-tint: rgba(251, 191, 36, 0.14);
+    --ac-danger: #f87171;    --ac-danger-tint: rgba(248, 113, 113, 0.14);
+    --ac-info: #60a5fa;      --ac-info-tint: rgba(96, 165, 250, 0.14);
+
+    --ac-blue: #60a5fa;      --ac-blue-tint: rgba(96, 165, 250, 0.14);
+    --ac-green: #34d399;     --ac-green-tint: rgba(52, 211, 153, 0.14);
+    --ac-purple: #a78bfa;    --ac-purple-tint: rgba(167, 139, 250, 0.14);
+    --ac-amber: #fbbf24;     --ac-amber-tint: rgba(251, 191, 36, 0.14);
+    --ac-teal: #2dd4bf;      --ac-teal-tint: rgba(45, 212, 191, 0.14);
+    --ac-red: #f87171;       --ac-red-tint: rgba(248, 113, 113, 0.14);
+
+    --ac-shadow-sm: 0 2px 8px -2px rgba(0, 0, 0, 0.5);
+    --ac-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.65);
+    --ac-shadow-lg: 0 24px 56px -22px rgba(0, 0, 0, 0.8);
+}
+
+/* --------------------------------------------------------------------------
+   2. Shared primitives
+   -------------------------------------------------------------------------- */
+body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page, .customer-dashboard) { font-family: var(--ac-font); color: var(--ac-ink); }
+
+/* Page header */
+body .main-content .page-header { margin-bottom: 1.75rem; }
+body .main-content .page-title {
+    margin: 0 0 0.4rem;
+    font-family: var(--ac-font);
+    font-size: clamp(1.6rem, 3.2vw, 2.15rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    color: var(--ac-ink);
+}
+body .main-content .page-title i { color: var(--ac-accent); margin-right: 0.4rem; }
+body .main-content .page-subtitle,
+body .main-content .page-description {
+    margin: 0;
+    font-size: 0.9375rem;
+    color: var(--ac-ink-muted);
+}
+
+/* Panel */
+body .main-content .ap-panel {
+    background: var(--ac-surface-raised);
+    border: 1px solid var(--ac-hairline);
+    border-radius: var(--ac-radius-lg);
+    box-shadow: var(--ac-shadow-sm);
+    overflow: hidden;
+}
+body .main-content .ap-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+    padding: 1.1rem 1.35rem;
+    border-bottom: 1px solid var(--ac-hairline);
+    background: var(--ac-surface-sunken);
+}
+body .main-content .ap-panel-body { padding: 1.35rem; }
+
+/* Section title */
+body .main-content .ap-section-title {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin: 0 0 1rem;
+    font-family: var(--ac-font);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--ac-ink-faint);
+}
+body .main-content .ap-section-title-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 auto;
+    font-size: 0.875rem;
+    color: var(--ac-accent-deep);
+    background: var(--ac-accent-tint);
+    border-radius: 9px;
+}
+
+/* Buttons */
+body .main-content .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0.55rem 1.25rem;
+    font-family: var(--ac-font);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    line-height: 1.2;
+    border-radius: var(--ac-radius-pill);
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: transform var(--ac-dur) var(--ac-ease),
+                box-shadow var(--ac-dur) var(--ac-ease),
+                background-color var(--ac-dur) var(--ac-ease),
+                border-color var(--ac-dur) var(--ac-ease),
+                color var(--ac-dur) var(--ac-ease);
+}
+body .main-content .btn:hover { transform: translateY(-1px); }
+body .main-content .btn:active { transform: translateY(0) scale(0.985); }
+body .main-content .btn:focus-visible { outline: 2px solid var(--ac-accent); outline-offset: 2px; }
+body .main-content .btn-sm { min-height: 38px; padding: 0.35rem 0.95rem; font-size: 0.8125rem; }
+
+body .main-content .btn-primary {
+    background: linear-gradient(140deg, var(--ac-accent) 0%, var(--ac-accent-deep) 100%);
+    color: #fff;
+    border-color: transparent;
+    box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--ac-accent) 65%, transparent);
+}
+body .main-content .btn-outline-secondary {
+    background: var(--ac-surface-raised);
+    color: var(--ac-ink);
+    border-color: var(--ac-hairline-strong);
+}
+body .main-content .btn-outline-secondary:hover {
+    background: var(--ac-surface-hover);
+    color: var(--ac-ink);
+    border-color: var(--ac-ink-faint);
+}
+body .main-content .btn-outline-primary {
+    background: transparent;
+    color: var(--ac-accent-deep);
+    border-color: color-mix(in srgb, var(--ac-accent) 45%, transparent);
+}
+body .main-content .btn-outline-primary:hover {
+    background: var(--ac-accent-tint);
+    color: var(--ac-accent-deep);
+}
+body .main-content .rounded-pill { border-radius: var(--ac-radius-pill) !important; }
+
+/* Forms */
+body .main-content .form-label {
+    margin-bottom: 0.4rem;
+    font-family: var(--ac-font);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ac-ink);
+}
+body .main-content .form-control,
+body .main-content .form-select {
+    width: 100%;
+    min-height: 46px;
+    padding: 0.6rem 0.9rem;
+    font-family: var(--ac-font);
+    font-size: 0.9375rem;
+    color: var(--ac-ink);
+    background-color: var(--ac-surface);
+    border: 1px solid var(--ac-hairline-strong);
+    border-radius: var(--ac-radius-sm);
+    box-shadow: none;
+    transition: border-color var(--ac-dur) var(--ac-ease), box-shadow var(--ac-dur) var(--ac-ease);
+}
+body .main-content .form-control:focus,
+body .main-content .form-select:focus {
+    background-color: var(--ac-surface-raised);
+    border-color: color-mix(in srgb, var(--ac-accent) 60%, transparent);
+    box-shadow: 0 0 0 4px var(--ac-accent-tint);
+    outline: none;
+}
+html[data-theme='dark'] .main-content .form-control,
+html[data-theme='dark'] .main-content .form-select {
+    background-color: #1f1f1f !important;
+    color: #f5f5f5 !important;
+}
+
+/* Badges */
+body .main-content .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.65rem;
+    font-family: var(--ac-font);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    border-radius: var(--ac-radius-pill);
+}
+body .main-content .badge.bg-success { color: var(--ac-success) !important; background: var(--ac-success-tint) !important; }
+body .main-content .badge.bg-warning { color: var(--ac-warning) !important; background: var(--ac-warning-tint) !important; }
+body .main-content .badge.bg-danger { color: var(--ac-danger) !important; background: var(--ac-danger-tint) !important; }
+body .main-content .badge.bg-info { color: var(--ac-info) !important; background: var(--ac-info-tint) !important; }
+body .main-content .badge.bg-secondary { color: var(--ac-ink-muted) !important; background: var(--ac-surface-hover) !important; }
+
+body .main-content .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.7rem;
+    font-family: var(--ac-font);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
+    border-radius: var(--ac-radius-pill);
+    white-space: nowrap;
+}
+body .main-content .status-completed,
+body .main-content .status-delivered,
+body .main-content .status-paid { color: var(--ac-success); background: var(--ac-success-tint); }
+body .main-content .status-shipped { color: var(--ac-info); background: var(--ac-info-tint); }
+body .main-content .status-processing { color: var(--ac-warning); background: var(--ac-warning-tint); }
+body .main-content .status-pending,
+body .main-content .status-cancelled,
+body .main-content .status-failed { color: var(--ac-danger); background: var(--ac-danger-tint); }
+
+/* ==========================================================================
+   3. Tables (shared by profile, orders, payments)
+   ========================================================================== */
+body .main-content .table-wrapper,
+body .main-content .table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page, .customer-dashboard) .table,
+body .main-content .ap-orders-table,
+body .main-content .orders-table,
+body .main-content .transactions-table {
+    width: 100%;
+    margin: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-family: var(--ac-font);
+    font-size: 0.875rem;
+    color: var(--ac-ink);
+}
+
+/* Hairline rules only — a full grid reads as a spreadsheet, not a product. */
+body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page, .customer-dashboard) .table > thead > tr > th,
+body .main-content .ap-orders-table > thead > tr > th,
+body .main-content .orders-table > thead > tr > th,
+body .main-content .transactions-table > thead > tr > th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 0.85rem 1rem;
+    font-family: var(--ac-font);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-align: left;
+    white-space: nowrap;
+    color: var(--ac-ink-faint);
+    background: var(--ac-surface-sunken);
+    border-bottom: 1px solid var(--ac-hairline);
+}
+
+body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page, .customer-dashboard) .table > tbody > tr > td,
+body .main-content .ap-orders-table > tbody > tr > td,
+body .main-content .orders-table > tbody > tr > td,
+body .main-content .transactions-table > tbody > tr > td {
+    padding: 0.95rem 1rem;
+    vertical-align: middle;
+    color: var(--ac-ink);
+    background: transparent;
+    border-bottom: 1px solid var(--ac-hairline);
+}
+
+body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page, .customer-dashboard) .table > tbody > tr:last-child > td,
+body .main-content .ap-orders-table > tbody > tr:last-child > td,
+body .main-content .orders-table > tbody > tr:last-child > td,
+body .main-content .transactions-table > tbody > tr:last-child > td { border-bottom: 0; }
+
+body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page, .customer-dashboard) .table > tbody > tr:hover > td,
+body .main-content .ap-orders-table > tbody > tr:hover > td,
+body .main-content .orders-table > tbody > tr:hover > td,
+body .main-content .transactions-table > tbody > tr:hover > td {
+    background: var(--ac-surface-hover);
+}
+
+body .main-content .table > thead > tr > th.text-end,
+body .main-content .table > tbody > tr > td.text-end { text-align: right; }
+
+/* ==========================================================================
+   4. Stat cards
+   ========================================================================== */
+body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page, .customer-dashboard) .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+    gap: 0.9rem;
+}
+
+body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page, .customer-dashboard) .stat-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 1.4rem 1.4rem 1.2rem;
+    background: linear-gradient(180deg, var(--ac-surface-raised) 0%, color-mix(in srgb, var(--ac-surface-raised) 92%, var(--ac-surface-sunken)) 100%);
+    border: 1px solid var(--ac-hairline);
+    border-radius: var(--ac-radius-lg);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.06);
+    color: var(--ac-ink);
+    transition: transform var(--ac-dur) var(--ac-ease),
+                box-shadow var(--ac-dur) var(--ac-ease),
+                border-color var(--ac-dur) var(--ac-ease);
+}
+body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page, .customer-dashboard) a.stat-card:hover { transform: translateY(-3px); box-shadow: var(--ac-shadow); }
+
+body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page, .customer-dashboard) .stat-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    margin-bottom: 0.35rem;
+    font-size: 1.0625rem;
+    color: var(--ac-ink-muted);
+    background: var(--ac-surface-sunken);
+    border-radius: var(--ac-radius-sm);
+}
+
+body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page, .customer-dashboard) .stat-value {
+    font-family: var(--ac-font);
+    font-size: clamp(1.55rem, 2.8vw, 2.15rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    color: var(--ac-ink);
+}
+body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page, .customer-dashboard) .stat-label {
+    font-size: 0.8125rem;
+    font-weight: 550;
+    color: var(--ac-ink-muted);
+}
+
+/* Tinted stat variants — colour is carried by the icon tile, not the number,
+   so the value stays at full contrast in both themes. */
+body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page, .customer-dashboard) .stat-total .stat-icon { color: var(--ac-blue); background: var(--ac-blue-tint); }
+body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page, .customer-dashboard) .stat-success .stat-icon { color: var(--ac-green); background: var(--ac-green-tint); }
+body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page, .customer-dashboard) .stat-failed .stat-icon { color: var(--ac-red); background: var(--ac-red-tint); }
+body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page, .customer-dashboard) .stat-amount .stat-icon { color: var(--ac-teal); background: var(--ac-teal-tint); }
+body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page, .customer-dashboard) .stat-recent .stat-icon { color: var(--ac-purple); background: var(--ac-purple-tint); }
+body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page, .customer-dashboard) .stat-unreconciled .stat-icon { color: var(--ac-amber); background: var(--ac-amber-tint); }
+
+/* An active filter pill needs to read as selected without shouting. */
+body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page, .customer-dashboard) .stat-card.active {
+    border-color: color-mix(in srgb, var(--ac-accent) 45%, transparent);
+    box-shadow: 0 0 0 3px var(--ac-accent-tint), var(--ac-shadow-xs);
+}
+body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page, .customer-dashboard) .stat-card.active .stat-icon {
+    color: var(--ac-accent-deep);
+    background: var(--ac-accent-tint-strong);
+}
+
+/* ==========================================================================
+   5. PROFILE SETTINGS  (.admin-profile-page)
+   ========================================================================== */
+body .main-content .admin-profile-page { padding-bottom: var(--pg-section-y, 3rem); }
+
+body .main-content .admin-profile-page .ap-hero {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    margin: 1.5rem 0 2rem;
+    padding: clamp(1.5rem, 3vw, 2.25rem);
+    background: linear-gradient(150deg, #14100c 0%, #241d16 60%, #17120e 100%);
+    border-radius: var(--ac-radius-lg);
+    box-shadow: var(--ac-shadow);
+}
+body .main-content .admin-profile-page .ap-hero::after {
+    content: '';
+    position: absolute;
+    top: -60%;
+    right: -10%;
+    width: 46%;
+    padding-top: 46%;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(212, 175, 55, 0.16) 0%, transparent 68%);
+    pointer-events: none;
+}
+
+body .main-content .admin-profile-page .ap-hero-content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    min-width: 0;
+}
+
+body .main-content .admin-profile-page .ap-hero-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 76px;
+    height: 76px;
+    flex: 0 0 auto;
+    font-size: 2rem;
+    color: #f4e4c1;
+    background: rgba(212, 175, 55, 0.16);
+    border: 1px solid rgba(212, 175, 55, 0.32);
+    border-radius: 50%;
+}
+
+body .main-content .admin-profile-page .ap-hero-info { min-width: 0; }
+body .main-content .admin-profile-page .ap-hero-info h1 {
+    margin: 0 0 0.35rem;
+    font-family: var(--ac-font);
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: #fff;
+    overflow-wrap: anywhere;
+}
+body .main-content .admin-profile-page .ap-hero-info .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 1rem;
+    font-size: 0.875rem;
+    color: rgba(255, 255, 255, 0.7);
+}
+body .main-content .admin-profile-page .ap-role-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.65rem;
+    padding: 0.25rem 0.75rem;
+    font-family: var(--ac-font);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #f4e4c1;
+    background: rgba(212, 175, 55, 0.16);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+    border-radius: var(--ac-radius-pill);
+}
+
+body .main-content .admin-profile-page .ap-hero-actions { position: relative; z-index: 1; }
+body .main-content .admin-profile-page .ap-btn-white {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 46px;
+    padding: 0.6rem 1.3rem;
+    font-family: var(--ac-font);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: #171717;
+    background: #fff;
+    border: 1px solid transparent;
+    border-radius: var(--ac-radius-pill);
+    transition: transform var(--ac-dur) var(--ac-ease), box-shadow var(--ac-dur) var(--ac-ease);
+}
+body .main-content .admin-profile-page .ap-btn-white:hover {
+    transform: translateY(-2px);
+    color: #171717;
+    box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.5);
+}
+
+/* Stat strip */
+body .main-content .admin-profile-page .ap-stat-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    height: 100%;
+    padding: 1.15rem 1.25rem;
+    background: var(--ac-surface-raised);
+    border: 1px solid var(--ac-hairline);
+    border-radius: var(--ac-radius-lg);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.06);
+    transition: transform var(--ac-dur) var(--ac-ease), box-shadow var(--ac-dur) var(--ac-ease);
+}
+body .main-content .admin-profile-page .ap-stat-card:hover { transform: translateY(-3px); box-shadow: var(--ac-shadow); }
+
+body .main-content .admin-profile-page .ap-stat-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    margin-bottom: 0.3rem;
+    font-size: 1rem;
+    color: var(--ac-ink-muted);
+    background: var(--ac-surface-sunken);
+    border-radius: var(--ac-radius-sm);
+}
+body .main-content .admin-profile-page .ap-stat-value {
+    font-family: var(--ac-font);
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    color: var(--ac-ink);
+}
+body .main-content .admin-profile-page .ap-stat-label { font-size: 0.8125rem; font-weight: 600; color: var(--ac-ink); }
+body .main-content .admin-profile-page .ap-stat-sub { font-size: 0.75rem; color: var(--ac-ink-faint); }
+
+body .main-content .admin-profile-page .stat-blue .ap-stat-icon { color: var(--ac-blue); background: var(--ac-blue-tint); }
+body .main-content .admin-profile-page .stat-green .ap-stat-icon { color: var(--ac-green); background: var(--ac-green-tint); }
+body .main-content .admin-profile-page .stat-purple .ap-stat-icon { color: var(--ac-purple); background: var(--ac-purple-tint); }
+body .main-content .admin-profile-page .stat-amber .ap-stat-icon { color: var(--ac-amber); background: var(--ac-amber-tint); }
+body .main-content .admin-profile-page .stat-teal .ap-stat-icon { color: var(--ac-teal); background: var(--ac-teal-tint); }
+body .main-content .admin-profile-page .stat-red .ap-stat-icon { color: var(--ac-red); background: var(--ac-red-tint); }
+
+/* Inline alert */
+body .main-content .admin-profile-page .ap-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.95rem 1.15rem;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    border: 1px solid transparent;
+    border-radius: var(--ac-radius);
+}
+body .main-content .admin-profile-page .ap-alert-amber {
+    color: var(--ac-amber);
+    background: var(--ac-amber-tint);
+    border-color: color-mix(in srgb, var(--ac-amber) 28%, transparent);
+}
+body .main-content .admin-profile-page .ap-alert a {
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+/* Quick links rail */
+body .main-content .admin-profile-page .ap-quick-link {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.85rem 1rem;
+    background: var(--ac-surface-raised);
+    border: 1px solid var(--ac-hairline);
+    border-radius: var(--ac-radius);
+    color: var(--ac-ink);
+    transition: transform var(--ac-dur) var(--ac-ease),
+                box-shadow var(--ac-dur) var(--ac-ease),
+                border-color var(--ac-dur) var(--ac-ease),
+                background-color var(--ac-dur) var(--ac-ease);
+}
+body .main-content .admin-profile-page .ap-quick-link:hover {
+    transform: translateX(3px);
+    color: var(--ac-ink);
+    background: var(--ac-surface-raised);
+    border-color: var(--ac-hairline-strong);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+body .main-content .admin-profile-page .ap-quick-link-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    flex: 0 0 auto;
+    font-size: 1rem;
+    color: var(--ac-accent-deep);
+    background: var(--ac-accent-tint);
+    border-radius: var(--ac-radius-sm);
+}
+body .main-content .admin-profile-page .ap-quick-link-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 0.875rem;
+    font-weight: 550;
+    color: var(--ac-ink);
+}
+
+/* ==========================================================================
+   6. CUSTOMER ORDER HISTORY  (.account-page)
+   ========================================================================== */
+body .main-content .account-page { padding-top: 1.75rem; padding-bottom: 3rem; }
+
+body .main-content .account-page .account-header {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 1.1rem;
+    margin-bottom: 1.5rem;
+    padding: clamp(1.35rem, 2.6vw, 1.9rem);
+    background: linear-gradient(150deg, #14100c 0%, #241d16 100%);
+    border-radius: var(--ac-radius-lg);
+    box-shadow: var(--ac-shadow);
+}
+body .main-content .account-page .account-header::after {
+    content: '';
+    position: absolute;
+    top: -70%;
+    right: -8%;
+    width: 44%;
+    padding-top: 44%;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(212, 175, 55, 0.15) 0%, transparent 68%);
+    pointer-events: none;
+}
+body .main-content .account-page .account-header .display-5 {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 58px;
+    height: 58px;
+    flex: 0 0 auto;
+    font-size: 1.5rem;
+    color: #f4e4c1;
+    background: rgba(212, 175, 55, 0.15);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+    border-radius: var(--ac-radius);
+}
+body .main-content .account-page .account-header h2 {
+    position: relative;
+    z-index: 1;
+    margin: 0 0 0.2rem;
+    font-family: var(--ac-font);
+    font-size: clamp(1.25rem, 2.4vw, 1.6rem);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: #fff;
+}
+body .main-content .account-page .account-header p {
+    position: relative;
+    z-index: 1;
+    margin: 0;
+    font-size: 0.875rem;
+    color: rgba(255, 255, 255, 0.7);
+}
+
+body .main-content .account-page .account-panel {
+    background: var(--ac-surface-raised);
+    border: 1px solid var(--ac-hairline);
+    border-radius: var(--ac-radius-lg);
+    box-shadow: var(--ac-shadow-sm);
+    padding: 1.25rem;
+}
+
+/* Search row */
+body .main-content .account-page .input-group {
+    display: flex;
+    align-items: stretch;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+}
+body .main-content .account-page .input-group .form-control {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 50px;
+    font-size: 0.9375rem;
+    background: var(--ac-surface);
+    border: 1px solid var(--ac-hairline-strong);
+    border-radius: var(--ac-radius-pill);
+}
+body .main-content .account-page .input-group .form-control:focus {
+    border-color: color-mix(in srgb, var(--ac-accent) 60%, transparent);
+    box-shadow: 0 0 0 4px var(--ac-accent-tint);
+}
+body .main-content .account-page .input-group .btn {
+    min-height: 50px;
+    min-width: 50px;
+    padding: 0 1rem;
+    border-radius: var(--ac-radius-pill);
+}
+
+/* Order cards (mobile) */
+body .main-content .account-page .order-card {
+    background: var(--ac-surface-raised);
+    border: 1px solid var(--ac-hairline);
+    border-radius: var(--ac-radius);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.06);
+    overflow: hidden;
+    transition: border-color var(--ac-dur) var(--ac-ease), box-shadow var(--ac-dur) var(--ac-ease);
+}
+body .main-content .account-page .order-card:hover { border-color: var(--ac-hairline-strong); box-shadow: var(--ac-shadow); }
+body .main-content .account-page .order-card .card-body { padding: 1.1rem 1.15rem; }
+body .main-content .account-page .order-card .card-footer {
+    padding: 0.85rem 1.15rem;
+    background: var(--ac-surface-sunken);
+    border-top: 1px solid var(--ac-hairline);
+}
+body .main-content .account-page .order-card .collapse .bg-white {
+    background: var(--ac-surface-sunken) !important;
+    border-top: 1px solid var(--ac-hairline);
+}
+body .main-content .account-page .order-meta { font-size: 0.8125rem; }
+body .main-content .account-page .order-actions { flex-wrap: wrap; }
+body .main-content .account-page .account-btn { flex: 1 1 auto; min-width: 0; }
+
+/* Order rows (desktop) */
+body .main-content .account-page .order-items-row > td { padding: 0 !important; }
+body .main-content .account-page .items-panel {
+    padding: 1rem 1.15rem;
+    background: var(--ac-surface-sunken);
+    border-top: 1px solid var(--ac-hairline);
+}
+body .main-content .account-page .items-panel ul { color: var(--ac-ink-muted); }
+
+/* ==========================================================================
+   7. ADMIN ORDERS  (.orders-page)
+   ========================================================================== */
+body .main-content .orders-page { padding: 1.5rem 0 3rem; }
+
+body .main-content .orders-page .controls-section {
+    margin-bottom: 1.25rem;
+    padding: 1rem 1.15rem;
+    background: var(--ac-surface-raised);
+    border: 1px solid var(--ac-hairline);
+    border-radius: var(--ac-radius-lg);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.06);
+    position: relative;
+    overflow: hidden;
+}
+body .main-content .customer-dashboard .cd-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--ac-accent), var(--ac-accent-deep));
+    opacity: 0.85;
+}
+
+body .main-content .orders-page .search-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+body .main-content .orders-page .search-input {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 7.5rem 0 2.85rem;
+    font-family: var(--ac-font);
+    font-size: 0.9375rem;
+    color: var(--ac-ink);
+    background: var(--ac-surface);
+    border: 1px solid var(--ac-hairline-strong);
+    border-radius: var(--ac-radius-pill);
+    transition: border-color var(--ac-dur) var(--ac-ease), box-shadow var(--ac-dur) var(--ac-ease);
+}
+body .main-content .orders-page .search-input:focus {
+    outline: none;
+    border-color: color-mix(in srgb, var(--ac-accent) 60%, transparent);
+    box-shadow: 0 0 0 4px var(--ac-accent-tint);
+}
+body .main-content .orders-page .search-icon {
+    position: absolute;
+    left: 1.05rem;
+    color: var(--ac-ink-faint);
+    pointer-events: none;
+}
+body .main-content .orders-page .search-clear-btn {
+    position: absolute;
+    right: 5.5rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    color: var(--ac-ink-faint);
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+}
+body .main-content .orders-page .search-kbd {
+    position: absolute;
+    right: 1rem;
+    display: inline-flex;
+    align-items: center;
+    height: 26px;
+    padding: 0 0.45rem;
+    font-family: var(--ac-font);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: var(--ac-ink-faint);
+    background: var(--ac-surface-raised);
+    border: 1px solid var(--ac-hairline);
+    border-radius: 7px;
+    pointer-events: none;
+}
+
+body .main-content .orders-page .filter-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: 0.85rem;
+}
+body .main-content .orders-page .filter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 38px;
+    padding: 0.3rem 0.9rem;
+    font-family: var(--ac-font);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ac-ink-muted);
+    background: var(--ac-surface-sunken);
+    border: 1px solid transparent;
+    border-radius: var(--ac-radius-pill);
+    cursor: pointer;
+    transition: background-color var(--ac-dur) var(--ac-ease),
+                color var(--ac-dur) var(--ac-ease),
+                border-color var(--ac-dur) var(--ac-ease);
+}
+body .main-content .orders-page .filter-pill:hover { color: var(--ac-ink); background: var(--ac-surface-hover); }
+body .main-content .orders-page .filter-pill.active {
+    color: var(--ac-accent-deep);
+    background: var(--ac-accent-tint);
+    border-color: color-mix(in srgb, var(--ac-accent) 32%, transparent);
+}
+body .main-content .orders-page .filter-count {
+    min-width: 1.5rem;
+    padding: 0.05rem 0.4rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    text-align: center;
+    color: var(--ac-ink-faint);
+    background: var(--ac-surface-raised);
+    border-radius: var(--ac-radius-pill);
+}
+body .main-content .orders-page .filter-pill.active .filter-count {
+    color: var(--ac-accent-deep);
+    background: var(--ac-surface-raised);
+}
+
+body .main-content .orders-page .bulk-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--ac-hairline);
+}
+body .main-content .orders-page .bulk-select-wrapper { position: relative; display: inline-flex; align-items: center; }
+body .main-content .orders-page .bulk-select {
+    min-height: 46px;
+    padding: 0 2.4rem 0 0.95rem;
+    font-family: var(--ac-font);
+    font-size: 0.875rem;
+    color: var(--ac-ink);
+    background: var(--ac-surface);
+    border: 1px solid var(--ac-hairline-strong);
+    border-radius: var(--ac-radius-pill);
+    appearance: none;
+    cursor: pointer;
+}
+body .main-content .orders-page .bulk-arrow {
+    position: absolute;
+    right: 0.95rem;
+    color: var(--ac-ink-faint);
+    pointer-events: none;
+}
+body .main-content .orders-page .bulk-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 46px;
+    padding: 0.4rem 1.1rem;
+    font-family: var(--ac-font);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--ac-ink);
+    background: var(--ac-surface-raised);
+    border: 1px solid var(--ac-hairline-strong);
+    border-radius: var(--ac-radius-pill);
+    cursor: pointer;
+}
+body .main-content .orders-page .bulk-btn:hover { background: var(--ac-surface-hover); }
+body .main-content .orders-page .selected-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ac-ink-muted);
+}
+body .main-content .orders-page .selected-count i { color: var(--ac-accent); }
+
+/* Attention banner */
+body .main-content .orders-page .attention-banner {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+    padding: 1rem 1.25rem;
+    background: var(--ac-amber-tint);
+    border: 1px solid color-mix(in srgb, var(--ac-amber) 30%, transparent);
+    border-radius: var(--ac-radius-lg);
+}
+body .main-content .orders-page .attention-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    flex: 0 0 auto;
+    font-size: 1.0625rem;
+    color: var(--ac-amber);
+    background: var(--ac-surface-raised);
+    border-radius: var(--ac-radius-sm);
+}
+body .main-content .orders-page .attention-content { flex: 1 1 16rem; min-width: 0; }
+body .main-content .orders-page .attention-content h4 {
+    margin: 0 0 0.2rem;
+    font-family: var(--ac-font);
+    font-size: 0.9375rem;
+    font-weight: 650;
+    color: var(--ac-ink);
+}
+body .main-content .orders-page .attention-content p {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--ac-ink-muted);
+}
+body .main-content .orders-page .attention-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-family: var(--ac-font);
+    font-size: 0.875rem;
+    font-weight: 650;
+    color: var(--ac-amber);
+    white-space: nowrap;
+}
+body .main-content .orders-page .attention-link:hover { color: var(--ac-amber); }
+
+/* Rows needing attention get a soft rail rather than a saturated fill */
+body .main-content .orders-page .orders-table > tbody > tr.needs-attention > td:first-child {
+    box-shadow: inset 3px 0 0 var(--ac-amber);
+}
+
+body .main-content .orders-page .action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 auto;
+    font-size: 0.9375rem;
+    color: var(--ac-ink-muted);
+    background: var(--ac-surface-raised);
+    border: 1px solid var(--ac-hairline);
+    border-radius: 50%;
+    transition: color var(--ac-dur) var(--ac-ease), background-color var(--ac-dur) var(--ac-ease), transform var(--ac-dur) var(--ac-ease);
+}
+body .main-content .orders-page .action-btn:hover {
+    color: var(--ac-accent-deep);
+    background: var(--ac-accent-tint);
+    transform: translateY(-1px);
+}
+
+body .main-content .orders-page .pagination-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-top: 1.5rem;
+}
+body .main-content .orders-page .pagination-info { font-size: 0.875rem; color: var(--ac-ink-muted); }
+
+/* Admin order cards (mobile) */
+body .main-content .orders-page .order-card {
+    background: var(--ac-surface-raised);
+    border: 1px solid var(--ac-hairline);
+    border-radius: var(--ac-radius);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.06);
+    overflow: hidden;
+}
+body .main-content .orders-page .order-card.needs-attention {
+    box-shadow: inset 3px 0 0 var(--ac-amber), var(--ac-shadow-xs);
+}
+body .main-content .orders-page .order-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.8rem 1rem;
+    background: var(--ac-surface-sunken);
+    border-bottom: 1px solid var(--ac-hairline);
+}
+body .main-content .orders-page .order-card-amount { font-size: 0.9375rem; font-weight: 700; color: var(--ac-ink); }
+body .main-content .orders-page .order-card-body { padding: 1rem; }
+body .main-content .orders-page .order-card-customer { font-size: 0.9375rem; font-weight: 600; color: var(--ac-ink); }
+body .main-content .orders-page .order-items-inline {
+    margin: 0.45rem 0 0.75rem;
+    font-size: 0.8125rem;
+    line-height: 1.55;
+    color: var(--ac-ink-muted);
+}
+body .main-content .orders-page .order-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.8rem 1rem;
+    border-top: 1px solid var(--ac-hairline);
+}
+body .main-content .orders-page .order-date { font-size: 0.8125rem; color: var(--ac-ink-faint); }
+
+/* ==========================================================================
+   8. PAYMENTS  (.payments-page)
+   ========================================================================== */
+/* `.payments-page::before` is a 500px decorative blob positioned at
+   `right: -50px`, so it hung 50px past the viewport and gave the whole
+   document a horizontal scrollbar on desktop. `clip` contains it without
+   creating a scroll container. */
+body .main-content .payments-page { overflow-x: clip; }
+
+body .main-content .payments-page { padding: 1.5rem 0 3rem; }
+
+body .main-content .payments-page .tabs-container {
+    display: flex;
+    gap: 0.4rem;
+    margin-bottom: 1.5rem;
+    padding: 0.35rem;
+    overflow-x: auto;
+    background: var(--ac-surface-raised);
+    border: 1px solid var(--ac-hairline);
+    border-radius: var(--ac-radius-pill);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.06);
+    scrollbar-width: none;
+}
+body .main-content .payments-page .tabs-container::-webkit-scrollbar { display: none; }
+
+body .main-content .payments-page .tab-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0.5rem 1.1rem;
+    font-family: var(--ac-font);
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--ac-ink-muted);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--ac-radius-pill);
+    cursor: pointer;
+    transition: background-color var(--ac-dur) var(--ac-ease),
+                color var(--ac-dur) var(--ac-ease),
+                box-shadow var(--ac-dur) var(--ac-ease);
+}
+body .main-content .payments-page .tab-button:hover { color: var(--ac-ink); background: var(--ac-surface-hover); }
+body .main-content .payments-page .tab-button.active {
+    color: var(--ac-accent-deep);
+    background: var(--ac-accent-tint);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ac-accent) 26%, transparent);
+}
+body .main-content .payments-page .tab-badge {
+    min-width: 1.4rem;
+    padding: 0.05rem 0.4rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    color: var(--ac-danger);
+    background: var(--ac-danger-tint);
+    border-radius: var(--ac-radius-pill);
+}
+
+/* Filter bar */
+body .main-content .payments-page .filters-card {
+    margin-bottom: 1.25rem;
+    padding: 1rem 1.15rem;
+    background: var(--ac-surface-raised);
+    border: 1px solid var(--ac-hairline);
+    border-radius: var(--ac-radius-lg);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.06);
+    position: relative;
+    overflow: hidden;
+}
+body .main-content .customer-dashboard .cd-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--ac-accent), var(--ac-accent-deep));
+    opacity: 0.85;
+}
+body .main-content .payments-page .filters-form {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+}
+body .main-content .payments-page .filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    flex: 1 1 11rem;
+    min-width: 0;
+}
+body .main-content .payments-page .filter-label {
+    font-family: var(--ac-font);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ac-ink-faint);
+}
+body .main-content .payments-page .filter-input {
+    width: 100%;
+    min-height: 46px;
+    padding: 0.55rem 0.9rem;
+    font-family: var(--ac-font);
+    font-size: 0.9375rem;
+    color: var(--ac-ink);
+    background: var(--ac-surface);
+    border: 1px solid var(--ac-hairline-strong);
+    border-radius: var(--ac-radius-sm);
+    transition: border-color var(--ac-dur) var(--ac-ease), box-shadow var(--ac-dur) var(--ac-ease);
+}
+body .main-content .payments-page .filter-input:focus {
+    outline: none;
+    border-color: color-mix(in srgb, var(--ac-accent) 60%, transparent);
+    box-shadow: 0 0 0 4px var(--ac-accent-tint);
+}
+html[data-theme='dark'] .main-content .payments-page .filter-input {
+    background: #1f1f1f !important;
+    color: #f5f5f5 !important;
+}
+body .main-content .payments-page .btn-filter {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-height: 46px;
+    padding: 0.5rem 1.25rem;
+    font-family: var(--ac-font);
+    font-size: 0.875rem;
+    font-weight: 620;
+    color: #fff;
+    background: linear-gradient(140deg, var(--ac-accent) 0%, var(--ac-accent-deep) 100%);
+    border: 0;
+    border-radius: var(--ac-radius-pill);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+/* Transactions card */
+body .main-content .payments-page .transactions-card {
+    background: var(--ac-surface-raised);
+    border: 1px solid var(--ac-hairline);
+    border-radius: var(--ac-radius-lg);
+    box-shadow: var(--ac-shadow-sm);
+    overflow: hidden;
+}
+body .main-content .payments-page .transactions-card .table-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+    padding: 1.1rem 1.35rem;
+    border-bottom: 1px solid var(--ac-hairline);
+    background: var(--ac-surface-sunken);
+}
+body .main-content .payments-page .transactions-card .table-title {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    font-family: var(--ac-font);
+    font-size: 1rem;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    color: var(--ac-ink);
+}
+body .main-content .payments-page .transactions-card .table-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    font-size: 0.9375rem;
+    color: var(--ac-accent-deep);
+    background: var(--ac-accent-tint);
+    border-radius: 9px;
+}
+body .main-content .payments-page .transactions-card .tx-count {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ac-ink-muted);
+}
+body .main-content .payments-page .transactions-card .btn-export {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 38px;
+    padding: 0.35rem 1rem;
+    font-family: var(--ac-font);
+    font-size: 0.8125rem;
+    font-weight: 620;
+    color: var(--ac-ink);
+    background: var(--ac-surface-raised);
+    border: 1px solid var(--ac-hairline-strong);
+    border-radius: var(--ac-radius-pill);
+    cursor: pointer;
+    transition: background-color var(--ac-dur) var(--ac-ease), transform var(--ac-dur) var(--ac-ease);
+}
+body .main-content .payments-page .transactions-card .btn-export:hover {
+    background: var(--ac-surface-hover);
+    transform: translateY(-1px);
+}
+
+body .main-content .payments-page .tx-search-bar { padding: 1rem 1.35rem; border-bottom: 1px solid var(--ac-hairline); }
+body .main-content .payments-page .tx-search-wrapper { position: relative; display: flex; align-items: center; }
+body .main-content .payments-page .tx-search-bar input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 3rem 0 1rem;
+    font-family: var(--ac-font);
+    font-size: 0.9375rem;
+    color: var(--ac-ink);
+    background: var(--ac-surface);
+    border: 1px solid var(--ac-hairline-strong);
+    border-radius: var(--ac-radius-pill);
+}
+body .main-content .payments-page .tx-search-bar input:focus {
+    outline: none;
+    border-color: color-mix(in srgb, var(--ac-accent) 60%, transparent);
+    box-shadow: 0 0 0 4px var(--ac-accent-tint);
+}
+body .main-content .payments-page .tx-search-btn {
+    position: absolute;
+    right: 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    color: var(--ac-ink-muted);
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+/* Unreconciled list */
+body .main-content .payments-page .unreconciled-section {
+    margin-top: 1.5rem;
+    padding: 1.15rem 1.35rem;
+    background: var(--ac-amber-tint);
+    border: 1px solid color-mix(in srgb, var(--ac-amber) 28%, transparent);
+    border-radius: var(--ac-radius-lg);
+}
+body .main-content .payments-page .unreconciled-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.9rem;
+}
+body .main-content .payments-page .unreconciled-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    flex: 0 0 auto;
+    font-size: 1rem;
+    color: var(--ac-amber);
+    background: var(--ac-surface-raised);
+    border-radius: var(--ac-radius-sm);
+}
+body .main-content .payments-page .unreconciled-title {
+    font-family: var(--ac-font);
+    font-size: 0.9375rem;
+    font-weight: 650;
+    color: var(--ac-ink);
+}
+body .main-content .payments-page .unreconciled-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+body .main-content .payments-page .unreconciled-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem;
+    padding: 0.8rem 1rem;
+    background: var(--ac-surface-raised);
+    border: 1px solid var(--ac-hairline);
+    border-radius: var(--ac-radius);
+    color: var(--ac-ink);
+    transition: transform var(--ac-dur) var(--ac-ease), box-shadow var(--ac-dur) var(--ac-ease);
+}
+body .main-content .payments-page .unreconciled-item:hover {
+    transform: translateX(3px);
+    color: var(--ac-ink);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+/* Tab panels */
+body .main-content .payments-page .tab-content { display: none; }
+body .main-content .payments-page .tab-content.active { display: block; }
+
+/* ==========================================================================
+   9. Responsive
+   ========================================================================== */
+@media (max-width: 991.98px) {
+    body .main-content .admin-profile-page .ap-hero { flex-direction: column; align-items: flex-start; }
+    body .main-content .admin-profile-page .ap-hero-actions { width: 100%; }
+    body .main-content .admin-profile-page .ap-btn-white { width: 100%; justify-content: center; }
+}
+
+@media (max-width: 767.98px) {
+    /* Order tables become card lists; both are already in the markup and the
+       templates toggle them with Bootstrap's d-md-* utilities. */
+    body .main-content .orders-page .search-kbd { display: none; }
+    body .main-content .orders-page .search-input { padding-right: 3rem; }
+    body .main-content .orders-page .search-clear-btn { right: 0.85rem; }
+
+    body .main-content .payments-page .filters-form { flex-direction: column; align-items: stretch; }
+    body .main-content .payments-page .filter-group { flex: 1 1 auto; }
+    body .main-content .payments-page .btn-filter { width: 100%; }
+
+    body .main-content .payments-page .transactions-card .table-header { flex-direction: column; align-items: stretch; }
+    body .main-content .payments-page .transactions-card .btn-export { justify-content: center; }
+
+    body .main-content .account-page .account-header { flex-direction: column; align-items: flex-start; text-align: left; }
+
+    body .main-content .admin-profile-page .ap-hero-content { flex-direction: column; align-items: flex-start; text-align: left; }
+    body .main-content .admin-profile-page .ap-hero-avatar { width: 62px; height: 62px; font-size: 1.6rem; }
+}
+
+@media (max-width: 575.98px) {
+    body .main-content .payments-page .tabs-container {
+        border-radius: var(--ac-radius);
+        justify-content: flex-start;
+    }
+    body .main-content .payments-page .tab-button { flex: 0 0 auto; }
+
+    body .main-content .account-page .input-group { flex-wrap: wrap; }
+    body .main-content .account-page .input-group .form-control { flex: 1 1 100%; }
+
+    body .main-content .admin-profile-page .ap-stat-value { font-size: 1.3rem; }
+}
+
+/* --------------------------------------------------------------------------
+   10. Motion & print
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+    body .main-content *,
+    body .main-content *::before,
+    body .main-content *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+@media print {
+    body .main-content .controls-section,
+    body .main-content .bulk-actions,
+    body .main-content .filters-card,
+    body .main-content .tx-search-bar { display: none !important; }
+}
+
+/* ==========================================================================
+   11. CUSTOMER DASHBOARD  (.customer-dashboard)
+   ==========================================================================
+   Built from the primitives above rather than a parallel style: the stat tiles
+   are the section 4 `.stat-card` family (the `:is()` list in section 4 was
+   widened to include this root class), the section headings repeat the
+   section-title pattern, and the destination rows are the same hairline
+   surface language as `.ap-panel`.
+
+   What this replaces, and why it was worth replacing rather than adjusting:
+
+   - A full-bleed accent gradient header with a text-shadowed 2.75rem heading
+     and a blurred orb behind it. The rest of the signed-in product is light,
+     hairline-bordered and editorial; this read as a different site. It is now
+     a calm accent-tinted panel with the same accent the tiles use.
+   - Seven identical cards, each an 80px glowing gradient icon over centred
+     text over a gradient button in one of seven colours. There was no
+     hierarchy between them and no colour meant anything. They are now compact
+     rows: icon, title, one line of description, one text action.
+   - `.dashboard-card { cursor: pointer }` on a `<div>` that was not clickable.
+     Only the button was. Each row is now the link, so the whole target works
+     and the cursor stops lying. That also removes a nested-interactive
+     question the old markup raised by putting an `<a>` inside a card.
+   - The count of every stat was printed three times: once in the strip, once in
+     a badge on the matching card. Only the number that appears nowhere else —
+     receipts — is still shown on its card. */
+
+body .main-content .customer-dashboard {
+    padding-bottom: var(--pg-section-y, 3rem);
+}
+
+/* ---- Header -------------------------------------------------------------- */
+body .main-content .customer-dashboard .cd-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+    flex-wrap: wrap;
+    margin-bottom: 2rem;
+    padding: 1.6rem 1.75rem;
+    background:
+        linear-gradient(135deg, var(--ac-accent-tint) 0%, transparent 62%),
+        var(--ac-surface-raised);
+    border: 1px solid var(--ac-hairline);
+    border-radius: var(--ac-radius-lg);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.06);
+    position: relative;
+    overflow: hidden;
+}
+body .main-content .customer-dashboard .cd-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--ac-accent), var(--ac-accent-deep));
+    opacity: 0.85;
+}
+body .main-content .customer-dashboard .cd-header-text { min-width: 0; }
+
+body .main-content .customer-dashboard .cd-eyebrow {
+    margin: 0 0 0.4rem;
+    font-family: var(--ac-font);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ac-accent-deep);
+}
+body .main-content .customer-dashboard .cd-title {
+    margin: 0 0 0.3rem;
+    font-family: var(--ac-font);
+    /* Sized off the viewport, not off a breakpoint: a long username plus the
+       emoji otherwise wraps the emoji onto its own line on a phone, which
+       reads as a stray character rather than as a greeting. */
+    font-size: clamp(1.25rem, 4.8vw, 2.15rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    color: var(--ac-ink);
+}
+/* The wave was on a 2s infinite loop, which on a page a signed-in customer
+   lands on constantly is a small permanent distraction. */
+body .main-content .customer-dashboard .cd-wave { display: inline-block; }
+body .main-content .customer-dashboard .cd-subtitle {
+    margin: 0;
+    max-width: 44rem;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--ac-ink-muted);
+}
+
+body .main-content .customer-dashboard .cd-role {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex: 0 0 auto;
+    padding: 0.35rem 0.85rem;
+    font-family: var(--ac-font);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ac-accent-deep);
+    background: var(--ac-accent-tint-strong);
+    border: 1px solid color-mix(in srgb, var(--ac-accent) 26%, transparent);
+    border-radius: var(--ac-radius-pill);
+}
+body .main-content .customer-dashboard .cd-role i { font-size: 0.9375rem; }
+
+/* ---- Sections ------------------------------------------------------------ */
+body .main-content .customer-dashboard .cd-section { margin-bottom: 2.5rem; }
+body .main-content .customer-dashboard .cd-section:last-child { margin-bottom: 0; }
+
+body .main-content .customer-dashboard .cd-section-title {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0 0 0.9rem;
+    font-family: var(--ac-font);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--ac-ink-faint);
+}
+body .main-content .customer-dashboard .cd-section-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 auto;
+    font-size: 0.875rem;
+    letter-spacing: 0;
+    color: var(--ac-accent-deep);
+    background: var(--ac-accent-tint);
+    border-radius: 9px;
+}
+
+/* ---- Stat tiles ----------------------------------------------------------
+   Five tiles, so the track count is stated rather than inferred. `auto-fit`
+   fits four at the md breakpoint and leaves the fifth alone on a second row,
+   which is the arrangement this replaces. */
+body .main-content .customer-dashboard .cd-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.7rem;
+}
+@media (min-width: 576px) {
+    body .main-content .customer-dashboard .cd-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 992px) {
+    body .main-content .customer-dashboard .cd-stats { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+
+body .main-content .customer-dashboard a.cd-stat { text-decoration: none; }
+body .main-content .customer-dashboard a.cd-stat:focus-visible {
+    outline: 2px solid var(--ac-accent);
+    outline-offset: 2px;
+}
+/* An unread count is the one number on this page that asks for action, so it
+   gets the accent ring rather than a second copy of the figure. */
+body .main-content .customer-dashboard .cd-stat--attention {
+    border-color: color-mix(in srgb, var(--ac-accent) 42%, transparent);
+    box-shadow: 0 0 0 3px var(--ac-accent-tint), var(--ac-shadow-xs);
+}
+body .main-content .customer-dashboard .cd-stat--attention .stat-icon {
+    color: var(--ac-accent-deep);
+    background: var(--ac-accent-tint-strong);
+}
+
+/* ---- Destination rows ---------------------------------------------------- */
+body .main-content .customer-dashboard .cd-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.6rem;
+}
+@media (min-width: 768px) {
+    body .main-content .customer-dashboard .cd-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Three destinations, so this one goes to three across rather than three in a
+   two-column grid with a gap in the third cell. It stays single column through
+   the two-column range for the same reason. */
+@media (min-width: 768px) and (max-width: 991.98px) {
+    body .main-content .customer-dashboard .cd-list--three { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 992px) {
+    body .main-content .customer-dashboard .cd-list--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+body .main-content .customer-dashboard .cd-card {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    min-width: 0;
+    padding: 0.95rem 1.1rem;
+    color: var(--ac-ink);
+    text-decoration: none;
+    background: var(--ac-surface-raised);
+    border: 1px solid var(--ac-hairline);
+    border-radius: var(--ac-radius-lg);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.06);
+    transition: transform var(--ac-dur) var(--ac-ease),
+                box-shadow var(--ac-dur) var(--ac-ease),
+                border-color var(--ac-dur) var(--ac-ease);
+}
+body .main-content .customer-dashboard .cd-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--ac-hairline-strong);
+    box-shadow: var(--ac-shadow-sm);
+}
+body .main-content .customer-dashboard .cd-card:focus-visible {
+    outline: 2px solid var(--ac-accent);
+    outline-offset: 2px;
+}
+body .main-content .customer-dashboard .cd-card--attention {
+    border-color: color-mix(in srgb, var(--ac-accent) 38%, transparent);
+    background: linear-gradient(90deg, var(--ac-accent-tint) 0%, transparent 40%), var(--ac-surface-raised);
+}
+
+body .main-content .customer-dashboard .cd-card-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    flex: 0 0 auto;
+    font-size: 1.0625rem;
+    color: var(--ac-ink-muted);
+    background: var(--ac-surface-sunken);
+    border-radius: var(--ac-radius-sm);
+}
+body .main-content .customer-dashboard .cd-card-icon--blue   { color: var(--ac-blue);   background: var(--ac-blue-tint); }
+body .main-content .customer-dashboard .cd-card-icon--green  { color: var(--ac-green);  background: var(--ac-green-tint); }
+body .main-content .customer-dashboard .cd-card-icon--red    { color: var(--ac-red);    background: var(--ac-red-tint); }
+body .main-content .customer-dashboard .cd-card-icon--amber  { color: var(--ac-amber);  background: var(--ac-amber-tint); }
+body .main-content .customer-dashboard .cd-card-icon--teal   { color: var(--ac-teal);   background: var(--ac-teal-tint); }
+body .main-content .customer-dashboard .cd-card-icon--purple { color: var(--ac-purple); background: var(--ac-purple-tint); }
+
+body .main-content .customer-dashboard .cd-card-body {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+body .main-content .customer-dashboard .cd-card-title {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-family: var(--ac-font);
+    font-size: 0.9375rem;
+    font-weight: 620;
+    line-height: 1.3;
+    color: var(--ac-ink);
+}
+body .main-content .customer-dashboard .cd-card-desc {
+    font-family: var(--ac-font);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--ac-ink-muted);
+}
+body .main-content .customer-dashboard .cd-card-count {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.1rem 0.45rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    color: var(--ac-accent-deep);
+    background: var(--ac-accent-tint-strong);
+    border-radius: var(--ac-radius-pill);
+}
+body .main-content .customer-dashboard .cd-card-count--alert {
+    color: var(--ac-danger);
+    background: var(--ac-danger-tint);
+}
+
+/* The action sits under the description rather than beside it.
+   Side by side, the two competed for the same width: at 820px the payments
+   description wrapped to six lines to make room for the two words next to it.
+   Stacked, the description gets the full column at every breakpoint and the
+   label is still visible, which matters more here than saving the 20px — the
+   action word is the only thing on the card that says the whole row is a link. */
+body .main-content .customer-dashboard .cd-card-action {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 0.4rem;
+    margin-top: 0.15rem;
+    font-family: var(--ac-font);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+    color: var(--ac-ink-faint);
+    transition: color var(--ac-dur) var(--ac-ease);
+}
+body .main-content .customer-dashboard .cd-card-action i { font-size: 0.75rem; transition: transform var(--ac-dur) var(--ac-ease); }
+body .main-content .customer-dashboard .cd-card:hover .cd-card-action,
+body .main-content .customer-dashboard .cd-card:focus-visible .cd-card-action { color: var(--ac-accent-deep); }
+body .main-content .customer-dashboard .cd-card:hover .cd-card-action i { transform: translateX(3px); }
+
+/* ---- Narrow screens ------------------------------------------------------
+   Below 576px the action label would take the width the description needs, so
+   the row keeps the icon and the text and drops the label to the arrow alone;
+   the link still announces its own title, so nothing is lost to a screen
+   reader. The old page did the opposite, forcing a full-width uppercase button
+   under every description. */
+@media (max-width: 575.98px) {
+    body .main-content .customer-dashboard .cd-header {
+        align-items: flex-start;
+        padding: 1.25rem 1.1rem;
+        margin-bottom: 1.5rem;
+    }    body .main-content .customer-dashboard .cd-card { padding: 0.85rem 0.9rem; gap: 0.75rem; }
+    body .main-content .customer-dashboard .cd-card-icon { width: 38px; height: 38px; font-size: 1rem; }
+    body .main-content .customer-dashboard .cd-section { margin-bottom: 1.75rem; }
+}
+
+/* ---- Motion, forced colours --------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+    body .main-content .customer-dashboard .cd-card,
+    body .main-content .customer-dashboard .cd-card-action,
+    body .main-content .customer-dashboard .cd-card-action i {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+    }
+    body .main-content .customer-dashboard .cd-card:hover,
+    body .main-content .customer-dashboard .cd-card:hover .cd-card-action i {
+        transform: none !important;
+    }
+}
+
+@media (forced-colors: active) {
+    body .main-content .customer-dashboard .cd-header,
+    body .main-content .customer-dashboard .cd-card,
+    body .main-content .customer-dashboard .stat-card,
+    body .main-content .customer-dashboard .cd-role,
+    body .main-content .customer-dashboard .cd-card-count { border: 1px solid CanvasText; }
+}

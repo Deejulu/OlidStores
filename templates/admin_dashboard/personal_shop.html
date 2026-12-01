@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% comment %}
+Admin Personal Shop: this login run as a shop owner, and nothing about anyone
+else's.
+
+The cards are not written here. They come from stores/dashboard_cards.py and are
+rendered by templates/shops/_dashboard_cards.html, which the vendor panel uses
+too. Two hand-maintained copies of this grid is how the two dashboards drifted
+apart the first time - a button could read "View Analytics" while pointing at
+the activity log, and wording could change on one side only.
+
+The shop comes from this account's membership, never a URL parameter, so this
+login is not a special case: it is the owner of a Store row like any vendor.
+{% endcomment %}
+{% block title %}Admin Personal Shop{% endblock %}
+
+{% block content %}
+{% include 'admin_dashboard/_admin_cards_style.html' %}
+<div class="admin-dashboard">
+    <div class="container py-4">
+        <div class="admin-header">
+            <h1>🏪 Admin Personal Shop</h1>
+            {% if own_store %}
+            <p>Your shop, <strong>{{ own_shop_label }}</strong> &mdash; and the admin tools that go with it</p>
+            {% else %}
+            <p>Your own shop as a vendor</p>
+            {% endif %}
+        </div>
+
+        <div class="d-flex gap-2 mb-4 flex-wrap">
+            <a href="{% url 'admin_dashboard:dashboard_home' %}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i>Dashboard
+            </a>
+            <a href="{% url 'admin_dashboard:management_center' %}" class="btn btn-sm btn-outline-secondary">
+                Admin Management Center
+            </a>
+        </div>
+
+        {% if not own_store %}
+        <div class="alert alert-info mb-4">
+            <strong>No shop of your own yet.</strong> This account has no vendor
+            membership, so there is no shop to run. The screens below still work
+            and are the same ones this dashboard has always linked to.
+        </div>
+        {% endif %}
+
+{% comment %}
+No figures strip here either, so the two dashboards open identically: header,
+then the same cards. Each shop's numbers live on its Analytics screen, which
+both roles reach through the same view and the same template.
+{% endcomment %}
+{% include 'shops/_dashboard_cards.html' %}
+    </div>
+</div>
+{% endblock %}

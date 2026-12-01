@@ -1,0 +1,15 @@
+{% extends "stores/vendor/_base.html" %}
+{% block title %}Delete {{ category.name }}?{% endblock %}
+{% block panel_title %}Delete category{% endblock %}
+
+{% block panel %}
+<div class="alert alert-warning">
+	<p class="mb-2"><strong>Delete {{ category.name }}?</strong></p>
+	<p class="mb-0 small">Categories used by products cannot be deleted.</p>
+</div>
+<form method="post">
+	{% csrf_token %}
+	<button type="submit" class="btn btn-danger">Yes, delete it</button>
+	<a href="{% url 'stores_vendor:categories' %}" class="btn btn-outline-secondary">Cancel</a>
+</form>
+{% endblock %}

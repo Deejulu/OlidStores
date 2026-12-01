@@ -1,0 +1,203 @@
+{% extends 'base_customer.html' %}
+{% comment %}
+The signed-in customer's home.
+
+This used to carry a 637-line inline <style> block that built its own visual
+language — a full-bleed gradient slab, 80px glowing icon tiles, seven
+differently coloured gradient buttons, floating background orbs and a wave
+animation on the emoji. It also fought the cascade in two ways that were
+visible on the page:
+
+  - `.dashboard-subtitle` is a single class, so `body .main-content p` in
+    pages.css outranked it and the subtitle rendered in muted body ink on the
+    dark gradient. It was unreadable.
+  - Five stat tiles in `col-6 col-md-3` is four across and one orphan on its
+    own row at the md breakpoint.
+
+None of that is needed here. The page now uses the same primitives as the rest
+of the account surfaces: `.stat-card` / `.stat-value` / the tinted icon
+variants from section 4 of account.css (extended to cover this root class),
+the section-title pattern, and one hairline card row per destination. Styling
+lives in account.css section 11. The inline block is gone, so there is no
+second copy of this page's design to keep in sync.
+
+Two things changed beyond arrangement, both deliberate:
+
+  - The stat tiles are links. They were the most glanceable thing on the page
+    and the least actionable; each one now goes to the page it counts.
+  - The per-card count badges that repeated the stat strip were dropped. The
+    one number that appears nowhere else — receipts — is still shown.
+{% endcomment %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="customer-dashboard">
+	<div class="container py-4">
+
+		<header class="cd-header">
+			<div class="cd-header-text">
+				<p class="cd-eyebrow">Your account</p>
+				<h1 class="cd-title">
+					Welcome back, {{ user.first_name|default:user.username }}
+					<span class="cd-wave" aria-hidden="true">&#128075;</span>
+				</h1>
+				<p class="cd-subtitle">Manage your orders, wishlist, and account from here.</p>
+			</div>
+			<span class="cd-role">
+				<i class="bi bi-person-circle" aria-hidden="true"></i>
+				{{ user.role|capfirst }}
+			</span>
+		</header>
+
+		<section class="cd-section" aria-labelledby="cd-summary-heading">
+			<h2 class="cd-section-title" id="cd-summary-heading">
+				<span class="cd-section-icon" aria-hidden="true"><i class="bi bi-speedometer2"></i></span>
+				At a glance
+			</h2>
+
+			{% comment %}
+			Five tiles, so the column count is set explicitly rather than left to
+			auto-fit: auto-fit picks four across at the md breakpoint and leaves
+			the fifth stranded on a row of its own.
+			{% endcomment %}
+			<div class="stats-grid cd-stats">
+				<a class="stat-card stat-total cd-stat" href="{% url 'orders:order_history' %}"
+				   aria-label="{{ order_count }} orders. Go to your orders.">
+					<span class="stat-icon" aria-hidden="true"><i class="bi bi-box-seam"></i></span>
+					<span class="stat-value">{{ order_count }}</span>
+					<span class="stat-label">Orders</span>
+				</a>
+				<a class="stat-card stat-failed cd-stat" href="{% url 'users:wishlist' %}"
+				   aria-label="{{ wishlist_count }} saved items. Go to your wishlist.">
+					<span class="stat-icon" aria-hidden="true"><i class="bi bi-heart"></i></span>
+					<span class="stat-value">{{ wishlist_count }}</span>
+					<span class="stat-label">Saved items</span>
+				</a>
+				<a class="stat-card stat-recent cd-stat{% if unread_notifications %} cd-stat--attention{% endif %}"
+				   href="{% url 'users:notifications' %}"
+				   aria-label="{{ unread_notifications }} unread notifications. Go to your notifications.">
+					<span class="stat-icon" aria-hidden="true"><i class="bi bi-bell"></i></span>
+					<span class="stat-value">{{ unread_notifications }}</span>
+					<span class="stat-label">Unread</span>
+				</a>
+				<a class="stat-card stat-success cd-stat" href="{% url 'orders:order_history' %}"
+				   aria-label="{{ payment_count }} payments. Go to your orders and payments.">
+					<span class="stat-icon" aria-hidden="true"><i class="bi bi-wallet2"></i></span>
+					<span class="stat-value">{{ payment_count }}</span>
+					<span class="stat-label">Payments</span>
+				</a>
+				<a class="stat-card stat-unreconciled cd-stat" href="{% url 'users:addresses' %}"
+				   aria-label="{{ address_count }} saved addresses. Go to your addresses.">
+					<span class="stat-icon" aria-hidden="true"><i class="bi bi-geo-alt"></i></span>
+					<span class="stat-value">{{ address_count }}</span>
+					<span class="stat-label">Addresses</span>
+				</a>
+			</div>
+		</section>
+
+		<section class="cd-section" aria-labelledby="cd-shop-heading">
+			<h2 class="cd-section-title" id="cd-shop-heading">
+				<span class="cd-section-icon" aria-hidden="true"><i class="bi bi-bag"></i></span>
+				Shop &amp; payments
+			</h2>
+
+			<div class="cd-list">
+				<a class="cd-card" href="{% url 'orders:order_history' %}" aria-labelledby="cd-card-orders">
+					<span class="cd-card-icon cd-card-icon--blue" aria-hidden="true"><i class="bi bi-box-seam"></i></span>
+					<span class="cd-card-body">
+						<span class="cd-card-title" id="cd-card-orders">My orders</span>
+						<span class="cd-card-desc">Track your orders, view delivery status, and manage returns</span>
+						<span class="cd-card-action" aria-hidden="true">
+							View orders<i class="bi bi-arrow-right"></i>
+						</span>
+					</span>
+				</a>
+
+				<a class="cd-card" href="{% url 'orders:order_history' %}" aria-labelledby="cd-card-receipts">
+					<span class="cd-card-icon cd-card-icon--green" aria-hidden="true"><i class="bi bi-receipt"></i></span>
+					<span class="cd-card-body">
+						<span class="cd-card-title" id="cd-card-receipts">
+							Payments &amp; receipts
+							{% if receipt_count %}<span class="cd-card-count">{{ receipt_count }}</span>{% endif %}
+						</span>
+						<span class="cd-card-desc">Review your payment status and download receipts without leaving the dashboard</span>
+						<span class="cd-card-action" aria-hidden="true">
+							View payments<i class="bi bi-arrow-right"></i>
+						</span>
+					</span>
+				</a>
+
+				<a class="cd-card" href="{% url 'users:wishlist' %}" aria-labelledby="cd-card-wishlist">
+					<span class="cd-card-icon cd-card-icon--red" aria-hidden="true"><i class="bi bi-heart"></i></span>
+					<span class="cd-card-body">
+						<span class="cd-card-title" id="cd-card-wishlist">Saved items</span>
+						<span class="cd-card-desc">Save your favorite products for quick access later</span>
+						<span class="cd-card-action" aria-hidden="true">
+							View wishlist<i class="bi bi-arrow-right"></i>
+						</span>
+					</span>
+				</a>
+
+				<a class="cd-card" href="{% url 'users:addresses' %}" aria-labelledby="cd-card-addresses">
+					<span class="cd-card-icon cd-card-icon--amber" aria-hidden="true"><i class="bi bi-geo-alt"></i></span>
+					<span class="cd-card-body">
+						<span class="cd-card-title" id="cd-card-addresses">My addresses</span>
+						<span class="cd-card-desc">Manage your saved delivery addresses for faster checkout</span>
+						<span class="cd-card-action" aria-hidden="true">
+							Manage<i class="bi bi-arrow-right"></i>
+						</span>
+					</span>
+				</a>
+			</div>
+		</section>
+
+		<section class="cd-section" aria-labelledby="cd-account-heading">
+			<h2 class="cd-section-title" id="cd-account-heading">
+				<span class="cd-section-icon" aria-hidden="true"><i class="bi bi-person-gear"></i></span>
+				Account &amp; activity
+			</h2>
+
+			<div class="cd-list cd-list--three">
+				<a class="cd-card" href="{% url 'users:activity' %}" aria-labelledby="cd-card-activity">
+					<span class="cd-card-icon cd-card-icon--teal" aria-hidden="true"><i class="bi bi-clock-history"></i></span>
+					<span class="cd-card-body">
+						<span class="cd-card-title" id="cd-card-activity">Recent activity</span>
+						<span class="cd-card-desc">Review your browsing history and recent actions</span>
+						<span class="cd-card-action" aria-hidden="true">
+							View activity<i class="bi bi-arrow-right"></i>
+						</span>
+					</span>
+				</a>
+
+				<a class="cd-card" href="{% url 'users:feedback' %}" aria-labelledby="cd-card-feedback">
+					<span class="cd-card-icon cd-card-icon--amber" aria-hidden="true"><i class="bi bi-chat-square-text"></i></span>
+					<span class="cd-card-body">
+						<span class="cd-card-title" id="cd-card-feedback">Feedback</span>
+						<span class="cd-card-desc">Share your experience and help us improve</span>
+						<span class="cd-card-action" aria-hidden="true">
+							Give feedback<i class="bi bi-arrow-right"></i>
+						</span>
+					</span>
+				</a>
+
+				<a class="cd-card{% if unread_notifications %} cd-card--attention{% endif %}"
+				   href="{% url 'users:notifications' %}" aria-labelledby="cd-card-notifications">
+					<span class="cd-card-icon cd-card-icon--purple" aria-hidden="true"><i class="bi bi-bell"></i></span>
+					<span class="cd-card-body">
+						<span class="cd-card-title" id="cd-card-notifications">
+							Notifications
+							{% if unread_notifications %}<span class="cd-card-count cd-card-count--alert">{{ unread_notifications }}</span>{% endif %}
+						</span>
+						<span class="cd-card-desc">Stay updated with order status and promotions</span>
+						<span class="cd-card-action" aria-hidden="true">
+							View<i class="bi bi-arrow-right"></i>
+						</span>
+					</span>
+				</a>
+			</div>
+		</section>
+
+	</div>
+</div>
+{% endblock %}

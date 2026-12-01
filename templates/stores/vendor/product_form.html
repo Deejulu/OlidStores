@@ -1,0 +1,47 @@
+{% extends "stores/vendor/_base.html" %}
+{% block title %}{% if creating %}Add a product{% else %}Edit {{ product.name }}{% endif %}{% endblock %}
+
+{% block panel %}
+<form method="post" enctype="multipart/form-data" class="row g-3">
+	{% csrf_token %}
+	<div class="col-12">
+		<label class="form-label" for="{{ form.name.id_for_label }}">Name</label>
+		{{ form.name }}
+		{% if form.name.errors %}<div class="text-danger small">{{ form.name.errors }}</div>{% endif %}
+	</div>
+	<div class="col-12">
+		<label class="form-label" for="{{ form.description.id_for_label }}">Description</label>
+		{{ form.description }}
+	</div>
+	<div class="col-md-4">
+		<label class="form-label" for="{{ form.price.id_for_label }}">Price (&#8358;)</label>
+		{{ form.price }}
+	</div>
+	<div class="col-md-4">
+		<label class="form-label" for="{{ form.stock.id_for_label }}">Stock</label>
+		{{ form.stock }}
+	</div>
+	<div class="col-md-4">
+		<label class="form-label" for="{{ form.reorder_level.id_for_label }}">Low stock at</label>
+		{{ form.reorder_level }}
+	</div>
+	<div class="col-md-6">
+		<label class="form-label" for="{{ form.category.id_for_label }}">Category</label>
+		{{ form.category }}
+		<div class="form-text">Categories belong to the platform so that every shop uses the same set.</div>
+	</div>
+	<div class="col-md-3">
+		<label class="form-label" for="{{ form.size.id_for_label }}">Size</label>
+		{{ form.size }}
+		<div class="form-text">Delivery is priced on the largest item in a basket.</div>
+	</div>
+	<div class="col-md-3">
+		<label class="form-label" for="{{ form.image.id_for_label }}">Photo</label>
+		{{ form.image }}
+	</div>
+	<div class="col-12">
+		<button type="submit" class="btn btn-primary">{% if creating %}Add product{% else %}Save changes{% endif %}</button>
+		<a href="{% url 'stores_vendor:products' %}" class="btn btn-outline-secondary">Cancel</a>
+	</div>
+</form>
+{% endblock %}

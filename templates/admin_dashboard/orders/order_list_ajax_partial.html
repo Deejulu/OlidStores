@@ -1,0 +1,432 @@
+{% load static %}
+
+<!-- Stats Grid -->
+<div class="stats-grid">
+    <a href="{% if vendor_mode %}{% url 'stores_vendor:orders' %}{% else %}{% url 'admin_dashboard:order_list' %}{% endif %}{% if search_query %}?search={{ search_query }}{% endif %}" 
+       class="stat-card {% if not current_filter %}active{% endif %}"
+       onclick="event.preventDefault(); filterOrders('')">
+        <div class="stat-icon"><i class="bi bi-grid"></i></div>
+        <div class="stat-value">{{ total_count }}</div>
+        <div class="stat-label">Total Orders</div>
+    </a>
+
+    <a href="?status=attention{% if search_query %}&search={{ search_query }}{% endif %}" 
+       class="stat-card {% if current_filter == 'attention' %}active{% endif %}"
+       onclick="event.preventDefault(); filterOrders('attention')">
+        <div class="stat-icon"><i class="bi bi-exclamation-triangle"></i></div>
+        <div class="stat-value">{{ attention_count }}</div>
+        <div class="stat-label">Need Attention</div>
+    </a>
+
+    <a href="?status=Pending{% if search_query %}&search={{ search_query }}{% endif %}" 
+       class="stat-card {% if current_filter == 'Pending' %}active{% endif %}"
+       onclick="event.preventDefault(); filterOrders('Pending')">
+        <div class="stat-icon"><i class="bi bi-hourglass-split"></i></div>
+        <div class="stat-value">{{ pending_count }}</div>
+        <div class="stat-label">Pending</div>
+    </a>
+
+    <a href="?status=Processing{% if search_query %}&search={{ search_query }}{% endif %}" 
+       class="stat-card {% if current_filter == 'Processing' %}active{% endif %}"
+       onclick="event.preventDefault(); filterOrders('Processing')">
+        <div class="stat-icon"><i class="bi bi-arrow-repeat"></i></div>
+        <div class="stat-value">{{ processing_count }}</div>
+        <div class="stat-label">Processing</div>
+    </a>
+
+    <a href="?status=Shipped{% if search_query %}&search={{ search_query }}{% endif %}" 
+       class="stat-card {% if current_filter == 'Shipped' %}active{% endif %}"
+       onclick="event.preventDefault(); filterOrders('Shipped')">
+        <div class="stat-icon"><i class="bi bi-truck"></i></div>
+        <div class="stat-value">{{ shipped_count }}</div>
+        <div class="stat-label">Shipped</div>
+    </a>
+
+    <a href="?status=Delivered{% if search_query %}&search={{ search_query }}{% endif %}" 
+       class="stat-card {% if current_filter == 'Delivered' %}active{% endif %}"
+       onclick="event.preventDefault(); filterOrders('Delivered')">
+        <div class="stat-icon"><i class="bi bi-check2-circle"></i></div>
+        <div class="stat-value">{{ delivered_count }}</div>
+        <div class="stat-label">Delivered</div>
+    </a>
+
+    <a href="?status=Cancelled{% if search_query %}&search={{ search_query }}{% endif %}" 
+       class="stat-card {% if current_filter == 'Cancelled' %}active{% endif %}"
+       onclick="event.preventDefault(); filterOrders('Cancelled')">
+        <div class="stat-icon"><i class="bi bi-x-circle"></i></div>
+        <div class="stat-value">{{ cancelled_count }}</div>
+        <div class="stat-label">Cancelled</div>
+    </a>
+</div>
+
+<!-- Attention Banner -->
+{% if attention_count > 0 and not current_filter %}
+<div class="attention-banner">
+    <div class="attention-icon">
+        <i class="bi bi-bell-fill"></i>
+    </div>
+    <div class="attention-content">
+        <h4>{{ attention_count }} Order{{ attention_count|pluralize }} Need{{ attention_count|pluralize:',s' }} Your Attention</h4>
+        <p>
+            {% if pending_count > 0 %}{{ pending_count }} pending{% endif %}
+            {% if pending_count > 0 and processing_count > 0 %} &amp; {% endif %}
+            {% if processing_count > 0 %}{{ processing_count }} processing{% endif %}
+        </p>
+    </div>
+    <a href="?status=attention{% if search_query %}&search={{ search_query }}{% endif %}" 
+       class="attention-link"
+       onclick="event.preventDefault(); filterOrders('attention')">
+        View Orders <i class="bi bi-arrow-right"></i>
+    </a>
+</div>
+{% endif %}
+
+<!-- Search & Filter -->
+<div class="controls-section">
+    <form method="get" id="searchForm">
+        {% if current_filter %}
+        <input type="hidden" name="status" value="{{ current_filter }}" id="statusInput">
+        {% endif %}
+        
+        <div class="search-wrapper">
+            <i class="bi bi-search search-icon"></i>
+            <input 
+                type="text" 
+                name="search" 
+                class="search-input" 
+                id="searchInput"
+                placeholder="Search by order ID, customer name, or email..."
+                value="{{ search_query }}"
+                autocomplete="off"
+            >
+            <button type="button" class="search-clear-btn {% if not search_query %}is-hidden{% endif %}" id="clearSearch" 
+                onclick="clearSearch()" 
+                >
+                <i class="bi bi-x-circle-fill"></i>
+            </button>
+            <span class="search-kbd">Ctrl+K</span>
+        </div>
+
+        <div class="filter-pills">
+            <button type="button" class="filter-pill {% if not current_filter %}active{% endif %}" 
+                    onclick="filterOrders('')">
+                <i class="bi bi-grid"></i>
+                All Orders
+                <span class="filter-count">{{ total_count }}</span>
+            </button>
+            
+            <button type="button" class="filter-pill {% if current_filter == 'attention' %}active{% endif %}" 
+                    onclick="filterOrders('attention')">
+                <i class="bi bi-exclamation-triangle"></i>
+                Needs Attention
+                <span class="filter-count">{{ attention_count }}</span>
+            </button>
+            
+            <button type="button" class="filter-pill {% if current_filter == 'Pending' %}active{% endif %}" 
+                    onclick="filterOrders('Pending')">
+                <i class="bi bi-hourglass-split"></i>
+                Pending
+                <span class="filter-count">{{ pending_count }}</span>
+            </button>
+            
+            <button type="button" class="filter-pill {% if current_filter == 'Processing' %}active{% endif %}" 
+                    onclick="filterOrders('Processing')">
+                <i class="bi bi-arrow-repeat"></i>
+                Processing
+                <span class="filter-count">{{ processing_count }}</span>
+            </button>
+            
+            <button type="button" class="filter-pill {% if current_filter == 'Shipped' %}active{% endif %}" 
+                    onclick="filterOrders('Shipped')">
+                <i class="bi bi-truck"></i>
+                Shipped
+                <span class="filter-count">{{ shipped_count }}</span>
+            </button>
+            
+            <button type="button" class="filter-pill {% if current_filter == 'Delivered' %}active{% endif %}" 
+                    onclick="filterOrders('Delivered')">
+                <i class="bi bi-check2-circle"></i>
+                Delivered
+                <span class="filter-count">{{ delivered_count }}</span>
+            </button>
+            
+            <button type="button" class="filter-pill {% if current_filter == 'Cancelled' %}active{% endif %}" 
+                    onclick="filterOrders('Cancelled')">
+                <i class="bi bi-x-circle"></i>
+                Cancelled
+                <span class="filter-count">{{ cancelled_count }}</span>
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Bulk Actions -->
+<form method="post" id="bulkForm">
+    {% csrf_token %}
+    {% comment %}
+    The filter travels with the POST as well as in the URL: the view refuses
+    rows from another shop, and this is what tells it which shop it is.
+    {% endcomment %}
+    {% if selected_store %}<input type="hidden" name="shop" value="{{ selected_store.slug }}">{% endif %}
+    <div class="bulk-actions">
+        <div class="bulk-select-wrapper">
+            <select name="bulk_action" id="bulkAction" class="bulk-select" required>
+                <option value="">Select Action</option>
+                <option value="mark_processing">Mark as Processing</option>
+                <option value="mark_shipped">Mark as Shipped</option>
+                <option value="mark_delivered">Mark as Delivered</option>
+                <option value="mark_cancelled">Cancel Orders</option>
+                <option value="delete">Delete Orders</option>
+            </select>
+            <i class="bi bi-chevron-down bulk-arrow"></i>
+        </div>
+        
+        <button type="submit" class="bulk-btn" id="bulkBtn" onclick="return confirmBulk()" disabled>
+            <i class="bi bi-check2"></i>
+            Apply
+        </button>
+        
+        <div class="selected-count" id="selectedCount" style="display: none;">
+            <i class="bi bi-check2-square"></i>
+            <span id="countValue">0</span> selected
+        </div>
+    </div>
+
+    <!-- Desktop Table -->
+    <div class="table-wrapper">
+        <table class="orders-table">
+            <thead>
+                <tr>
+                    <th style="width: 50px;">
+                        <input type="checkbox" id="selectAll" class="table-checkbox">
+                    </th>
+                    <th>Order ID</th>
+                    <th>Customer</th>
+                    <th>Items</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in orders %}
+                <tr class="{% if order.status == 'Pending' or order.status == 'Processing' %}needs-attention{% endif %}">
+                    <td>
+                        <input type="checkbox" name="order_ids" value="{{ order.id }}" class="table-checkbox order-checkbox">
+                    </td>
+                    <td>
+                        <a href="{% if vendor_mode %}{% url 'stores_vendor:order_detail' order.id %}{% else %}{% url 'admin_dashboard:order_detail' order.id %}{% endif %}" class="order-id">#{{ order.id }}</a>
+                    </td>
+                    <td>
+                        <div class="customer-info">
+                            <span class="customer-name">{{ order.full_name }}</span>
+                            {% if order.user %}
+                            <span class="customer-email">{{ order.user.email }}</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                <td>
+                    <div class="order-items-inline">
+                        {% for item in order.items.all %}
+                        <span class="order-item-inline">
+                            {{ item.quantity }}x {{ item.product.name|default:"Unknown" }}
+                        </span>
+                        {% empty %}
+                        <span class="text-muted">No items</span>
+                        {% endfor %}
+                    </div>
+                </td>
+                <td class="order-amount-cell">
+                    <span class="order-amount">₦{{ order.grand_total|floatformat:2 }}</span>
+                </td>
+                <td class="order-status-cell">
+                    {% if order.status == 'Pending' %}
+                    <span class="status-badge status-pending">
+                        <i class="bi bi-hourglass-split"></i> Pending
+                    </span>
+                    {% elif order.status == 'Processing' %}
+                    <span class="status-badge status-processing">
+                        <i class="bi bi-arrow-repeat"></i> Processing
+                    </span>
+                    {% elif order.status == 'Shipped' %}
+                    <span class="status-badge status-shipped">
+                        <i class="bi bi-truck"></i> Shipped
+                    </span>
+                    {% elif order.status == 'Delivered' %}
+                    <span class="status-badge status-delivered">
+                        <i class="bi bi-check2-circle"></i> Delivered
+                    </span>
+                    {% elif order.status == 'Completed' %}
+                    <span class="status-badge status-completed">
+                        <i class="bi bi-check-all"></i> Completed
+                    </span>
+                    {% elif order.status == 'Cancelled' %}
+                    <span class="status-badge status-cancelled">
+                        <i class="bi bi-x-circle"></i> Cancelled
+                    </span>
+                    {% else %}
+                    <span class="status-badge">
+                        {{ order.status }}
+                    </span>
+                    {% endif %}
+                </td>
+                <td class="order-date-cell">
+                    <div class="order-date">
+                        <span class="date">{{ order.created_at|date:'M d, Y' }}</span>
+                        <span class="time">{{ order.created_at|date:'H:i' }}</span>
+                    </div>
+                </td>
+                <td class="order-action-cell">
+                    <a href="{% if vendor_mode %}{% url 'stores_vendor:order_detail' order.id %}{% else %}{% url 'admin_dashboard:order_detail' order.id %}{% endif %}" class="action-btn">
+                        <i class="bi bi-eye"></i> View
+                    </a>
+                </td>
+            </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8">
+                        <div class="empty-state">
+                            <i class="bi bi-inbox"></i>
+                            <h3>No orders found</h3>
+                            <p>
+                                {% if current_filter %}
+                                    No orders with status "{{ current_filter }}"
+                                {% elif search_query %}
+                                    No orders matching "{{ search_query }}"
+                                {% else %}
+                                    There are no orders yet
+                                {% endif %}
+                            </p>
+                            {% if current_filter or search_query %}
+                                <a href="{% if vendor_mode %}{% url 'stores_vendor:orders' %}{% else %}{% url 'admin_dashboard:order_list' %}{% endif %}" class="filter-pill" onclick="event.preventDefault(); filterOrders('')">
+                                <i class="bi bi-arrow-left"></i> Clear Filters
+                            </a>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+        <!-- Mobile Cards -->
+        <div class="orders-mobile">
+            {% for order in orders %}
+            <div class="order-card {% if order.status == 'Pending' or order.status == 'Processing' %}needs-attention{% endif %}">
+                <div class="order-card-header">
+                    <div class="order-card-checkbox">
+                        <input type="checkbox" name="order_ids" value="{{ order.id }}" class="table-checkbox order-checkbox">
+                        <a href="{% if vendor_mode %}{% url 'stores_vendor:order_detail' order.id %}{% else %}{% url 'admin_dashboard:order_detail' order.id %}{% endif %}" class="order-card-id">#{{ order.id }}</a>
+                    </div>
+                    <span class="order-card-amount">₦{{ order.grand_total|floatformat:2 }}</span>
+                </div>
+                
+                <div class="order-card-body">
+                    <div class="order-card-customer">
+                        <span class="order-card-name">{{ order.full_name }}</span>
+                        {% if order.user %}
+                        <span class="order-card-email">{{ order.user.email }}</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="order-items-inline">
+                        {% for item in order.items.all %}
+                        <span class="order-item-inline">
+                            {{ item.quantity }}x {{ item.product.name|default:"Unknown" }}
+                        </span>
+                        {% empty %}
+                        <span class="text-muted">No items</span>
+                        {% endfor %}
+                    </div>
+
+                    <div class="order-card-status-row">
+                        {% if order.status == 'Pending' %}
+                        <span class="status-badge status-pending">
+                            <i class="bi bi-hourglass-split"></i> Pending
+                        </span>
+                        {% elif order.status == 'Processing' %}
+                        <span class="status-badge status-processing">
+                            <i class="bi bi-arrow-repeat"></i> Processing
+                        </span>
+                        {% elif order.status == 'Shipped' %}
+                        <span class="status-badge status-shipped">
+                            <i class="bi bi-truck"></i> Shipped
+                        </span>
+                        {% elif order.status == 'Delivered' %}
+                        <span class="status-badge status-delivered">
+                            <i class="bi bi-check2-circle"></i> Delivered
+                        </span>
+                        {% elif order.status == 'Completed' %}
+                        <span class="status-badge status-completed">
+                            <i class="bi bi-check-all"></i> Completed
+                        </span>
+                        {% elif order.status == 'Cancelled' %}
+                        <span class="status-badge status-cancelled">
+                            <i class="bi bi-x-circle"></i> Cancelled
+                        </span>
+                        {% endif %}
+                        <span class="order-card-date">
+                            <i class="bi bi-calendar3"></i> {{ order.created_at|date:'M d, Y at H:i' }}
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="order-card-footer">
+                    <a href="{% if vendor_mode %}{% url 'stores_vendor:order_detail' order.id %}{% else %}{% url 'admin_dashboard:order_detail' order.id %}{% endif %}" class="action-btn">
+                        <i class="bi bi-eye"></i> View Order
+                    </a>
+                </div>
+            </div>
+        {% empty %}
+        <div class="empty-state">
+            <i class="bi bi-inbox"></i>
+            <h3>No orders found</h3>
+            <p>
+                {% if current_filter %}
+                    No orders with status "{{ current_filter }}"
+                {% elif search_query %}
+                    No orders matching "{{ search_query }}"
+                {% else %}
+                    There are no orders yet
+                {% endif %}
+            </p>
+            {% if current_filter or search_query %}
+            <a href="{% if vendor_mode %}{% url 'stores_vendor:orders' %}{% else %}{% url 'admin_dashboard:order_list' %}{% endif %}" class="filter-pill active" onclick="event.preventDefault(); filterOrders('')">
+                <i class="bi bi-arrow-left"></i> Clear Filters
+            </a>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if total_pages > 1 %}
+    <div class="pagination-wrapper">
+        <div class="pagination-info">
+            Page {{ page }} of {{ total_pages }} &middot; {{ total_results }} order{{ total_results|pluralize }} total
+        </div>
+        <nav aria-label="Order pagination">
+            <ul class="pagination">
+                {% if page > 1 %}
+                <li class="page-item">
+                    <button class="page-link" data-page="{{ page|add:'-1' }}" aria-label="Previous">
+                        <i class="bi bi-chevron-left"></i>
+                    </button>
+                </li>
+                {% endif %}
+                <li class="page-item disabled">
+                    <span class="page-link">{{ page }}</span>
+                </li>
+                {% if page < total_pages %}
+                <li class="page-item">
+                    <button class="page-link" data-page="{{ page|add:'1' }}" aria-label="Next">
+                        <i class="bi bi-chevron-right"></i>
+                    </button>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</form>

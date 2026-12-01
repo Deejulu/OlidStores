@@ -1,0 +1,192 @@
+{% extends "stores/vendor/_base.html" %}
+{% load static %}
+{% block title %}Shop content{% endblock %}
+{% block panel_title %}Shop content{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/vendor-content.css' %}">
+{% endblock %}
+
+{% block panel %}
+<div class="vendor-content-page">
+  <div class="vc-layout">
+    <div class="row g-4">
+      <div class="col-lg-7">
+        {% comment %}
+        A vendor sets two things: what the shop is called, and how to reach it.
+
+        The tagline, the about text and the return policy used to be editable
+        here. They are customer-facing prose, and the platform now owns all
+        customer-facing prose - the returns policy on a product page is the
+        platform's own, at /returns/. The view rejects those fields from a POST as
+        well as hiding them here, so a hand-crafted payload cannot set them
+        either.
+        {% endcomment %}
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+
+          <div class="vc-form-section">
+            <div class="vc-section-title">
+              <i class="bi bi-shop"></i> Shop identity
+            </div>
+
+            <div class="vc-form-row">
+              <label class="vc-form-label" for="shopUrl">
+                <i class="bi bi-link-45deg"></i> Shop URL
+              </label>
+              <div class="d-flex gap-2">
+                <input type="text" id="shopUrl" class="vc-form-control" readonly value="{{ request.scheme }}://{{ request.get_host }}{% url 'stores:shop_home' store.slug %}">
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="navigator.clipboard.writeText(document.getElementById('shopUrl').value);this.textContent='Copied!';setTimeout(()=>this.textContent='Copy',1500);">Copy</button>
+              </div>
+              <div class="vc-form-text">Your shop's public address (read-only).</div>
+            </div>
+          </div>
+
+            <hr class="my-4">
+
+            <div class="vc-form-section">
+              <div class="vc-section-title">
+                <i class="bi bi-palette"></i> Shop branding
+              </div>
+
+              <div class="vc-form-row">
+                <label class="vc-form-label" for="logo">
+                  <i class="bi bi-image"></i> Logo
+                </label>
+                {% if store.logo %}
+                <div class="mb-2"><img src="{{ store.logo.url }}" alt="logo" style="max-height:60px;"></div>
+                {% endif %}
+                <input type="file" name="logo" id="logo" class="vc-form-control" accept="image/*">
+                <div class="vc-form-text">Shown beside your shop name across the storefront.</div>
+              </div>
+
+              <div class="vc-form-row">
+                <label class="vc-form-label" for="layout">
+                  <i class="bi bi-layout-text-sidebar"></i> Layout
+                </label>
+                <select name="layout" id="layout" class="vc-form-control">
+                  {% for value,label in store.LAYOUT_CHOICES %}
+                  <option value="{{ value }}" {% if store.layout == value %}selected{% endif %}>{{ label }}</option>
+                  {% endfor %}
+                </select>
+                <div class="vc-form-text">Overall storefront structure.</div>
+              </div>
+
+              <div class="vc-form-row">
+                <label class="vc-form-label" for="shop_font_family">
+                  <i class="bi bi-fonts"></i> Shop name font
+                </label>
+                <select name="shop_font_family" id="shop_font_family" class="vc-form-control">
+                  {% for value,label in store.FONT_FAMILY_CHOICES %}
+                  <option value="{{ value }}" {% if store.shop_font_family == value %}selected{% endif %}>{{ label }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="vc-form-row">
+                <label class="vc-form-label" for="shop_font_style">
+                  <i class="bi bi-type-bold"></i> Shop name style
+                </label>
+                <select name="shop_font_style" id="shop_font_style" class="vc-form-control">
+                  {% for value,label in store.FONT_STYLE_CHOICES %}
+                  <option value="{{ value }}" {% if store.shop_font_style == value %}selected{% endif %}>{{ label }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+          </div>
+          <p class="small text-muted">
+            Your shop name always shows on your products. These are hidden until you
+            publish them, and a visitor can see them only when you do.
+          </p>
+
+          <div class="vc-form-row">
+            <label class="vc-form-label" for="contact_email">
+              <i class="bi bi-envelope"></i> Email
+            </label>
+            <input type="email" name="contact_email" id="contact_email" class="vc-form-control" value="{{ store.contact_email }}">
+          </div>
+
+          <div class="vc-form-row">
+            <div class="form-check">
+              <input class="vc-form-check-input" type="checkbox" name="show_contact_email" id="show_contact_email" {% if store.show_contact_email %}checked{% endif %}>
+              <label class="vc-form-check-label" for="show_contact_email">Publish this email on your product pages</label>
+            </div>
+          </div>
+
+          <div class="vc-form-row">
+            <label class="vc-form-label" for="contact_phone">
+              <i class="bi bi-telephone"></i> Phone
+            </label>
+            <input type="text" name="contact_phone" id="contact_phone" class="vc-form-control" value="{{ store.contact_phone }}">
+          </div>
+
+          <div class="vc-form-row">
+            <div class="form-check">
+              <input class="vc-form-check-input" type="checkbox" name="show_contact_phone" id="show_contact_phone" {% if store.show_contact_phone %}checked{% endif %}>
+              <label class="vc-form-check-label" for="show_contact_phone">Publish this phone number</label>
+            </div>
+          </div>
+
+          <div class="vc-form-row">
+            <label class="vc-form-label" for="social_links">
+              <i class="bi bi-instagram"></i> Social links
+            </label>
+            <input type="text" name="social_links" id="social_links" class="vc-form-control"
+                   value="{% for network, url in store.social_links.items %}{{ network }}={{ url }}{% if not forloop.last %}, {% endif %}{% endfor %}"
+                   placeholder="instagram=https://..., facebook=https://...">
+            <div class="vc-form-text">Comma-separated list of network=url pairs.</div>
+          </div>
+
+          <div class="vc-form-row">
+            <div class="form-check">
+              <input class="vc-form-check-input" type="checkbox" name="show_social_links" id="show_social_links" {% if store.show_social_links %}checked{% endif %}>
+              <label class="vc-form-check-label" for="show_social_links">Publish these links</label>
+            </div>
+          </div>
+
+          <button type="submit" class="vc-btn-save">
+            <i class="bi bi-save"></i> Save changes
+          </button>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="vc-info-card">
+          <div class="vc-info-card-header">Written by the platform</div>
+          <div class="vc-info-card-body">
+            <ul class="vc-info-list">
+              <li>Your shop's about text</li>
+              <li>The returns policy customers see</li>
+              <li>Homepage banners and featured products</li>
+            </ul>
+            <p class="mb-0">Everything a customer reads before buying is written by the platform, so every shop is held to the same standard. If something here is wrong, ask the platform operator to change it.</p>
+          </div>
+        </div>
+
+        <div class="vc-info-card">
+          <div class="vc-info-card-header">Set by the platform</div>
+          <ul class="vc-info-list">
+            <li>Commission rate</li>
+            <li>Payout bank account</li>
+            <li>Custom domain</li>
+            <li>Feature flags</li>
+            <li>Your shop's activation status</li>
+          </ul>
+          <div class="vc-info-card-body">
+            <p class="mb-0">These are not editable here because they are not yours to change. If one needs to be different, ask the platform operator.</p>
+          </div>
+        </div>
+
+        <div class="vc-info-card">
+          <div class="vc-info-card-header">Where to publish</div>
+          <div class="vc-info-card-body">
+            <p class="mb-0">Decide separately whether {{ store.name }} appears in the shops directory and in the platform catalog.</p>
+            <a href="{% url 'stores_vendor:visibility' %}">Change visibility</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

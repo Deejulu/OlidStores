@@ -1,0 +1,231 @@
+{% extends "stores/vendor/_base.html" %}
+{% block title %}Customer Chat #{{ conversation.pk }}{% endblock %}
+{% block panel_title %}Customer Chat{% endblock %}
+
+{% block panel %}
+<style>
+    :root {
+        --cm-radius: 16px;
+        --cm-shadow: 0 4px 20px rgba(0,0,0,0.07);
+    }
+    .cm-page { background: linear-gradient(135deg,#f8f9fa,#e9ecef); min-height: 100vh; padding: 2rem 0; }
+    .cm-back-bar {
+        display:flex;align-items:center;gap:.75rem;margin-bottom:1.5rem;flex-wrap:wrap;
+    }
+    .cm-back-btn {
+        padding:.4rem 1rem;border-radius:99px;font-size:.82rem;font-weight:700;
+        background:#fff;border:2px solid #e5e7eb;color:#374151;text-decoration:none;
+        transition:all .2s;
+    }
+    .cm-back-btn:hover { border-color:var(--primary, #4f46e5);color:var(--primary, #4f46e5); }
+    .cm-conv-title { font-size:1.1rem;font-weight:800;color:#1a1a1a; }
+    .cm-conv-sub   { font-size:.8rem;color:#6b7280; }
+
+    .cm-layout { display:grid;grid-template-columns:1fr 280px;gap:1.5rem;align-items:start; }
+    @media(max-width:991.98px){ .cm-layout { grid-template-columns:1fr; } }
+
+    .cm-chat-card {
+        background:#fff;border-radius:var(--cm-radius);
+        box-shadow:var(--cm-shadow);overflow:hidden;
+        display:flex;flex-direction:column;
+    }
+    .cm-chat-header {
+        background: linear-gradient(135deg, var(--primary, #4f46e5), var(--primary-dark, #3730a3));
+        color:#fff;padding:1rem 1.25rem;
+        display:flex;align-items:center;gap:.75rem;
+    }
+    .cm-chat-avatar {
+        width:44px;height:44px;border-radius:50%;
+        background:rgba(255,255,255,.2);
+        display:flex;align-items:center;justify-content:center;
+        font-size:1.2rem;font-weight:900;flex-shrink:0;
+    }
+    .cm-chat-name { font-weight:800;font-size:.95rem; }
+    .cm-chat-email{ font-size:.75rem;opacity:.85; }
+    .cm-status-pill {
+        margin-left:auto;padding:.25rem .75rem;border-radius:99px;font-size:.73rem;font-weight:700;
+        border:2px solid rgba(255,255,255,.4);
+    }
+    .cm-status-open   { background:rgba(16,185,129,.25); }
+    .cm-status-closed { background:rgba(255,255,255,.15); }
+
+    .cm-messages-body {
+        flex:1;min-height:350px;max-height:450px;overflow-y:auto;
+        padding:1rem;display:flex;flex-direction:column;gap:.6rem;
+        background:#fdfdfd;
+    }
+    .cm-msg {
+        max-width:78%;padding:.55rem .85rem;border-radius:14px;
+        font-size:.86rem;line-height:1.45;word-break:break-word;
+    }
+    .cm-msg-customer {
+        background:#f3f4f6;color:#1a1a1a;
+        align-self:flex-end;border-bottom-right-radius:4px;
+    }
+    .cm-msg-admin {
+        background:linear-gradient(135deg, #4f46e5, #3730a3);
+        color:#fff;align-self:flex-start;border-bottom-left-radius:4px;
+    }
+    .cm-msg-wrap-customer { display:flex;flex-direction:column;align-items:flex-end; }
+    .cm-msg-wrap-admin    { display:flex;flex-direction:column;align-items:flex-start; }
+    .cm-msg-sender { font-size:.7rem;font-weight:700;color:#6b7280;margin-bottom:.15rem; }
+    .cm-msg-meta   { font-size:.68rem;opacity:.55;margin-top:.2rem; }
+
+    .cm-reply-area {
+        border-top:2px solid #f3f4f6;padding:1rem;background:#fff;
+    }
+    .cm-reply-label { font-size:.78rem;font-weight:700;color:#374151;margin-bottom:.5rem; }
+    .cm-reply-textarea {
+        width:100%;border:1.5px solid #e5e7eb;border-radius:12px;
+        padding:.65rem .85rem;font-size:.88rem;font-family:inherit;
+        resize:vertical;min-height:80px;outline:none;transition:border-color .2s;
+    }
+    .cm-reply-textarea:focus { border-color:#4f46e5; }
+    .cm-reply-send {
+        margin-top:.6rem;padding:.6rem 1.5rem;border-radius:99px;font-weight:700;
+        font-size:.88rem;border:none;cursor:pointer;
+        background:linear-gradient(135deg, #4f46e5, #3730a3);
+        color:#fff;transition:opacity .2s;
+    }
+    .cm-reply-send:hover { opacity:.88; }
+    .cm-closed-banner {
+        background:#f9fafb;padding:.75rem 1rem;text-align:center;
+        font-size:.82rem;color:#6b7280;font-style:italic;border-top:1px solid #e5e7eb;
+    }
+
+    .cm-sidebar-card {
+        background:#fff;border-radius:var(--cm-radius);
+        box-shadow:var(--cm-shadow);overflow:hidden;
+    }
+    .cm-sidebar-header {
+        padding:.9rem 1.1rem;border-bottom:2px solid #f3f4f6;
+        font-size:.85rem;font-weight:800;color:#1a1a1a;
+        display:flex;align-items:center;gap:.5rem;
+    }
+    .cm-info-row {
+        padding:.7rem 1.1rem;border-bottom:1px solid #f3f4f6;
+        font-size:.82rem;
+    }
+    .cm-info-row:last-child { border-bottom:none; }
+    .cm-info-label { font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#9ca3af; }
+    .cm-info-val   { font-weight:600;color:#1a1a1a;margin-top:.1rem; }
+</style>
+
+<div class="cm-page">
+<div class="container-fluid px-3 px-md-4">
+
+    <div class="cm-back-bar">
+        <a href="{% url 'stores_vendor:messages' %}" class="cm-back-btn">
+            <i class="bi bi-arrow-left me-1"></i>Back to Messages
+        </a>
+        <div>
+            <div class="cm-conv-title">Chat #{{ conversation.pk }} – {{ conversation.display_name }}</div>
+            <div class="cm-conv-sub">{{ conversation.subject|default:"Support Request" }} &bull; Started {{ conversation.created_at|timesince }} ago</div>
+        </div>
+    </div>
+
+    <div class="cm-layout">
+        <div class="cm-chat-card">
+            <div class="cm-chat-header">
+                <div class="cm-chat-avatar">{{ conversation.display_name|slice:":1"|upper }}</div>
+                <div>
+                    <div class="cm-chat-name">{{ conversation.display_name }}</div>
+                    <div class="cm-chat-email">{{ conversation.display_email|default:"Guest" }}</div>
+                </div>
+                <span class="cm-status-pill cm-status-{{ conversation.status }}">
+                    {{ conversation.status|title }}
+                </span>
+            </div>
+
+            <div class="cm-messages-body" id="cmMessagesBody">
+                {% for msg in conversation.messages.all %}
+                <div class="cm-msg-wrap-{{ msg.sender_type }}" data-msg-id="{{ msg.pk }}">
+                    <div class="cm-msg-sender">
+                        {% if msg.sender_type == 'customer' %}{{ msg.sender_name|default:"Customer" }}{% else %}{{ msg.sender_name|default:"Vendor" }}{% endif %}
+                    </div>
+                    <div class="cm-msg cm-msg-{{ msg.sender_type }}">
+                        {{ msg.message }}
+                        <div class="cm-msg-meta">{{ msg.created_at|date:"M d, H:i" }}</div>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="text-muted small text-center py-4">No messages yet.</p>
+                {% endfor %}
+            </div>
+
+            {% if can_reply %}
+            <div class="cm-reply-area">
+                <div class="cm-reply-label">Reply to customer</div>
+                <form method="post" id="cmReplyForm">
+                    {% csrf_token %}
+                <textarea class="cm-reply-textarea" name="message" id="cmReplyText"
+                    placeholder="Type your reply here..." required></textarea>
+                    <button type="submit" class="cm-reply-send">
+                        <i class="bi bi-send-fill me-1"></i> Send Reply
+                    </button>
+                </form>
+            </div>
+            {% else %}
+            <div class="cm-closed-banner">This conversation is closed. Reopen it to reply.</div>
+            {% endif %}
+        </div>
+
+        <div>
+            <div class="cm-sidebar-card mb-3">
+                <div class="cm-sidebar-header"><i class="bi bi-person-fill"></i> Customer Info</div>
+                <div class="cm-info-row">
+                    <div class="cm-info-label">Name</div>
+                    <div class="cm-info-val">{{ conversation.display_name }}</div>
+                </div>
+                <div class="cm-info-row">
+                    <div class="cm-info-label">Email</div>
+                    <div class="cm-info-val">{{ conversation.display_email|default:"—" }}</div>
+                </div>
+                {% if conversation.user %}
+                <div class="cm-info-row">
+                    <div class="cm-info-label">Account</div>
+                    <div class="cm-info-val">
+                        <a href="{% url 'admin_dashboard:customer_detail' conversation.user.pk %}"
+                           style="color:#4f46e5;font-weight:700;">View Profile</a>
+                    </div>
+                </div>
+                {% else %}
+                <div class="cm-info-row">
+                    <div class="cm-info-label">Account</div>
+                    <div class="cm-info-val" style="color:#9ca3af;">Guest</div>
+                </div>
+                {% endif %}
+                <div class="cm-info-row">
+                    <div class="cm-info-label">Subject</div>
+                    <div class="cm-info-val">{{ conversation.subject|default:"Support Request" }}</div>
+                </div>
+                <div class="cm-info-row">
+                    <div class="cm-info-label">Started</div>
+                    <div class="cm-info-val">{{ conversation.created_at|date:"M d, Y H:i" }}</div>
+                </div>
+                <div class="cm-info-row">
+                    <div class="cm-info-label">Messages</div>
+                    <div class="cm-info-val">{{ conversation.messages.count }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+</div>
+
+<script>
+(function () {
+    const body = document.getElementById('cmMessagesBody');
+    if (body) body.scrollTop = body.scrollHeight;
+
+    const replyTxt = document.getElementById('cmReplyText');
+    replyTxt && replyTxt.addEventListener('keydown', function (e) {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+            e.preventDefault();
+            document.getElementById('cmReplyForm').submit();
+        }
+    });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,329 @@
+/* ========================================
+   👤 Page: Account
+   Layer: components (page-specific)
+   Source: static/css/account.css
+   Legacy tokens migrated:
+     --ac-* → --color-*, --radius-*, --shadow-*, --duration-*
+     --ac-font → --font-body
+     --ac-ink → --color-text-primary
+     --ac-surface* → --color-surface-*
+     --ac-hairline* → --color-border-*
+     --ac-shadow* → --shadow-*
+======================================== */
+
+@layer components;
+/* ----- Account container ----- */
+.account-page {
+  background: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+}
+
+.account-page .container {
+  max-width: var(--layout-content-width);
+  margin: 0 auto;
+  padding: var(--space-xl);
+}
+
+@media (min-width: 768px) {
+  .account-page .container {
+    padding: var(--space-2xl);
+  }
+}
+
+/* ----- Account Layout ----- */
+.account-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3xl);
+}
+
+@media (min-width: 992px) {
+  .account-layout {
+    grid-template-columns: 280px 1fr;
+    gap: var(--space-4xl);
+  }
+}
+
+/* ----- Account Sidebar ----- */
+.account-sidebar {
+  background: var(--color-surface-0);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-xl);
+  box-shadow: var(--shadow-sm);
+}
+
+.account-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3xs);
+}
+
+.account-nav__link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  transition: all var(--duration-normal) ease;
+}
+
+.account-nav__link:hover {
+  background: var(--color-overlay-light);
+  color: var(--color-accent);
+}
+
+.account-nav__link--active {
+  background: var(--color-overlay-light);
+  color: var(--color-accent);
+  font-weight: var(--font-weight-semibold);
+}
+
+.account-nav__link--active::before {
+  content: '';
+  width: 3px;
+  height: 20px;
+  background: var(--gradient-primary);
+  border-radius: var(--radius-xs);
+}
+
+/* ----- Page Title ----- */
+.page-title {
+  font-family: var(--font-heading);
+  font-size: var(--font-size-h1);
+  font-weight: var(--font-weight-black);
+  color: var(--color-text-primary);
+  margin-bottom: var(--space-xl);
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.page-title i {
+  color: var(--color-accent);
+}
+
+.page-title--subtitle {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-tertiary);
+  font-weight: var(--font-weight-regular);
+}
+
+/* ----- Account Content ----- */
+.account-content {
+  background: var(--color-surface-0);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-xl);
+  box-shadow: var(--shadow-sm);
+}
+
+@media (min-width: 768px) {
+  .account-content {
+    padding: var(--space-2xl);
+  }
+}
+
+/* ----- Form Groups ----- */
+.account-form-group {
+  margin-bottom: var(--space-md);
+}
+
+.account-form-row {
+  display: flex;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+}
+
+.account-form-row > .account-form-group {
+  flex: 1;
+  min-width: 150px;
+}
+
+/* ----- Account Cards (Profile, Address, etc.) ----- */
+.account-card {
+  background: var(--color-surface-0);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-xl);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: var(--space-xl);
+}
+
+@media (min-width: 768px) {
+  .account-card {
+    padding: var(--space-2xl);
+  }
+}
+
+.account-card--header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: var(--space-md);
+  border-bottom: 1px solid var(--color-border-subtle);
+  margin-bottom: var(--space-xl);
+}
+
+.account-card--title {
+  font-size: var(--font-size-h4);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.account-card--actions {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+/* ----- Address Book ----- */
+.address-book {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--space-lg);
+  margin-top: var(--space-xl);
+}
+
+.address-card {
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-lg);
+  transition: all var(--duration-normal) ease;
+  display: flex;
+  flex-direction: column;
+}
+
+.address-card:hover {
+  border-color: var(--color-accent);
+  box-shadow: var(--shadow-sm);
+}
+
+.address-card--default {
+  border: 2px solid var(--color-accent);
+}
+
+.address-card__badge {
+  background: var(--gradient-primary);
+  color: var(--color-ink-950);
+  font-size: var(--font-size-xs);
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius-sm);
+  margin-bottom: var(--space-sm);
+  display: inline-block;
+  width: fit-content;
+}
+
+.address-card__name {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+  margin-bottom: var(--space-3xs);
+}
+
+.address-card__lines {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  line-height: var(--line-height-normal);
+  margin-bottom: var(--space-md);
+}
+
+.address-card__actions {
+  display: flex;
+  gap: var(--space-sm);
+  margin-top: auto;
+}
+
+/* ----- Order History ----- */
+.order-history {
+  margin-top: var(--space-xl);
+}
+
+.order-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.order-table th,
+.order-table td {
+  padding: var(--space-sm);
+  text-align: left;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.order-table th {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: var(--letter-spacing-wider);
+  font-size: var(--font-size-xs);
+}
+
+.order-table tbody tr:hover {
+  background: var(--color-overlay-light);
+}
+
+.order-status {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.order-status--processing {
+  background: rgba(59, 130, 246, 0.15);
+  color: var(--color-info);
+}
+
+.order-status--shipped {
+  background: rgba(16, 185, 129, 0.15);
+  color: var(--color-success);
+}
+
+.order-status--delivered {
+  background: var(--color-overlay-light);
+  color: var(--color-text-primary);
+}
+
+.order-status--cancelled {
+  background: rgba(239, 68, 68, 0.15);
+  color: var(--color-error);
+}
+
+/* ----- Dark mode overrides ----- */
+[data-theme="dark"] .account-sidebar,
+[data-theme="dark"] .account-content,
+[data-theme="dark"] .account-card,
+[data-theme="dark"] .address-card {
+  background: var(--color-surface-2);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="dark"] .account-nav__link,
+[data-theme="dark"] .account-nav__link--active {
+  color: var(--color-text-tertiary);
+}
+
+[data-theme="dark"] .account-nav__link--active {
+  color: var(--color-accent);
+}
+
+[data-theme="dark"] .account-nav__link:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--color-accent-light);
+}
+
+[data-theme="dark"] .order-table th {
+  color: var(--color-text-tertiary);
+}
+
+[data-theme="dark"] .order-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.03);
+}

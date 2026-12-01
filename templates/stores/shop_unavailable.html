@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}{{ shop.name }} is not currently available{% endblock %}
+
+{% block content %}
+<div class="container py-5 text-center shop-unavailable">
+	<h1 class="h4 mb-3">{{ shop.name }} is not currently available</h1>
+	<p class="text-muted mb-4">
+		This shop is not open at the moment. It may be getting ready to open, or
+		temporarily paused.
+	</p>
+	<a href="{% url 'stores_platform:directory' %}" class="btn btn-outline-secondary">Browse shops</a>
+</div>
+{% endblock %}

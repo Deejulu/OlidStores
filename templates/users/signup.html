@@ -1,0 +1,733 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Create Account - Olid Stores{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --as-earth-deep: #140c06;
+        --as-clay: #c15a3c;
+        --as-ochre: #c98a2d;
+        --as-gold: #d4a017;
+        --as-sun: #e5b03a;
+        --as-ivory: #fbf6ee;
+        --as-sand: #e8dcc8;
+        --as-ink: #3b2412;
+        --as-warm-shadow: 0 20px 60px rgba(20, 12, 6, 0.5);
+        --as-radius: 24px;
+        --as-transition: 200ms cubic-bezier(.2,.8,.2,1);
+    }
+
+    .auth-page {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        padding: 2rem 0;
+        position: relative;
+        overflow: hidden;
+        background: linear-gradient(160deg, #140c06 0%, #2b1a12 45%, #3b2412 100%);
+    }
+
+    .auth-page::before,
+    .auth-page::after {
+        content: '';
+        position: absolute;
+        border-radius: 50%;
+        opacity: .55;
+        pointer-events: none;
+        z-index: 0;
+        animation: as-pulse 8s ease-in-out infinite;
+    }
+
+    .auth-page::before {
+        width: 700px; height: 700px;
+        background: radial-gradient(circle, #c15a3c26 0%, transparent 55%);
+        top: -260px; left: -220px;
+        animation-delay: -2s;
+    }
+
+    .auth-page::after {
+        width: 600px; height: 600px;
+        background: radial-gradient(circle, #d4a01722 0%, transparent 55%);
+        bottom: -220px; right: -160px;
+        animation-delay: -5s;
+    }
+
+    .auth-container {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        max-width: 560px;
+        margin: 0 auto;
+        padding: 0 1rem;
+    }
+
+    .auth-card {
+        background: var(--as-ivory);
+        border-radius: var(--as-radius);
+        box-shadow: var(--as-warm-shadow);
+        overflow: hidden;
+        border: 1px solid var(--as-sand);
+    }
+
+    .auth-header {
+        text-align: center;
+        padding: 2.5rem 2rem 1.5rem;
+        background: linear-gradient(135deg, #b5542d 0%, #c15a3c 40%, #c98a2d 100%);
+        color: #fff;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .auth-header::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: url("data:image/svg+xml,%3Csvg width='28' height='28' viewBox='0 0 28 28' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M14 2a12 12 0 1 0 0 24 12 12 0 0 0 0-24zm0 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20zm0-18a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm0 14a6 6 0 1 1 0-12 6 6 0 0 1 0 12zm0-10a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 6a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm0-2a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM7 7a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm14 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm0 14a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM7 21a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm14 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2z' fill='%23ffffff' fill-opacity='.16'/%3E%3C/svg%3E");
+        opacity: .25;
+    }
+
+    .auth-header::after {
+        content: '';
+        position: absolute;
+        bottom: 0; left: 0; right: 0;
+        height: 14px;
+        background: repeating-linear-gradient(90deg, transparent, transparent 12px, rgba(255,255,255,.35) 12px, rgba(255,255,255,.35) 16px);
+    }
+
+    .auth-icon {
+        width: 72px; height: 72px;
+        background: rgba(255,255,255,.18);
+        border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        margin: 0 auto 1rem;
+        border: 3px solid rgba(255,255,255,.35);
+        box-shadow: 0 8px 24px rgba(20,12,6,.35);
+    }
+
+    .auth-icon i { font-size: 2rem; color: #f4e4c1; }
+
+    .auth-title { font-size: 1.75rem; font-weight: 800; margin: 0 0 .5rem; letter-spacing: -.5px; color: #fff; }
+
+    .auth-subtitle { font-size: .95rem; opacity: .95; margin: 0; color: #f4e4c1; }
+
+    .auth-body { padding: 2rem; }
+
+    .form-floating { margin-bottom: 1.25rem; }
+
+    .form-floating input,
+    .form-floating select {
+        height: 56px; border-radius: 12px; border: 2px solid var(--as-sand);
+        padding-left: 1rem; font-size: 1rem; transition: all .2s; background: #fff; color: var(--as-ink);
+    }
+
+    .form-floating input:focus,
+    .form-floating select:focus {
+        border-color: var(--as-ochre);
+        box-shadow: 0 0 0 4px var(--as-gold)1A;
+    }
+
+    .form-floating label { padding-left: 1rem; color: var(--as-ink); }
+
+    .btn-submit {
+        width: 100%; height: 56px; border-radius: 12px; font-weight: 700; font-size: 1.1rem;
+        background: linear-gradient(135deg, var(--as-clay) 0%, var(--as-ochre) 100%);
+        border: none; color: #fff; transition: all .2s;
+    }
+
+    .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 8px 20px #c15a3c66; }
+
+    .btn-submit:active { transform: translateY(0); }
+
+    .info-text { font-size: .9rem; color: #6b5744; text-align: center; margin-top: 1.5rem; }
+
+    .error-list {
+        background: rgba(193,90,60,.08);
+        border: 1px solid rgba(193,90,60,.25);
+        border-radius: 12px; padding: 1rem; margin-bottom: 1.5rem;
+    }
+
+    .error-list ul {
+        margin: 0; padding-left: 1.25rem; color: #c15a3c;
+    }
+
+    .login-link {
+        text-align: center; padding: 1.5rem;
+        border-top: 1px solid var(--as-sand); color: var(--as-ink);
+    }
+    [data-theme="dark"] .login-link { border-top-color: #4a321f; color: #fbf6ee; }
+    [data-theme="dark"] .login-link a { color: #d4a017; }
+
+    .section-title {
+        font-size: 1rem; font-weight: 800; color: var(--as-ink);
+        margin: 1.5rem 0 1rem; padding-bottom: .5rem; border-bottom: 2px solid var(--as-sand);
+    }
+
+    .question-box {
+        background: rgba(255,255,255,.7); border-radius: 12px; padding: 1rem; margin-bottom: 1rem; border: 1px solid var(--as-sand);
+    }
+
+    .question-box .form-floating { margin-bottom: .75rem; }
+    .question-box .form-floating:last-child { margin-bottom: 0; }
+
+    .password-strength { margin-top: .5rem; font-size: .8rem; }
+
+    .strength-bar { height: 4px; background: var(--as-sand); border-radius: 2px; overflow: hidden; margin-top: .5rem; }
+
+    .strength-fill { height: 100%; transition: all .3s; border-radius: 2px; }
+
+    .delivery-prices {
+        padding: 1.25rem; border: 1px solid var(--as-sand);
+        border-radius: 18px; background: rgba(251,246,238,.7);
+    }
+
+    .delivery-prices__header {
+        display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1rem;
+    }
+
+    .delivery-prices__eyebrow {
+        display: block; margin-bottom: .2rem; color: #6b5744;
+        font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
+    }
+
+    .delivery-prices__title { margin: 0; color: var(--as-ink); font-size: 1.05rem; font-weight: 800; }
+
+    .delivery-prices__description { margin: .3rem 0 0; color: #6b5744; font-size: .85rem; }
+
+    .delivery-prices__currency {
+        flex: 0 0 auto; padding: .35rem .6rem; border: 1px solid var(--as-sand);
+        border-radius: 999px; background: #fff; color: #6b5744; font-size: .72rem; font-weight: 800; letter-spacing: .04em;
+    }
+
+    .delivery-price-card {
+        display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; height: 100%;
+        padding: 1rem; border: 1px solid var(--as-sand); border-radius: 14px; background: #fff;
+        transition: border-color .2s, box-shadow .2s, transform .2s;
+    }
+
+    .delivery-price-card:focus-within { border-color: var(--as-ochre); box-shadow: 0 8px 22px rgba(201,138,45,.15); transform: translateY(-1px); }
+
+    .delivery-price-card__heading { display: flex; align-items: center; gap: .7rem; margin-bottom: 0; }
+
+    .delivery-price-card__info { min-width: 0; flex: 1 1 auto; }
+
+    .delivery-price-card__field { width: min(48%, 220px); flex: 0 0 auto; }
+
+    .delivery-price-card__icon {
+        display: inline-flex; width: 2.4rem; height: 2.4rem; flex: 0 0 auto;
+        align-items: center; justify-content: center; border-radius: 11px;
+        background: rgba(201,138,45,.12); color: var(--as-ochre); font-size: 1.1rem;
+    }
+
+    .delivery-price-card__size {
+        display: block; color: var(--as-ink); font-size: .92rem; font-weight: 800; line-height: 1.2;
+    }
+
+    .delivery-price-card__detail {
+        display: block; margin-top: .15rem; color: #6b5744; font-size: .76rem;
+    }
+
+    .delivery-price-card__label {
+        display: block; margin-bottom: .4rem; color: #6b5744; font-size: .8rem; font-weight: 700;
+    }
+
+    .delivery-price-input-group .input-group-text {
+        min-width: 2.75rem; justify-content: center; border-color: var(--as-sand);
+        border-radius: 10px 0 0 10px; background: rgba(251,246,238,.7); color: #6b5744; font-weight: 800;
+    }
+
+    .delivery-price-input-group .form-control {
+        min-width: 0; height: 48px; border-color: var(--as-sand);
+        border-radius: 0 10px 10px 0; background: #fff; color: var(--as-ink);
+        font-size: 1rem; font-weight: 650; box-shadow: none;
+    }
+
+    .delivery-price-input-group .form-control:focus { z-index: 3; border-color: var(--as-ochre); box-shadow: 0 0 0 3px rgba(201,138,45,.14); }
+
+    .delivery-price-card__hint { margin-top: .55rem; color: #6b5744; font-size: .75rem; line-height: 1.4; }
+
+    [data-theme="dark"] .delivery-prices { border-color: rgba(255,255,255,.12); background: rgba(28,16,8,.6); }
+    [data-theme="dark"] .delivery-prices__title, [data-theme="dark"] .delivery-price-card__size { color: #fbf6ee; }
+    [data-theme="dark"] .delivery-prices__eyebrow,
+    [data-theme="dark"] .delivery-prices__description,
+    [data-theme="dark"] .delivery-price-card__detail,
+    [data-theme="dark"] .delivery-price-card__hint { color: #c9b594; }
+    [data-theme="dark"] .delivery-prices__currency,
+    [data-theme="dark"] .delivery-price-card {
+        border-color: rgba(255,255,255,.12); background: #2a190f; color: #e8dcc8;
+    }
+    [data-theme="dark"] .delivery-price-card__label { color: #c9b594; }
+    [data-theme="dark"] .delivery-price-input-group .input-group-text {
+        border-color: rgba(255,255,255,.16); background: #2a190f; color: #c9b594;
+    }
+    [data-theme="dark"] .delivery-price-input-group .form-control {
+        border-color: rgba(255,255,255,.16); background: #1c1008; color: #fbf6ee;
+    }
+
+    [data-theme="dark"] .auth-card { background: #1c1008; border-color: #4a321f; box-shadow: 0 20px 50px rgba(0,0,0,.6); }
+    [data-theme="dark"] .auth-body { background: transparent; }
+    [data-theme="dark"] .form-label { color: #e8dcc8; }
+    [data-theme="dark"] .form-floating input,
+    [data-theme="dark"] .form-floating select { background: #1c1008; border-color: #4a321f; color: #fbf6ee; }
+    [data-theme="dark"] .form-floating input::placeholder, [data-theme="dark"] .form-floating select::placeholder { color: #a6855c; }
+    [data-theme="dark"] .form-floating input:focus, [data-theme="dark"] .form-floating select:focus { border-color: #d4a017; box-shadow: 0 0 0 4px rgba(212,160,23,.25); }
+    [data-theme="dark"] .section-title { color: #fbf6ee; border-bottom-color: #4a321f; }
+    [data-theme="dark"] .question-box { background: rgba(28,16,8,.6); border-color: #4a321f; color: #fbf6ee; }
+    [data-theme="dark"] .login-link { color: #c9b594; }
+
+    @media (max-width: 576px) {
+        .delivery-prices { padding: 1rem; }
+        .delivery-price-card { align-items: stretch; flex-direction: column; gap: .75rem; padding: .9rem; }
+        .delivery-price-card__field { width: 100%; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <div class="auth-icon">
+                    <i class="bi bi-person-plus-fill"></i>
+                </div>
+                <h1 class="auth-title">Create Account</h1>
+                <p class="auth-subtitle">Join Olid Stores today</p>
+            </div>
+
+            <div class="auth-body">
+                {% if messages %}
+                <div class="error-list">
+                    <ul>
+                        {% for message in messages %}
+                            <li>{{ message }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                {% if form.errors %}
+                <div class="error-list">
+                    <ul>
+                        {% for field in form %}
+                            {% for error in field.errors %}
+                                <li>{{ error }}</li>
+                            {% endfor %}
+                        {% endfor %}
+                        {% for error in form.non_field_errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                <form method="post" id="signup-form">
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger" role="alert">
+                            {% for error in form.non_field_errors %}{{ error }}<br>{% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <fieldset class="mb-4">
+                        <legend class="h6 text-muted mb-2" style="color: var(--as-ink); font-weight: 800;">What brings you here?</legend>
+                        <p class="form-text small text-muted mb-2" style="color: #6b5744;">Choose "I want to sell" to create a vendor shop; "I want to buy" for a buyer account.</p>
+                        <div class="d-flex flex-column gap-2">
+                            {% for radio in form.account_type %}
+                                <div class="form-check">
+                                    {{ radio.tag }}
+                                    <label class="form-check-label" for="{{ radio.id_for_label }}">{{ radio.choice_label }}</label>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+
+                    <div id="customer-fields" class="alert alert-light border small mb-3" style="background: var(--as-ivory); border-color: var(--as-sand); color: var(--as-ink);">
+                        Browse the marketplace, add products to your cart, and check out securely.
+                        Your account will be set up for shopping.
+                    </div>
+
+                    <div id="vendor-fields" hidden>
+                        <div class="alert alert-info small mb-3" role="note" style="background: rgba(201,138,45,.1); border-color: var(--as-ochre); color: var(--as-ink);">
+                            <i class="bi bi-info-circle me-1"></i>
+                            <strong>New vendor guide:</strong> Fill in your shop details below. After signup your account starts as a draft —
+                            complete your product listings and submit for review from your dashboard to go live.
+                            Hover the <i class="bi bi-question-circle"></i> icons for a quick explanation of each field.
+                        </div>
+                        <p class="text-muted small mb-3" style="color: #6b5744;">
+                            We will review your shop before it goes live. These details are how
+                            customers and the platform will reach you.
+                        </p>
+                        <div class="row">
+                            <div class="col-12 mb-3">
+                                <div class="form-floating">
+                                    {{ form.vendor_shop_name }}
+                                    <label for="{{ form.vendor_shop_name.id_for_label }}">
+                                        <i class="bi bi-shop me-2"></i>Shop Name
+                                    </label>
+                                </div>
+                                {% if form.vendor_shop_name.errors %}<div class="text-danger small mt-1" style="color: #c15a3c;">{{ form.vendor_shop_name.errors|join:", " }}</div>{% endif %}
+                                <div class="form-text small text-muted">The name customers will see for your shop. Use your brand or business name.</div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <div class="form-floating">
+                                    {{ form.vendor_email }}
+                                    <label for="{{ form.vendor_email.id_for_label }}">
+                                        <i class="bi bi-envelope me-2"></i>Business Email
+                                    </label>
+                                </div>
+                                {% if form.vendor_email.errors %}<div class="text-danger small mt-1" style="color: #c15a3c;">{{ form.vendor_email.errors|join:", " }}</div>{% endif %}
+                                <div class="form-text small text-muted">Business email customers and the platform use to contact you.</div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <div class="form-floating">
+                                    {{ form.vendor_phone }}
+                                    <label for="{{ form.vendor_phone.id_for_label }}">
+                                        <i class="bi bi-telephone me-2"></i>Phone Number
+                                    </label>
+                                </div>
+                                {% if form.vendor_phone.errors %}<div class="text-danger small mt-1" style="color: #c15a3c;">{{ form.vendor_phone.errors|join:", " }}</div>{% endif %}
+                                <div class="form-text small text-muted">A phone number buyers can reach you on for orders and support.</div>
+                            </div>
+                            <div class="col-12 mb-3">
+                                <div class="form-floating">
+                                    {{ form.vendor_social }}
+                                    <label for="{{ form.vendor_social.id_for_label }}">
+                                        <i class="bi bi-link-45deg me-2"></i>Social or Website
+                                    </label>
+                                </div>
+                                {% if form.vendor_social.errors %}<div class="text-danger small mt-1" style="color: #c15a3c;">{{ form.vendor_social.errors|join:", " }}</div>{% endif %}
+                                <div class="form-text small text-muted">Optional link to your social page or website (Instagram, Facebook, etc.).</div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label" for="{{ form.base_state.id_for_label }}">Delivery base state</label>
+                                {{ form.base_state }}
+                                {% if form.base_state.errors %}<div class="text-danger small mt-1" style="color: #c15a3c;">{{ form.base_state.errors|join:", " }}</div>{% endif %}
+                                <div class="form-text small text-muted">State where you ship from; used to calculate delivery fees.</div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label" for="{{ form.base_lga.id_for_label }}">Delivery base L.G.A.</label>
+                                {{ form.base_lga }}
+                                {% if form.base_lga.errors %}<div class="text-danger small mt-1" style="color: #c15a3c;">{{ form.base_lga.errors|join:", " }}</div>{% endif %}
+                                <div class="form-text small text-muted">Local government area for your delivery origin.</div>
+                            </div>
+                            <div class="col-12 mb-4">
+                                <section class="delivery-prices" aria-labelledby="delivery-prices-title">
+                                    <div class="delivery-prices__header">
+                                        <div>
+                                            <span class="delivery-prices__eyebrow">Delivery setup</span>
+                                            <h2 class="delivery-prices__title" id="delivery-prices-title">Base delivery prices</h2>
+                                            <p class="delivery-prices__description">Set your starting delivery charge by item size.</p>
+                                        </div>
+                                        <span class="delivery-prices__currency">₦</span>
+                                    </div>
+                                    <div class="row g-3">
+                                        <div class="col-12">
+                                            <div class="delivery-price-card">
+                                                <div class="delivery-price-card__info">
+                                                    <div class="delivery-price-card__heading">
+                                                        <span class="delivery-price-card__icon" aria-hidden="true"><i class="bi bi-box"></i></span>
+                                                        <span><span class="delivery-price-card__size">Small</span><span class="delivery-price-card__detail">Small items</span></span>
+                                                    </div>
+                                                </div>
+                                                <div class="delivery-price-card__field">
+                                                    <label class="delivery-price-card__label" for="{{ form.base_price.id_for_label }}">Base price</label>
+                                                    <div class="input-group delivery-price-input-group">
+                                                        <span class="input-group-text" aria-hidden="true">₦</span>
+                                                        {{ form.base_price }}
+                                                    </div>
+                                                    {% if form.base_price.errors %}<div class="text-danger small mt-2" style="color: #c15a3c;">{{ form.base_price.errors|join:", " }}</div>{% endif %}
+                                                    <div class="delivery-price-card__hint">From your base location.</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-12">
+                                            <div class="delivery-price-card">
+                                                <div class="delivery-price-card__info">
+                                                    <div class="delivery-price-card__heading">
+                                                        <span class="delivery-price-card__icon" aria-hidden="true"><i class="bi bi-box-seam"></i></span>
+                                                        <span><span class="delivery-price-card__size">Medium</span><span class="delivery-price-card__detail">Medium-sized items</span></span>
+                                                    </div>
+                                                </div>
+                                                <div class="delivery-price-card__field">
+                                                    <label class="delivery-price-card__label" for="{{ form.base_price_medium.id_for_label }}">Base price</label>
+                                                    <div class="input-group delivery-price-input-group">
+                                                        <span class="input-group-text" aria-hidden="true">₦</span>
+                                                        {{ form.base_price_medium }}
+                                                    </div>
+                                                    {% if form.base_price_medium.errors %}<div class="text-danger small mt-2" style="color: #c15a3c;">{{ form.base_price_medium.errors|join:", " }}</div>{% endif %}
+                                                    <div class="delivery-price-card__hint">From your base location.</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-12">
+                                            <div class="delivery-price-card">
+                                                <div class="delivery-price-card__info">
+                                                    <div class="delivery-price-card__heading">
+                                                        <span class="delivery-price-card__icon" aria-hidden="true"><i class="bi bi-boxes"></i></span>
+                                                        <span><span class="delivery-price-card__size">Large</span><span class="delivery-price-card__detail">Large or bulky items</span></span>
+                                                    </div>
+                                                </div>
+                                                <div class="delivery-price-card__field">
+                                                    <label class="delivery-price-card__label" for="{{ form.base_price_large.id_for_label }}">Base price</label>
+                                                    <div class="input-group delivery-price-input-group">
+                                                        <span class="input-group-text" aria-hidden="true">₦</span>
+                                                        {{ form.base_price_large }}
+                                                    </div>
+                                                    {% if form.base_price_large.errors %}<div class="text-danger small mt-2" style="color: #c15a3c;">{{ form.base_price_large.errors|join:", " }}</div>{% endif %}
+                                                    <div class="delivery-price-card__hint">From your base location.</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </section>
+                            </div>
+                            <div class="col-12"><h6 class="mb-3" style="color: var(--as-ink); font-weight: 800;">Payout details</h6></div>
+                            <div class="col-md-6 mb-3">
+                                <div class="form-floating">
+                                    <input type="text" name="bank_name" id="{{ form.bank_name.id_for_label }}" class="form-control form-control-lg" readonly placeholder=" " value="{{ form.bank_name.value|default:'' }}">
+                                    <label for="{{ form.bank_name.id_for_label }}">Bank name (auto-filled)</label>
+                                </div>
+                                {% if form.bank_name.errors %}<div class="text-danger small mt-1" style="color: #c15a3c;">{{ form.bank_name.errors|join:", " }}</div>{% endif %}
+                                <div class="form-text small text-muted">Bank where you want payouts deposited.</div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <div class="form-floating">
+                                    <select name="bank_code" id="{{ form.bank_code.id_for_label }}" class="form-select form-control-lg">
+                                        <option value="">Select bank</option>
+                                        {% for b in banks %}
+                                        <option value="{{ b.code }}" data-bank-name="{{ b.name }}">{{ b.name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <label for="{{ form.bank_code.id_for_label }}">Bank</label>
+                                </div>
+                                {% if form.bank_code.errors %}<div class="text-danger small mt-1" style="color: #c15a3c;">{{ form.bank_code.errors|join:", " }}</div>{% endif %}
+                                <div class="form-text small text-muted">Optional bank sort code (helps route payouts faster).</div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <div class="form-floating">
+                                    {{ form.account_number }}
+                                    <label for="{{ form.account_number.id_for_label }}">Account number</label>
+                                </div>
+                                {% if form.account_number.errors %}<div class="text-danger small mt-1" style="color: #c15a3c;">{{ form.account_number.errors|join:", " }}</div>{% endif %}
+                                <div class="form-text small text-muted">Your account number for receiving payouts.</div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <div class="form-floating">
+                                    {{ form.account_holder_name }}
+                                    <label for="{{ form.account_holder_name.id_for_label }}">Account holder name</label>
+                                </div>
+                                {% if form.account_holder_name.errors %}<div class="text-danger small mt-1" style="color: #c15a3c;">{{ form.account_holder_name.errors|join:", " }}</div>{% endif %}
+                                <div class="form-text small text-muted">Name on the bank account (must match your ID).</div>
+                            </div>
+                        </div>
+                        <hr style="border-color: var(--as-sand);">
+                    </div>
+
+                    <div class="row">
+                        <div class="col-6">
+                            <div class="form-floating">
+                                {{ form.first_name }}
+                                <label for="{{ form.first_name.id_for_label }}">
+                                    <i class="bi bi-person me-2"></i>First Name
+                                </label>
+                            </div>
+                            <div class="form-text small text-muted mt-1">Your given name.</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="form-floating">
+                                {{ form.last_name }}
+                                <label for="{{ form.last_name.id_for_label }}">
+                                    <i class="bi bi-person me-2"></i>Last Name
+                                </label>
+                            </div>
+                            <div class="form-text small text-muted mt-1">Your family name.</div>
+                        </div>
+                    </div>
+
+                    <div class="form-floating">
+                        {{ form.password1 }}
+                        <label for="{{ form.password1.id_for_label }}">
+                            <i class="bi bi-lock me-2"></i>Create a Password
+                        </label>
+                    </div>
+                    <div class="form-text small text-muted mt-1">Use 8+ characters with letters, numbers and symbols.</div>
+
+                    <div id="password-strength" class="password-strength" style="display: none;">
+                        <div class="strength-bar">
+                            <div class="strength-fill" id="strength-fill"></div>
+                        </div>
+                        <span id="strength-text"></span>
+                    </div>
+
+                    <div class="form-floating">
+                        {{ form.password2 }}
+                        <label for="{{ form.password2.id_for_label }}">
+                            <i class="bi bi-lock-fill me-2"></i>Confirm Password
+                        </label>
+                    </div>
+                    <div class="form-text small text-muted mt-1">Re-enter the password to confirm it.</div>
+
+                    <div class="section-title">
+                        <i class="bi bi-shield-lock-fill me-1"></i>
+                        Security Questions
+                    </div>
+                    <p style="font-size: .875rem; color: #6b5744; margin-bottom: 1rem;">
+                        Select 3 questions and provide answers. These will be used to recover your account if you forget your password.
+                    </p>
+
+                    <div class="question-box">
+                        <div class="form-floating">
+                            {{ form.security_question_1 }}
+                            <label for="{{ form.security_question_1.id_for_label }}">
+                                <i class="bi bi-shield-question-fill me-2"></i>Question 1
+                            </label>
+                        </div>
+                        <div class="form-floating">
+                            {{ form.security_answer_1 }}
+                            <label for="{{ form.security_answer_1.id_for_label }}">
+                                <i class="bi bi-pencil-fill me-2"></i>Answer 1
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="question-box">
+                        <div class="form-floating">
+                            {{ form.security_question_2 }}
+                            <label for="{{ form.security_question_2.id_for_label }}">
+                                <i class="bi bi-shield-question-fill me-2"></i>Question 2
+                            </label>
+                        </div>
+                        <div class="form-floating">
+                            {{ form.security_answer_2 }}
+                            <label for="{{ form.security_answer_2.id_for_label }}">
+                                <i class="bi bi-pencil-fill me-2"></i>Answer 2
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="question-box">
+                        <div class="form-floating">
+                            {{ form.security_question_3 }}
+                            <label for="{{ form.security_question_3.id_for_label }}">
+                                <i class="bi bi-shield-question-fill me-2"></i>Question 3
+                            </label>
+                        </div>
+                        <div class="form-floating">
+                            {{ form.security_answer_3 }}
+                            <label for="{{ form.security_answer_3.id_for_label }}">
+                                <i class="bi bi-pencil-fill me-2"></i>Answer 3
+                            </label>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-submit" id="signup-submit-button">
+                        <i class="bi bi-check2-circle me-2"></i>Create My Account
+                    </button>
+                </form>
+
+                <p class="info-text">
+                    <i class="bi bi-info-circle me-1"></i>
+                    Your username will be auto-generated after signup.
+                </p>
+
+                <script>
+                document.addEventListener('DOMContentLoaded', function() {
+                    const form = document.getElementById('signup-form');
+                    const submitBtn = document.getElementById('signup-submit-button');
+                    if (!form || !submitBtn) return;
+
+                    const vendorBlock = document.getElementById('vendor-fields');
+                    const customerBlock = document.getElementById('customer-fields');
+                    const vendorRadios = form.querySelectorAll('input[name="account_type"]');
+                    const vendorInputs = vendorBlock ? Array.from(vendorBlock.querySelectorAll('input, select')) : [];
+
+                    function syncVendorFields() {
+                        const chosen = form.querySelector('input[name="account_type"]:checked');
+                        const isVendor = chosen && chosen.value === 'vendor';
+                        if (vendorBlock) vendorBlock.hidden = !isVendor;
+                        if (customerBlock) customerBlock.hidden = isVendor;
+                        vendorInputs.forEach(function(input) {
+                            input.disabled = !isVendor;
+                            input.setAttribute('placeholder', ' ');
+                        });
+                    }
+
+                    vendorRadios.forEach(function(radio) {
+                        radio.addEventListener('change', syncVendorFields);
+                    });
+                    syncVendorFields();
+
+                    const stateSelect = document.getElementById('{{ form.base_state.id_for_label }}');
+                    const lgaSelect = document.getElementById('{{ form.base_lga.id_for_label }}');
+                    const lgasByState = {{ delivery_lgas_json|safe }};
+                    if (stateSelect && lgaSelect) {
+                        stateSelect.addEventListener('change', function() {
+                            const selectedLga = lgaSelect.value;
+                            const lgas = lgasByState[stateSelect.value] || [];
+                            lgaSelect.replaceChildren(new Option('Select L.G.A.', ''));
+                            lgas.forEach(function(lga) {
+                                lgaSelect.add(new Option(lga, lga));
+                            });
+                            if (lgas.includes(selectedLga)) lgaSelect.value = selectedLga;
+                        });
+                    }
+
+                    const bankSelect = document.getElementById('{{ form.bank_code.id_for_label }}');
+                    const bankNameInput = document.getElementById('{{ form.bank_name.id_for_label }}');
+                    if (bankSelect && bankNameInput) {
+                        bankSelect.addEventListener('change', function() {
+                            const opt = bankSelect.options[bankSelect.selectedIndex];
+                            if (opt && opt.dataset.bankName) bankNameInput.value = opt.dataset.bankName;
+                        });
+                    }
+                    form.addEventListener('submit', function() {
+                        submitBtn.disabled = true;
+                        submitBtn.innerHTML = '<i class="bi bi-hourglass-split me-2"></i>Creating Account...';
+                    });
+
+                    const password1 = document.getElementById('{{ form.password1.id_for_label }}');
+                    const strengthDiv = document.getElementById('password-strength');
+                    const strengthFill = document.getElementById('strength-fill');
+                    const strengthText = document.getElementById('strength-text');
+
+                    if (password1) {
+                        password1.addEventListener('input', function() {
+                            const pwd = this.value;
+
+                            if (pwd.length === 0) {
+                                strengthDiv.style.display = 'none';
+                                return;
+                            }
+
+                            strengthDiv.style.display = 'block';
+                            let score = 0;
+
+                            if (pwd.length >= 8) score++;
+                            if (pwd.length >= 12) score++;
+                            if (/[a-z]/.test(pwd) && /[A-Z]/.test(pwd)) score++;
+                            if (/\d/.test(pwd)) score++;
+                            if (/[^a-zA-Z0-9]/.test(pwd)) score++;
+
+                            const colors = ['#c15a3c', '#c98a2d', '#d4a017', '#3d5a3f', '#2f4f2f'];
+                            const texts = ['Very Weak', 'Weak', 'Fair', 'Strong', 'Very Strong'];
+
+                            strengthFill.style.width = ((score / 5) * 100) + '%';
+                            strengthFill.style.background = colors[Math.min(score, 4)];
+                            strengthText.textContent = texts[Math.min(score, 4)];
+                            strengthText.style.color = colors[Math.min(score, 4)];
+                        });
+                    }
+                });
+                </script>
+            </div>
+
+            <div class="login-link">
+                Already have an account? <a href="{% url 'users:login' %}" class="fw-semibold" style="color: var(--as-clay);">Sign In</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

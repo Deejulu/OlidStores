@@ -1,0 +1,297 @@
+/* ========================================
+   📝 Component: Forms
+   Layer: components
+   BEM: .form, .form__group, .form__label, .form__input, .form__control
+   Uses unified tokens: --color-*, --radius-*, --shadow-*, --transition-*
+======================================== */
+
+@layer components;
+
+/* ----- Form Group ----- */
+.form-group {
+  margin-bottom: var(--space-md);
+}
+
+.form-group--sm {
+  margin-bottom: var(--space-sm);
+}
+
+.form-group--lg {
+  margin-bottom: var(--space-xl);
+}
+
+/* ----- Label ----- */
+.form-label {
+  display: block;
+  font-family: var(--font-body);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-xs);
+}
+
+.form-label--required::after {
+  content: " *";
+  color: var(--color-error);
+}
+
+/* ----- Input ----- */
+.form-control,
+.form-input {
+  width: 100%;
+  padding: var(--space-sm) var(--space-md);
+  font-family: var(--font-body);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-normal);
+  color: var(--color-text-primary);
+  background-color: var(--color-bg-primary);
+  border: 1.5px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  transition: border-color var(--duration-normal) ease,
+              box-shadow var(--duration-normal) ease;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+}
+
+.form-control:focus,
+.form-input:focus {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.2);
+}
+
+.form-control::placeholder,
+.form-input::placeholder {
+  color: var(--color-text-tertiary);
+  opacity: 1;
+}
+
+/* ----- Input Sizes ----- */
+.form-control--sm,
+.form-input--sm {
+  padding: var(--space-xs) var(--space-sm);
+  font-size: var(--font-size-sm);
+  border-radius: var(--radius-sm);
+}
+
+.form-control--lg,
+.form-input--lg {
+  padding: var(--space-md) var(--space-lg);
+  font-size: clamp(1rem, 1.5vw, 1.125rem);
+  border-radius: var(--radius-lg);
+}
+
+/* ----- Textarea ----- */
+.form-textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+/* ----- Select ----- */
+.form-select {
+  padding-right: 2.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%236b7280' stroke-width='1.5' fill='none'%3E%3Cpath d='M2 6l6 4 6-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right var(--space-md) center;
+  background-size: 16px;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+}
+
+.form-select:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.2);
+}
+
+.form-select::-webkit-calendar-picker-indicator {
+  opacity: 0.4;
+}
+
+/* ----- Checkbox ----- */
+.form-checkbox {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  cursor: pointer;
+  user-select: none;
+}
+
+.form-checkbox input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* ----- Radio ----- */
+.form-radio {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  cursor: pointer;
+  user-select: none;
+}
+
+.form-radio input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* ----- Toggle Switch ----- */
+.form-toggle {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+}
+
+.form-toggle input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.form-toggle .slider {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background-color: var(--color-ink-400);
+  border-radius: var(--radius-full);
+  transition: background-color var(--duration-normal) ease;
+}
+
+.form-toggle .slider::before {
+  content: "";
+  position: absolute;
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
+  background-color: var(--color-ink-50);
+  border-radius: var(--radius-full);
+  transition: transform var(--duration-normal) ease;
+}
+
+.form-toggle input:checked + .slider {
+  background-color: var(--color-accent);
+}
+
+.form-toggle input:checked + .slider::before {
+  transform: translateX(20px);
+}
+
+/* ----- Input Group ----- */
+.input-group {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.input-group .form-control {
+  flex: 1;
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+}
+
+.input-group .form-control:last-child {
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+
+.input-group .btn {
+  border-radius: var(--radius-md);
+}
+
+/* ----- Form hint ----- */
+.form-hint {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-tertiary);
+  margin-top: var(--space-xs);
+}
+
+.form-error {
+  font-size: var(--font-size-xs);
+  color: var(--color-error);
+  margin-top: var(--space-xs);
+}
+
+/* ----- Search form ----- */
+.search-form {
+  position: relative;
+  display: flex;
+  width: 100%;
+}
+
+.search-input {
+  width: 100%;
+  padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-3xl);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border-default);
+  font-size: var(--font-size-base);
+  background-color: var(--color-bg-secondary);
+  transition: border-color var(--duration-normal) ease,
+              background-color var(--duration-normal) ease;
+}
+
+.search-input:focus {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-color: var(--color-accent);
+}
+
+.search-input::placeholder {
+  color: var(--color-text-tertiary);
+}
+
+.search-button {
+  position: absolute;
+  right: var(--space-xs);
+  top: 50%;
+  transform: translateY(-50%);
+  border-radius: var(--radius-full);
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: color var(--duration-fast) ease;
+}
+
+.search-button:hover {
+  color: var(--color-accent);
+}
+
+/* ----- Dark mode form overrides ----- */
+[data-theme="dark"] .form-control,
+[data-theme="dark"] .form-input,
+[data-theme="dark"] .form-textarea,
+[data-theme="dark"] .form-select {
+  background-color: var(--color-surface-1);
+  border-color: var(--color-border-default);
+  color: var(--color-text-primary);
+}
+
+[data-theme="dark"] .form-control::placeholder,
+[data-theme="dark"] .form-input::placeholder,
+[data-theme="dark"] .form-textarea::placeholder {
+  color: var(--color-text-tertiary);
+}
+
+[data-theme="dark"] .search-input {
+  background-color: var(--color-surface-2);
+  border-color: var(--color-border-default);
+  color: var(--color-text-primary);
+}
+
+[data-theme="dark"] .search-input::placeholder {
+  color: var(--color-text-tertiary);
+}

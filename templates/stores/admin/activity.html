@@ -1,0 +1,624 @@
+{% extends "base.html" %}
+{% block title %}Customer Activity{% endblock %}
+
+{% block content %}
+{% include 'admin_dashboard/_admin_cards_style.html' %}
+<div class="container py-4 admin-activity">
+
+	<style>
+		/* Scoped to this page so the shared card palette above is reused rather
+		   than restated: every colour here is one of its gradients. */
+		.admin-activity .act-summary-tile {
+			border: 1px solid rgba(31, 41, 55, .08);
+			border-radius: 18px;
+			background: #fff;
+			box-shadow: 0 4px 14px rgba(0, 0, 0, .04);
+			height: 100%;
+		}
+		.admin-activity .act-summary-tile .act-figure {
+			font-size: 1.6rem;
+			font-weight: 700;
+			line-height: 1.1;
+		}
+		.admin-activity .act-table tbody tr {
+			border-bottom: 1px solid rgba(31, 41, 55, .05);
+		}
+		.admin-activity .act-table tbody tr:hover {
+			background: rgba(102, 126, 234, .02);
+		}
+		.admin-activity .act-table tbody tr:last-child {
+			border-bottom: none;
+		}
+		/* Activity rows use a coloured bullet dot to visually differentiate
+		   each activity type at a glance, replacing the bare chip. */
+		.admin-activity .act-dot-bullet {
+			display: inline-block;
+			width: 10px;
+			height: 10px;
+			border-radius: 50%;
+			margin-right: .4rem;
+			vertical-align: middle;
+			flex-shrink: 0;
+		}
+		.admin-activity .dot-view { background: var(--info-gradient, linear-gradient(135deg, #3b82f6, #1e40af)); }
+		.admin-activity .dot-cart_add { background: var(--warning-gradient, linear-gradient(135deg, #f59e0b, #d97706)); }
+		.admin-activity .dot-wishlist_add { background: var(--success-gradient, linear-gradient(135deg, #10b981, #059669)); }
+		.admin-activity .dot-order { background: var(--primary-gradient, linear-gradient(135deg, #667eea, #764ba2)); }
+		.admin-activity .dot-review { background: var(--success-gradient, linear-gradient(135deg, #10b981, #059669)); }
+		.admin-activity .act-detail__grid {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+			gap: 1rem;
+		}
+		/* The shop card. Clickable, so it needs a real hit area and a visible
+		   focus ring - a div with a click handler gives keyboard users nothing. */
+		.admin-activity .act-shop {
+			display: block;
+			text-decoration: none;
+			color: inherit;
+			transition: transform .35s cubic-bezier(.25, .46, .45, .94),
+			            box-shadow .35s ease, border-color .35s ease;
+		}
+		.admin-activity .act-shop:hover {
+			transform: translateY(-6px);
+			box-shadow: 0 18px 40px rgba(102, 126, 234, .18);
+		}
+		.admin-activity .act-shop:focus-visible {
+			outline: 3px solid var(--accent-color, #667eea);
+			outline-offset: 3px;
+		}
+		.admin-activity .act-shop.is-selected {
+			border-color: var(--accent-color, #667eea);
+			box-shadow: 0 0 0 3px rgba(102, 126, 234, .25), 0 14px 32px rgba(102, 126, 234, .16);
+		}
+		.admin-activity .act-shop .act-count {
+			font-size: 2rem;
+			font-weight: 800;
+			line-height: 1;
+		}
+		/* One bar per activity type, so a card shows the mix at a glance
+		   instead of only the total. Width is set inline from the count. */
+		.admin-activity .act-bar {
+			height: 6px;
+			border-radius: 99px;
+			background: rgba(31, 41, 55, .07);
+			overflow: hidden;
+		}
+		.admin-activity .act-bar > span {
+			display: block;
+			height: 100%;
+			border-radius: 99px;
+		}
+		.admin-activity .act-bar.is-view > span { background: var(--info-gradient, linear-gradient(135deg, #3b82f6, #1e40af)); }
+		.admin-activity .act-bar.is-cart_add > span { background: var(--warning-gradient, linear-gradient(135deg, #f59e0b, #d97706)); }
+		.admin-activity .act-bar.is-wishlist_add > span { background: var(--success-gradient, linear-gradient(135deg, #10b981, #059669)); }
+		.admin-activity .act-bar.is-order > span { background: var(--primary-gradient, linear-gradient(135deg, #667eea, #764ba2)); }
+		.admin-activity .act-chip {
+			display: inline-flex;
+			align-items: center;
+			gap: .35rem;
+			font-size: .72rem;
+			font-weight: 600;
+			padding: .2rem .55rem;
+			border-radius: 99px;
+			background: rgba(31, 41, 55, .05);
+			color: #4b5563;
+		}
+		/* The bar that replaces the shop grid once a shop is picked. It has to
+		   carry the same figures the card did, on one line, without becoming a
+		   second wall of cards. */
+		.admin-activity .act-drillbar {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: space-between;
+			gap: .75rem 1.25rem;
+			padding: .9rem 1.1rem;
+			border: 1px solid rgba(102, 126, 234, .22);
+			border-left: 4px solid var(--accent-color, #667eea);
+			border-radius: 14px;
+			background: linear-gradient(90deg, rgba(102, 126, 234, .07), rgba(255, 255, 255, 0) 55%), #fff;
+			box-shadow: 0 2px 10px rgba(0, 0, 0, .04);
+		}
+		.admin-activity .act-drillbar__lead {
+			display: flex;
+			align-items: baseline;
+			flex-wrap: wrap;
+			gap: .35rem .75rem;
+			min-width: 0;
+		}
+		.admin-activity .act-drillbar__back {
+			display: inline-flex;
+			align-items: center;
+			gap: .4rem;
+			font-size: .8rem;
+			font-weight: 600;
+			color: var(--accent-dark, #764ba2);
+			text-decoration: none;
+			padding: .2rem .6rem .2rem .45rem;
+			border-radius: 99px;
+			background: rgba(102, 126, 234, .1);
+			white-space: nowrap;
+		}
+		.admin-activity .act-drillbar__back:hover,
+		.admin-activity .act-drillbar__back:focus-visible {
+			background: rgba(102, 126, 234, .2);
+			color: var(--accent-dark, #764ba2);
+		}
+		.admin-activity .act-drillbar__title {
+			font-size: 1.05rem;
+			font-weight: 700;
+			color: #1f2937;
+		}
+		.admin-activity .act-drillbar__meta {
+			font-size: .78rem;
+			color: #6b7280;
+			font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+		}
+		.admin-activity .act-drillbar__figures {
+			display: flex;
+			flex-wrap: wrap;
+			gap: .4rem 1.1rem;
+		}
+		.admin-activity .act-fig {
+			font-size: .78rem;
+			color: #6b7280;
+			white-space: nowrap;
+		}
+		.admin-activity .act-fig strong {
+			color: #1f2937;
+			font-weight: 700;
+			font-size: .95rem;
+			margin-right: .15rem;
+		}
+		@media (max-width: 575.98px) {
+			.admin-activity .act-drillbar { padding: .75rem .85rem; }
+			.admin-activity .act-drillbar__title { font-size: .95rem; }
+		}
+		.admin-activity .act-chip .dot {
+			width: .5rem;
+			height: .5rem;
+			border-radius: 99px;
+			display: inline-block;
+		}
+		.admin-activity .dot-view { background: #3b82f6; }
+		.admin-activity .dot-cart_add { background: #f59e0b; }
+		.admin-activity .dot-wishlist_add { background: #10b981; }
+		.admin-activity .dot-order { background: #667eea; }
+		.admin-activity .act-table td { vertical-align: middle; }
+		/* Long product names must not stretch the table on a phone. */
+		.admin-activity .act-clip {
+			display: block;
+			max-width: 22ch;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+		/* The per-event detail toggle, and the panel it opens. A collapsed detail
+		   row has to contribute nothing to the layout, or every unopened row
+		   leaves a gap. */
+		.admin-activity .act-toggle-col { width: 2.5rem; }
+		.admin-activity .act-expand {
+			width: 1.85rem;
+			height: 1.85rem;
+			display: grid;
+			place-items: center;
+			border: 1px solid rgba(31, 41, 55, .14);
+			border-radius: 7px;
+			background: #fff;
+			color: #4b5563;
+			font-size: .7rem;
+			transition: transform .2s ease, background .2s ease, color .2s ease;
+		}
+		.admin-activity .act-expand:hover { background: #f3f4f6; color: #111827; }
+		.admin-activity .act-expand:focus-visible {
+			outline: 2px solid var(--accent-color, #667eea);
+			outline-offset: 2px;
+		}
+		.admin-activity .act-expand[aria-expanded="true"] { transform: rotate(180deg); }
+		.admin-activity tr.act-detail-row > td { padding: 0 !important; border: 0 !important; }
+		.admin-activity .act-detail {
+			background: #f8fafc;
+			border-left: 3px solid var(--accent-color, #667eea);
+			border-radius: 0 10px 10px 0;
+			padding: .85rem 1rem;
+		}
+		.admin-activity .act-detail__grid {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+			gap: .9rem 1.5rem;
+		}
+		.admin-activity .act-detail__label {
+			display: block;
+			font-size: .66rem;
+			font-weight: 700;
+			letter-spacing: .07em;
+			text-transform: uppercase;
+			color: #6b7280;
+			margin-bottom: .15rem;
+		}
+		.admin-activity .act-detail__value {
+			display: block;
+			font-size: .9rem;
+			font-weight: 620;
+			color: #1f2937;
+			overflow-wrap: anywhere;
+		}
+		.admin-activity .act-detail__sub {
+			display: block;
+			font-size: .76rem;
+			color: #6b7280;
+		}
+		@media (max-width: 575.98px) {
+			.admin-activity .act-clip { max-width: 14ch; }
+		}
+		/* Honour the OS setting rather than animating regardless. */
+		@media (prefers-reduced-motion: reduce) {
+			.admin-activity .act-shop,
+			.admin-activity .act-shop:hover { transition: none; transform: none; }
+		}
+	</style>
+
+	<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+		<div>
+			<a href="{% url 'stores_admin:admin_business_owners' %}" class="small">&larr; Business Owners</a>
+			<h1 class="h3 mb-1 mt-1">Customer Activity</h1>
+			<p class="text-muted mb-0 small">
+				Every shop's own activity, counted. Pick a shop to read its stream.
+			</p>
+		</div>
+		{% comment %}
+		Only offered here when no shop is selected, because once one is, the bar
+		under the summary owns the way back and two "clear" controls would be
+		one too many.
+		{% endcomment %}
+		{% if selected_type and not selected_shop and not selected_scope %}
+			<a href="{% url 'stores_admin:admin_activity' %}" class="btn btn-sm btn-outline-secondary">
+				<i class="bi bi-x-circle me-1"></i>Clear type filter
+			</a>
+		{% endif %}
+	</div>
+
+	{% comment %}
+	Summary first, unfiltered by shop: these are the platform's numbers. They are
+	computed by the view over the same queryset the table shows, so they move
+	when a filter is applied - which is the point, since the shop cards below
+	always show every shop.
+	{% endcomment %}
+	<div class="row g-3 mb-4">
+		<div class="col-6 col-lg-3">
+			<div class="act-summary-tile p-3">
+				<p class="small text-muted mb-1">Total events</p>
+				<p class="act-figure mb-0">{{ summary.total_events }}</p>
+			</div>
+		</div>
+		<div class="col-6 col-lg-3">
+			<div class="act-summary-tile p-3">
+				<p class="small text-muted mb-1">Distinct customers</p>
+				<p class="act-figure mb-0">{{ summary.distinct_customers }}</p>
+			</div>
+		</div>
+		<div class="col-6 col-lg-3">
+			<div class="act-summary-tile p-3">
+				<p class="small text-muted mb-1">Shops with activity</p>
+				<p class="act-figure mb-0">{{ summary.distinct_shops }}</p>
+			</div>
+		</div>
+		<div class="col-6 col-lg-3">
+			<div class="act-summary-tile p-3">
+				<p class="small text-muted mb-1">Last 7 days</p>
+				<p class="act-figure mb-0">{{ summary.events_last_7_days }}</p>
+			</div>
+		</div>
+	</div>
+
+	{% comment %}
+	The shop list is the page's index, so it is only shown while the index is
+	showing. Once a shop is picked it would push the stream it was clicked to
+	further down the screen, which is the opposite of what picking one was for.
+	A slim bar takes its place: who you are looking at, and the way back.
+	{% endcomment %}
+	{% if not selected_shop and not selected_scope %}
+		<h2 class="h6 mb-3">Activity by shop</h2>
+		<div class="row g-3 g-md-4 mb-4">
+		{% for shop in shops %}
+			<div class="col-12 col-sm-6 col-xl-4">
+				<a href="?shop={{ shop.pk }}{% if selected_type %}&amp;type={{ selected_type|urlencode }}{% endif %}"
+						class="act-shop admin-stats-card text-center p-3 h-100">
+					<div class="stat-icon icon-primary mb-3"><i class="fas fa-store"></i></div>
+					<h3 class="h6 mb-1">{{ shop.name }}</h3>
+					<p class="small text-muted mb-2">/{{ shop.slug }}</p>
+
+					<p class="act-count mb-1">{{ shop.activity_total }}</p>
+					<p class="small text-muted mb-2">
+						events{% if shop.activity_recent %}
+							&middot; <span class="fw-semibold">{{ shop.activity_recent }}</span> in 7 days{% endif %}
+					</p>
+
+					{% comment %}
+					A proportional bar per type, so "340 events" becomes "mostly
+					views, some carts". Each bar is scaled against the shop's own
+					total, and skipped entirely for a shop with no events, where
+					four empty bars would just be noise.
+					{% endcomment %}
+					{% if shop.activity_total %}
+						<div class="text-start px-1">
+							<div class="d-flex align-items-center gap-2 mb-1">
+								<span class="act-chip flex-shrink-0"><span class="dot dot-view"></span>Viewed</span>
+								<span class="act-bar flex-grow-1 is-view"><span style="width: {% widthratio shop.activity_views shop.activity_total 100 %}%"></span></span>
+							</div>
+							<div class="d-flex align-items-center gap-2 mb-1">
+								<span class="act-chip flex-shrink-0"><span class="dot dot-cart_add"></span>Cart</span>
+								<span class="act-bar flex-grow-1 is-cart_add"><span style="width: {% widthratio shop.activity_cart_adds shop.activity_total 100 %}%"></span></span>
+							</div>
+							<div class="d-flex align-items-center gap-2 mb-1">
+								<span class="act-chip flex-shrink-0"><span class="dot dot-wishlist_add"></span>Wishlist</span>
+								<span class="act-bar flex-grow-1 is-wishlist_add"><span style="width: {% widthratio shop.activity_wishlists shop.activity_total 100 %}%"></span></span>
+							</div>
+							<div class="d-flex align-items-center gap-2">
+								<span class="act-chip flex-shrink-0"><span class="dot dot-order"></span>Order</span>
+								<span class="act-bar flex-grow-1 is-order"><span style="width: {% widthratio shop.activity_orders shop.activity_total 100 %}%"></span></span>
+							</div>
+						</div>
+					{% endif %}
+
+					<p class="small text-muted mt-2 mb-0">
+						{% if shop.activity_customers %}{{ shop.activity_customers }} distinct customer{{ shop.activity_customers|pluralize }}{% else %}No customer yet{% endif %}
+					</p>
+				</a>
+			</div>
+		{% empty %}
+			<div class="col-12">
+				<p class="text-muted">There are no shops on the platform yet.</p>
+			</div>
+		{% endfor %}
+		</div>
+
+		{% comment %}
+		Activity that belongs to no shop is a real bucket, so it gets its own
+		card - otherwise the cards would not add up to the totals above them and
+		the page would look like it had lost rows.
+		{% endcomment %}
+		{% if unattributed_total %}
+			<h2 class="h6 mb-3">Not tied to a shop</h2>
+			<div class="row g-3 g-md-4 mb-4">
+				<div class="col-12 col-sm-6 col-xl-4">
+					<a href="?scope=unattributed{% if selected_type %}&amp;type={{ selected_type|urlencode }}{% endif %}"
+							class="act-shop admin-stats-card text-center p-3 h-100">
+						<div class="stat-icon icon-dark mb-3"><i class="fas fa-globe"></i></div>
+						<h3 class="h6 mb-1">Platform activity</h3>
+						<p class="small text-muted mb-2">not tied to any one shop</p>
+						<p class="act-count mb-1">{{ unattributed_total }}</p>
+						<p class="small text-muted mb-0">
+							events{% if unattributed_recent %} &middot; {{ unattributed_recent }} in 7 days{% endif %}
+						</p>
+					</a>
+				</div>
+			</div>
+		{% endif %}
+	{% else %}
+		{% comment %}
+		Drilled in. Keep the shop's own numbers on one line so the totals are
+		still readable without scrolling back up to the list.
+		{% endcomment %}
+		<div class="act-drillbar mb-4">
+			<div class="act-drillbar__lead">
+				<a class="act-drillbar__back" href="{% url 'stores_admin:admin_activity' %}">
+					<i class="fas fa-arrow-left" aria-hidden="true"></i>
+					<span>All shops</span>
+				</a>
+				{% if selected_scope == 'unattributed' %}
+					<span class="act-drillbar__title">Platform activity</span>
+					<span class="act-drillbar__meta">not tied to any one shop</span>
+				{% else %}
+					{% for shop in shops %}{% if shop.pk|stringformat:'s' == selected_shop %}
+						<span class="act-drillbar__title">{{ shop.name }}</span>
+						<span class="act-drillbar__meta">/{{ shop.slug }}</span>
+					{% endif %}{% endfor %}
+				{% endif %}
+			</div>
+			<div class="act-drillbar__figures">
+				{% if selected_scope == 'unattributed' %}
+					<span class="act-fig"><strong>{{ unattributed_total }}</strong> events</span>
+					{% if unattributed_recent %}<span class="act-fig"><strong>{{ unattributed_recent }}</strong> in 7 days</span>{% endif %}
+				{% else %}
+					{% for shop in shops %}{% if shop.pk|stringformat:'s' == selected_shop %}
+						<span class="act-fig"><strong>{{ shop.activity_total }}</strong> events</span>
+						<span class="act-fig"><strong>{{ shop.activity_customers }}</strong> customers</span>
+						<span class="act-fig"><strong>{{ shop.activity_views }}</strong> viewed</span>
+						<span class="act-fig"><strong>{{ shop.activity_cart_adds }}</strong> cart adds</span>
+						<span class="act-fig"><strong>{{ shop.activity_wishlists }}</strong> wishlisted</span>
+						<span class="act-fig"><strong>{{ shop.activity_orders }}</strong> orders</span>
+					{% endif %}{% endfor %}
+				{% endif %}
+			</div>
+		</div>
+	{% endif %}
+
+	{% comment %}
+	The stream only belongs on screen once something has narrowed it: a shop, the
+	platform bucket, or a type. Left below the card grid unfiltered it is a
+	firehose with nothing to do with the cards above it.
+
+	A type on its own counts as narrowing. Browsing "every cart_add on the
+	platform" is a real question, and hiding the answer to it would be fixing the
+	original complaint by creating a worse one.
+	{% endcomment %}
+	{% if not selected_shop and not selected_scope and not selected_type %}
+		{# Nothing here on purpose: the card grid above is the whole page until something is chosen. #}
+	{% else %}
+		<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+			<h2 class="h6 mb-0">
+				{% if selected_scope == 'unattributed' %}
+					Activity not tied to a shop
+				{% elif selected_shop %}
+					{% for shop in shops %}{% if shop.pk|stringformat:'s' == selected_shop %}Activity for {{ shop.name }}{% endif %}{% endfor %}
+				{% elif selected_type %}
+					{% for value, label in activity_types %}{% if value == selected_type %}{{ label }} across every shop{% endif %}{% endfor %}
+				{% endif %}
+			</h2>
+			<form method="get" class="d-flex flex-wrap gap-2">
+				{% if selected_shop %}<input type="hidden" name="shop" value="{{ selected_shop }}">{% endif %}
+				{% if selected_scope %}<input type="hidden" name="scope" value="{{ selected_scope }}">{% endif %}
+				<label class="visually-hidden" for="actType">Activity type</label>
+				<select name="type" id="actType" class="form-select form-select-sm w-auto">
+					<option value="">All activity types</option>
+					{% for value, label in activity_types %}
+						<option value="{{ value }}" {% if selected_type == value %}selected{% endif %}>{{ label }}</option>
+					{% endfor %}
+				</select>
+				<button class="btn btn-sm btn-primary" type="submit">Filter</button>
+			</form>
+		</div>
+
+		{% if page_obj.object_list %}
+			<div class="card border-0 shadow-sm">
+				<div class="table-responsive">
+					<table class="table table-sm align-middle mb-0 act-table">
+						<thead>
+							<tr>
+								<th scope="col" class="act-toggle-col"><span class="visually-hidden">Details</span></th>
+								<th scope="col">Shop</th>
+								<th scope="col">Customer</th>
+								<th scope="col">Activity</th>
+								<th scope="col">Product / order</th>
+								<th scope="col">When</th>
+							</tr>
+						</thead>
+						<tbody>
+							{% for activity in page_obj %}
+							<tr>
+								<td class="act-toggle-col">
+									<button class="act-expand" type="button" data-bs-toggle="collapse"
+											data-bs-target="#actDetail{{ activity.pk }}"
+											aria-expanded="false" aria-controls="actDetail{{ activity.pk }}">
+										<i class="fas fa-chevron-down" aria-hidden="true"></i>
+										<span class="visually-hidden">More about this {{ activity.get_activity_type_display|lower }}</span>
+									</button>
+								</td>
+								<td>
+									{% if activity.store %}
+										<div class="fw-semibold"><span class="act-clip" title="{{ activity.store.name }}">{{ activity.store.name }}</span></div>
+										<div class="small text-muted">/{{ activity.store.slug }}</div>
+									{% else %}
+										<span class="text-muted">Platform</span>
+									{% endif %}
+								</td>
+								<td>
+									<div class="fw-semibold"><span class="act-clip" title="{{ activity.user.username }}">{{ activity.user.username }}</span></div>
+									{% if activity.user.email %}<div class="small text-muted act-clip" title="{{ activity.user.email }}">{{ activity.user.email }}</div>{% endif %}
+								</td>
+								<td><span class="act-chip"><span class="dot dot-{{ activity.activity_type }}"></span>{{ activity.get_activity_type_display }}</span>
+									{% if activity.activity_type == 'order' %}
+										{% if activity.order_number %}
+											<div class="small text-muted mt-1">Order {{ activity.order_number }} &middot; &#8358;{{ activity.order_total }} &middot; {{ activity.order_status|title }}</div>
+										{% endif %}
+									{% elif activity.activity_type == 'cart_add' or activity.activity_type == 'wishlist_add' %}
+										{% if activity.product %}
+											<div class="small text-muted mt-1">{{ activity.product.name }}</div>
+										{% endif %}
+									{% else %}
+										{% if activity.product %}
+											<div class="small text-muted mt-1">{{ activity.product.name }} &middot; &#8358;{{ activity.product.price }}</div>
+										{% endif %}
+									{% endif %}
+								</td>
+								<td>
+									{% if activity.activity_type == 'order' %}
+										{% if activity.order_number %}<span class="fw-semibold">{{ activity.order_number }}</span>{% else %}&mdash;{% endif %}
+									{% elif activity.product %}
+										<span class="act-clip" title="{{ activity.product.name }}">{{ activity.product.name }}</span>
+									{% else %}
+										&mdash;
+									{% endif %}
+								</td>
+								<td class="text-nowrap small">{{ activity.timestamp|date:"Y-m-d H:i" }}</td>
+							</tr>
+							{% comment %}
+							One row of context per event, behind a toggle. An activity
+							row is a breadcrumb - it says that something happened, not
+							what it was about - so the row that answers "what exactly
+							was this?" is opt-in rather than six more columns wide.
+							{% endcomment %}
+							<tr class="act-detail-row" id="actDetail{{ activity.pk }}">
+								<td colspan="6" class="p-0 border-0">
+									<div class="act-detail">
+										<div class="act-detail__grid">
+											<div>
+												<span class="act-detail__label">Activity type</span>
+												<span class="act-detail__value">
+													<span class="act-dot-bullet dot-{{ activity.activity_type }}"></span>
+													{{ activity.get_activity_type_display }}
+												</span>
+											</div>
+											<div>
+												<span class="act-detail__label">Customer</span>
+												<span class="act-detail__value">{{ activity.user.get_full_name|default:activity.user.username }}</span>
+												{% if activity.user.email %}<span class="act-detail__sub">{{ activity.user.email }}</span>{% endif %}
+												{% if activity.user.phone %}<span class="act-detail__sub">{{ activity.user.phone }}</span>{% endif %}
+											</div>
+											<div>
+												<span class="act-detail__label">When</span>
+												<span class="act-detail__value">{{ activity.timestamp|date:"j M Y, H:i" }}</span>
+												<span class="act-detail__sub">{{ activity.timestamp|timesince }} ago</span>
+											</div>
+											<div>
+												<span class="act-detail__label">Shop</span>
+												{% if activity.store %}
+													<span class="act-detail__value">{{ activity.store.name }}</span>
+													<span class="act-detail__sub">/{{ activity.store.slug }} &middot; {{ activity.store.get_status_display }}</span>
+												{% else %}
+													<span class="act-detail__value">Not tied to a shop</span>
+												{% endif %}
+											</div>
+											<div>
+												<span class="act-detail__label">
+													{% if activity.activity_type == 'order' %}Order{% else %}Product{% endif %}
+												</span>
+												{% if activity.activity_type == 'order' %}
+													{% if activity.order_number %}
+														<span class="act-detail__value">{{ activity.order_number }}</span>
+														<span class="act-detail__sub">&#8358;{{ activity.order_total }} &middot; {{ activity.order_status|title }}</span>
+													{% else %}
+														<span class="act-detail__value">Order no longer available</span>
+														<span class="act-detail__sub">It was removed or cancelled</span>
+													{% endif %}
+												{% elif activity.product %}
+													<span class="act-detail__value">{{ activity.product.name }}</span>
+													<span class="act-detail__sub">
+														&#8358;{{ activity.product.price }} &middot; {{ activity.product.stock }} in stock
+														{% if activity.product.category %}&middot; {{ activity.product.category.name }}{% endif %}
+													</span>
+												{% else %}
+													<span class="act-detail__value">&mdash;</span>
+												{% endif %}
+											</div>
+										</div>
+									</div>
+								</td>
+							</tr>
+							{% endfor %}
+						</tbody>
+					</table>
+				</div>
+			</div>
+		{% else %}
+			<p class="text-muted">No activity matches.</p>
+		{% endif %}
+
+		{% if page_obj.has_other_pages %}
+		<nav aria-label="Activity pages" class="mt-3">
+			<ul class="pagination">
+				{% if page_obj.has_previous %}
+					<li class="page-item"><a class="page-link" href="?shop={{ selected_shop|urlencode }}&amp;type={{ selected_type|urlencode }}&amp;scope={{ selected_scope|urlencode }}&amp;page={{ page_obj.previous_page_number }}">Previous</a></li>
+				{% endif %}
+				<li class="page-item active"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+				{% if page_obj.has_next %}
+					<li class="page-item"><a class="page-link" href="?shop={{ selected_shop|urlencode }}&amp;type={{ selected_type|urlencode }}&amp;scope={{ selected_scope|urlencode }}&amp;page={{ page_obj.next_page_number }}">Next</a></li>
+				{% endif %}
+			</ul>
+		</nav>
+		{% endif %}
+	{% endif %}
+</div>
+{% endblock %}

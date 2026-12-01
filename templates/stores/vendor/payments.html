@@ -1,0 +1,84 @@
+{% extends "stores/vendor/_base.html" %}
+{% block title %}Payments{% endblock %}
+{% block panel_title %}Payments{% endblock %}
+
+{% block panel %}
+<div class="alert alert-light border small">
+	{{ settlement_note }}
+</div>
+<p><a class="btn btn-sm btn-outline-primary" href="{% url 'stores_vendor:adjustments' %}">View Store Balance</a></p>
+
+<div class="card border-0 shadow-sm mb-4">
+	<div class="card-body">
+		<h2 class="h6">Payout account status</h2>
+		{% if store.paystack_subaccount_code %}
+		<p class="mb-1"><span class="badge bg-success">Connected</span></p>
+		<p class="small text-muted mb-1">
+			{{ store.bank_name }} account ending in ****{{ store.account_number|slice:"-4:" }}
+		</p>
+		{% if store.payout_verified_at %}
+		<p class="small text-muted mb-0">Paystack setup recorded {{ store.payout_verified_at|date:"j M Y, H:i" }}.</p>
+		{% endif %}
+		{% else %}
+		<p class="mb-1"><span class="badge bg-warning text-dark">Not connected</span></p>
+		<p class="small text-muted mb-0">Your payout account has not been set up yet.</p>
+		{% endif %}
+		{% if store.payout_verification_error %}
+		<div class="alert alert-danger small mt-3 mb-0">
+			<strong>Verification issue:</strong> {{ store.payout_verification_error }}
+			{% if store.status == 'verification_failed' %}
+			<a class="alert-link" href="{% url 'stores_vendor:application' %}">Correct payout details</a>
+			{% endif %}
+		</div>
+		{% endif %}
+	</div>
+</div>
+
+<div class="row g-3 mb-4">
+	<div class="col-6 col-lg-3"><div class="card border-0 shadow-sm"><div class="card-body">
+		<p class="small text-muted mb-1">Gross goods</p>
+		<p class="h4 mb-0">&#8358;{{ entitlement.gross_goods }}</p>
+	</div></div></div>
+	<div class="col-6 col-lg-3"><div class="card border-0 shadow-sm"><div class="card-body">
+		<p class="small text-muted mb-1">Commission</p>
+		<p class="h4 mb-0">&#8358;{{ entitlement.commission }}</p>
+		<p class="small text-muted mb-0">at {{ entitlement.commission_rate }}%</p>
+	</div></div></div>
+	<div class="col-6 col-lg-3"><div class="card border-0 shadow-sm"><div class="card-body">
+		<p class="small text-muted mb-1">Net owed</p>
+		<p class="h4 mb-0">&#8358;{{ entitlement.net_owed }}</p>
+	</div></div></div>
+	<div class="col-6 col-lg-3"><div class="card border-0 shadow-sm"><div class="card-body">
+		<p class="small text-muted mb-1">Outstanding</p>
+		<p class="h4 mb-0 {% if entitlement.outstanding < 0 %}text-danger{% endif %}">&#8358;{{ entitlement.outstanding }}</p>
+		<p class="small text-muted mb-0">{{ entitlement.order_count }} earning orders</p>
+	</div></div></div>
+</div>
+
+<div class="table-responsive">
+	<table class="table align-middle">
+		<thead>
+			<tr>
+				<th>Order</th>
+				<th>Date</th>
+				<th class="text-end">Gross goods</th>
+				<th class="text-end">Commission</th>
+				<th class="text-end">Net owed to you</th>
+			</tr>
+		</thead>
+		<tbody>
+			{% for line in lines %}
+			<tr>
+				<td><a href="{% url 'stores_vendor:order_detail' line.order.id %}">{{ line.order.number }}</a></td>
+				<td class="small text-muted">{{ line.order.created_at|date:"j M Y" }}</td>
+				<td class="text-end">&#8358;{{ line.gross_goods }}</td>
+				<td class="text-end">&#8358;{{ line.commission }}</td>
+				<td class="text-end">&#8358;{{ line.net_owed }}</td>
+			</tr>
+			{% empty %}
+			<tr><td colspan="5" class="text-muted small">Nothing to report yet.</td></tr>
+			{% endfor %}
+		</tbody>
+	</table>
+</div>
+{% endblock %}

@@ -1,0 +1,1070 @@
+"""Super Admin oversight of every shop.
+
+This is cross-store surface number 3, and it is exempt BY DESIGN: the platform
+has to be able to see every shop, its orders and its money. The rule that no
+vendor sees another's data binds vendors, not David.
+
+What must still hold:
+  - every access to another shop's data is AUDIT LOGGED, so a shop's owner can
+    be told what was looked at;
+  - "view as vendor" is read-only and is NOT a session switch: it never gives
+    the admin the vendor's permissions, it only renders the vendor's own view;
+  - the whole section is behind VENDOR_MODE.
+"""
+
+from decimal import Decimal
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required, user_passes_test
+from django.contrib.auth.views import redirect_to_login
+from django.conf import settings
+from django.db.models import (
+	Avg,
+	Count,
+	F,
+	Max,
+	Min,
+	OuterRef,
+	Q,
+	Subquery,
+	Sum,
+)
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+
+from products.models import Product
+from stores.models import Store, StoreMembership, StoreStatus, StoreStatusEvent
+
+from .ledger import (
+	EARNING_STATUSES,
+	current_commission_rate,
+	ledger_for,
+	order_entitlement,
+	store_payout_total,
+	store_refund_total,
+)
+from .payouts import (
+	PayoutSetupError,
+	is_split_stale,
+	setup_payout,
+	split_enabled as payout_split_enabled,
+	stores_with_stale_splits,
+)
+from .scopes import vendor_mode_enabled, vendor_store_for
+from .utils import get_default_store
+from .settings import commission_rate, set_commission_rate
+
+
+from orders.models import Order
+
+
+def platform_overview(request):
+	"""Platform admin overview — redirect to the admin dashboard home."""
+	from django.shortcuts import redirect
+	return redirect('admin_dashboard:dashboard_home')
+
+
+def superuser_required(view_func):
+	"""The only decorator that grants cross-store read access.
+
+	Named and separate so a reader can see at a glance which views are exempt
+	from the vendor scoping rule. It also enforces VENDOR_MODE: with the flag
+	off, admin oversight is not reachable either, because a half-configured shop
+	must not be inspectable before the layer is switched on.
+	"""
+	def wrapper(request, *args, **kwargs):
+		if not vendor_mode_enabled():
+			raise Http404('Vendor features are not enabled.')
+		user = request.user
+		if not (user.is_active and user.is_superuser):
+			return redirect_to_login(request.get_full_path())
+		return view_func(request, *args, **kwargs)
+
+	wrapper.__name__ = view_func.__name__
+	wrapper.__doc__ = view_func.__doc__
+	return wrapper
+
+
+def oversight_summary(user):
+	"""The numbers that answer "how is the platform doing".
+
+	`platform` is every shop, and is cross-store by design because this is the
+	operator's screen. There is deliberately no `own` half: the operator's shop is
+	listed as an ordinary row on this page and its own numbers live on the
+	Personal Shop page, because a list where your own shop is presented
+	differently is a list you cannot compare.
+	"""
+	stores = Store.objects.all()
+	by_status = {
+		row['status']: row['n'] for row in stores.values('status').annotate(n=Count('id'))
+	}
+
+	period_start = timezone.now().replace(
+		day=1, hour=0, minute=0, second=0, microsecond=0,
+	)
+	rate = current_commission_rate()
+	commission_all = Decimal('0.00')
+	commission_period = Decimal('0.00')
+	# order_entitlement, not a hand-rolled percentage: it is what the ledger
+	# settles with, and a second implementation of the same rule would drift.
+	for order in (
+		Order.objects
+		.filter(status__in=EARNING_STATUSES)
+		.prefetch_related('items')
+		.only('id', 'store_id', 'total', 'delivery_fee', 'created_at')
+	):
+		share = order_entitlement(order, rate).commission
+		commission_all += share
+		if order.created_at >= period_start:
+			commission_period += share
+
+	return {
+		'vendor_count': stores.count(),
+		'live_count': by_status.get(StoreStatus.ACTIVE, 0),
+		'awaiting_approval': by_status.get(StoreStatus.SUBMITTED, 0),
+		'needs_payout': by_status.get(StoreStatus.PAYOUT_SETUP_PENDING, 0),
+		'verification_failed': by_status.get(StoreStatus.VERIFICATION_FAILED, 0),
+		'suspended': by_status.get(StoreStatus.SUSPENDED, 0),
+		'commission_period': commission_period,
+		'commission_all': commission_all,
+		'period_start': period_start,
+		'commission_rate': current_commission_rate(),
+		'payouts_wired': payout_split_enabled(),
+	}
+
+
+@superuser_required
+def business_owners(request):
+	"""Every shop, with the platform's numbers above the list.
+
+	One page, deliberately. The summary and the list used to be two screens -
+	"Platform Overview" and "All Vendors" - and having to choose between them to
+	see either was the same problem as two dashboard links: two doors to the
+	one job. The numbers sit at the top, the list they describe sits below, and
+	the status tiles link into the list pre-filtered so the summary is a way into
+	the work rather than a separate place to look.
+	"""
+	stores = Store.objects.all()
+	search = (request.GET.get('q') or '').strip()
+	if search:
+		stores = stores.filter(
+			Q(name__icontains=search) | Q(slug__icontains=search)
+			| Q(owner__username__icontains=search)
+		)
+	status = request.GET.get('status') or ''
+	if status:
+		stores = stores.filter(status=status)
+
+	stores = stores.annotate(
+		product_count=Count('products', distinct=True),
+		order_count=Count('orders', distinct=True),
+	).order_by('-created_at')
+
+	# Revenue for every listed shop in one grouped query. This used to be one
+	# aggregate per shop inside the loop, which is fine at six shops and a
+	# problem at a hundred.
+	revenues = {
+		row['store_id']: row['revenue']
+		for row in Order.objects.values('store_id').annotate(revenue=Sum('total'))
+	}
+
+	rows = []
+	platform_store = get_default_store()
+	for store in stores:
+		rows.append({
+			'store': store,
+			'product_count': store.product_count,
+			'order_count': store.order_count,
+			'revenue': revenues.get(store.pk) or Decimal('0.00'),
+			# So the operator's own shop is not mistaken for a vendor waiting on
+			# them. It is the platform: its sales land in the Paystack account
+			# that receives them, so it needs no payout split.
+			'is_platform_shop': (
+				platform_store is not None and platform_store.pk == store.pk
+			),
+		})
+
+	context = {
+		'rows': rows,
+		'search': search,
+		'status': status,
+		'statuses': StoreStatus.choices,
+		'vendor_mode': settings.VENDOR_MODE,
+	}
+	context.update(oversight_summary(request.user))
+	# The operator's own shop is NOT separated out here. It gets a row and a
+	# drill-down like every other shop, because a list where the admin's own shop
+	# is presented differently is a list that cannot be compared. Its own numbers
+	# live on the Personal Shop page, where they belong to being a vendor.
+	context.pop('own', None)
+	context.pop('own_shop_label', None)
+	return render(request, 'stores/admin/business_owners.html', context)
+
+
+@superuser_required
+def payouts_dashboard(request):
+	"""Platform-wide payout status for every vendor.
+
+	Shows what each vendor has earned, what has been paid out, and what remains
+	outstanding. Uses the ledger so the numbers match what the vendor sees.
+	"""
+	stores = Store.objects.all()
+	search = (request.GET.get('q') or '').strip()
+	if search:
+		stores = stores.filter(
+			Q(name__icontains=search) | Q(slug__icontains=search)
+			| Q(owner__username__icontains=search)
+		)
+	status = request.GET.get('status') or ''
+	if status:
+		stores = stores.filter(status=status)
+
+	stores = stores.select_related('owner').order_by('-created_at')
+
+	rows = []
+	for store in stores:
+		if store == get_default_store():
+			continue
+		summary = ledger_for(store)
+		last_payout = store.payouts.order_by('-paid_at').first()
+		rows.append({
+			'store': store,
+			'earned': summary.gross_goods,
+			'refunds': summary.refunds,
+			'paid_out': summary.payouts,
+			'outstanding': summary.outstanding,
+			'last_payout_at': last_payout.paid_at if last_payout else None,
+			'last_payout_amount': last_payout.amount if last_payout else None,
+			'split_is_stale': is_split_stale(store),
+			'has_subaccount': bool(store.paystack_subaccount_code),
+			'has_split_code': bool(store.paystack_split_code),
+		})
+
+	context = {
+		'rows': rows,
+		'search': search,
+		'status': status,
+		'statuses': StoreStatus.choices,
+		'vendor_mode': settings.VENDOR_MODE,
+		'payouts_wired': payout_split_enabled(),
+	}
+	return render(request, 'stores/admin/payouts_dashboard.html', context)
+
+
+@superuser_required
+def store_payouts(request, store_slug):
+	"""Payout history for one shop."""
+	store = get_object_or_404(Store, slug=store_slug)
+	_store_event(request, store, 'admin_viewed_store_payouts')
+
+	summary = ledger_for(store)
+	payouts = store.payouts.select_related('recorded_by').order_by('-paid_at')
+
+	context = _shop_context(request, store, 'payouts')
+	context.update({
+		'page_obj': _page(request, payouts),
+		'entitlement': summary.as_dict(),
+		'split_is_stale': is_split_stale(store),
+		'current_commission_rate': commission_rate(),
+		'payouts_wired': payout_split_enabled(),
+	})
+	return render(request, 'stores/admin/store_payouts.html', context)
+
+
+@superuser_required
+def store_drilldown(request, store_slug):
+	"""One shop in full, from the platform's side.
+
+	"An admin needs to see everything happening" made concrete: who sells here
+	(customers), what sells (products and their stock), what came in (orders,
+	grouped by status rather than a flat list), and what was paid (transactions).
+	Each list is derived from THIS shop's orders, never the user table, and each
+	is capped so the page stays a page.
+
+	Contact details are shown here for the same reason they are on the vendor's
+	own customer list: the shop has a commercial relationship with these people,
+	and a platform operator auditing that relationship needs to see who they are.
+	It is still this shop's customers only - no customer of any other shop is
+	in this query.
+	"""
+	store = get_object_or_404(Store, slug=store_slug)
+	_store_event(request, store, 'admin_viewed_store')
+
+	# If a subaccount was recorded locally but no longer exists on Paystack
+	# (e.g. deleted by hand), reset the local state so the page reflects
+	# reality and the vendor can be set up again.
+	if store.paystack_subaccount_code:
+		try:
+			from paystack.client import PaystackClient
+			from paystack.errors import NotFoundError
+			from django.conf import settings as _settings
+			PaystackClient(secret_key=_settings.PAYSTACK_SECRET).get_subaccount(
+				store.paystack_subaccount_code
+			)
+		except NotFoundError:
+			store.paystack_subaccount_code = ''
+			store.paystack_split_code = ''
+			store.save(update_fields=['paystack_subaccount_code', 'paystack_split_code', 'updated_at'])
+
+	summary = ledger_for(store)
+	recent_orders = (
+		Order.objects.filter(store=store)
+		.select_related('store')
+		.prefetch_related('items')
+		.order_by('-created_at')[:20]
+	)
+	product_count = Product.objects.filter(store=store).count()
+	low_stock = Product.objects.filter(store=store, stock__lte=F('reorder_level')).count()
+
+	# Who buys here. Same rule the vendor's own customer list follows: built
+	# from this shop's orders, so a platform customer who never ordered here is
+	# not in it at all.
+	latest_for_customer = Order.objects.filter(
+		store=store, user_id=OuterRef('user_id'),
+	).order_by('-created_at', '-id')
+	shop_customers = (
+		Order.objects
+		.filter(store=store, user__isnull=False)
+		.values('user_id')
+		.annotate(
+			order_count=Count('id'),
+			spend=Sum('total'),
+			last_order_at=Max('created_at'),
+			name=Subquery(latest_for_customer.values('full_name')[:1]),
+			email=Subquery(latest_for_customer.values('email')[:1]),
+			phone=Subquery(latest_for_customer.values('phone')[:1]),
+		)
+		.order_by('-spend', 'last_order_at')[:15]
+	)
+	customer_rows = [
+		{
+			'name': row['name'] or '(no name on order)',
+			'email': row['email'] or '',
+			'phone': row['phone'] or '',
+			'order_count': row['order_count'],
+			'spend': row['spend'] or Decimal('0.00'),
+			'last_order_at': row['last_order_at'],
+		}
+		for row in shop_customers
+	]
+
+	# Orders grouped by status, so the shape of the shop's order book is visible
+	# without reading twenty rows.
+	status_split = {
+		row['status']: row['n']
+		for row in Order.objects.filter(store=store).values('status').annotate(n=Count('id'))
+	}
+	needs_attention = (
+		Order.objects
+		.filter(store=store, status__in=['Pending', 'Processing'])
+		.select_related('store')
+		.order_by('created_at')[:10]
+	)
+
+	# What was actually paid, and what has not been.
+	payments = {
+		'count': 0,
+		'succeeded': 0,
+		'pending': 0,
+		'failed': 0,
+		'succeeded_amount': Decimal('0.00'),
+		'refunded_amount': Decimal('0.00'),
+	}
+	try:
+		from orders.models import PaymentTransaction
+
+		agg = PaymentTransaction.objects.filter(store=store).aggregate(
+			count=Count('id'),
+			succeeded=Count('id', filter=Q(status='success')),
+			pending=Count('id', filter=Q(status='pending')),
+			failed=Count('id', filter=Q(status='failed')),
+			succeeded_amount=Sum('amount', filter=Q(status='success')),
+		)
+		payments.update({k: v for k, v in agg.items() if v is not None})
+		payments['count'] = agg['count'] or 0
+		payments['succeeded_amount'] = agg['succeeded_amount'] or Decimal('0.00')
+	except Exception:
+		# No payment table yet on a very early database: the panel says nothing
+		# rather than the page 500ing over a secondary number.
+		pass
+
+	# What this shop sells, with its image, for the same "look at the shop"
+	# reason the vendor panel shows one.
+	shop_products = (
+		Product.objects
+		.filter(store=store)
+		.select_related('category')
+		.order_by('-created_at')[:12]
+	)
+
+	return render(request, 'stores/admin/store_drilldown.html', {
+		'store': store,
+		'section': 'overview',
+		'section_counts': _section_counts(store),
+		'entitlement': summary.as_dict(),
+		'recent_orders': recent_orders,
+		'product_count': product_count,
+		'low_stock_count': low_stock,
+		'status_events': store.status_events.all()[:20],
+		'memberships': StoreMembership.objects.filter(store=store).select_related('user'),
+		'split_is_stale': is_split_stale(store),
+		'current_commission_rate': commission_rate(),
+		'payouts_wired': payout_split_enabled(),
+		'customers': customer_rows,
+		'customer_count': (
+			Order.objects.filter(store=store, user__isnull=False)
+			.values('user_id').distinct().count()
+		),
+		'status_split': status_split,
+		'needs_attention': needs_attention,
+		'payments': payments,
+		'shop_products': shop_products,
+		'storefront_url': f'/shops/{store.slug}/',
+	})
+
+
+@superuser_required
+@require_POST
+def store_status_change(request, store_slug):
+	"""Approve, suspend or reactivate a shop, with a reason.
+
+	The reason is not decoration: a suspended vendor has to be able to find out
+	why, so it is written to the status event that the vendor dashboard reads.
+	"""
+	store = get_object_or_404(Store, slug=store_slug)
+	action = (request.POST.get('action') or '').strip()
+	note = (request.POST.get('note') or '').strip()
+
+	allowed = {
+		'approve': StoreStatus.ACTIVE,
+		'suspend': StoreStatus.SUSPENDED,
+		'reactivate': StoreStatus.ACTIVE,
+		'submit': StoreStatus.SUBMITTED,
+	}
+	if action not in allowed:
+		messages.error(request, 'Unknown action.')
+		return redirect('stores_admin:admin_store', store.slug)
+
+	previous = store.status
+
+	# Approving is only meaningful once the two things that can go wrong have
+	# not gone wrong: the vendor said they are ready, and there is a bank account
+	# on file to pay them into. The details are confirmed BY THE OPERATOR -
+	# offline, against the bank - because Paystack cannot verify a Nigerian
+	# account number: probed live, it accepted account 0000000000 twice at one
+	# bank and returned an unrelated name. Approving a shop with no bank details
+	# gives a live shop with nowhere to pay it.
+	if action == 'approve':
+		if previous != StoreStatus.SUBMITTED:
+			messages.error(
+				request,
+				f'{store.name} has not been submitted for approval yet (it is '
+				f'{store.get_status_display().lower()}). The vendor submits their '
+				f'shop when it is ready.',
+			)
+			return redirect('stores_admin:admin_store', store.slug)
+		if not (store.account_number and store.bank_code and store.account_holder_name):
+			messages.error(
+				request,
+				f'{store.name} has no bank details saved yet, so there is nowhere '
+				f'to pay a vendor share. Ask the vendor to complete their payout '
+				f'details and submit again.',
+			)
+			return redirect('stores_admin:admin_store', store.slug)
+
+	target = allowed[action]
+
+	store.status = target
+	store.save(update_fields=['status', 'updated_at'])
+
+	verb = {
+		'approve': 'approved. Their shop is live and customers can buy from them.',
+		'suspend': 'suspended.',
+		'reactivate': 'reactivated and public again.',
+		'submit': 'marked as submitted.',
+	}[action]
+
+	# Approving the vendor and wiring their payout are separate decisions, and
+	# this one is the cheap one: the shop goes live now. If the payout is not
+	# wired yet their share stays with the platform - the ledger already records
+	# what they are owed, so nothing is lost, and "Approve payout" settles it.
+	# The consequence is spelled out to the operator rather than discovered.
+	if action == 'approve' and not store.paystack_subaccount_code:
+		messages.warning(
+			request,
+			f'{store.name} is live but has no verified payout account yet. Their sales '
+			f'share is being held by the platform until you approve the payout.',
+		)
+
+	StoreStatusEvent.objects.create(
+		store=store,
+		from_status=previous,
+		to_status=store.status,
+		actor=request.user,
+		note=note or f'{action} by {request.user}',
+	)
+
+	messages.success(request, f'{store.name} {verb}')
+	return redirect('stores_admin:admin_store', store.slug)
+
+
+@superuser_required
+@require_POST
+def store_reset_payout(request, store_slug):
+	"""Clear a stale Paystack subaccount/split so payout can be set up again.
+
+	Used when the subaccount was deleted on Paystack's side but the local
+	database still holds its code.
+	"""
+	store = get_object_or_404(Store, slug=store_slug)
+	from paystack.client import PaystackClient
+	from django.conf import settings as _settings
+	client = PaystackClient(secret_key=_settings.PAYSTACK_SECRET)
+
+	# Collect every split group on Paystack's side that references this
+	# subaccount, so none of them keeps blocking deletion.
+	codes_to_delete = set()
+	if store.paystack_split_code:
+		codes_to_delete.add(store.paystack_split_code)
+	if store.paystack_subaccount_code:
+		try:
+			for split in (client.list_splits() or []):
+				code = split.get('split_code')
+				for sa in (split.get('subaccounts') or []):
+					sa_code = sa.get('subaccount')
+					if isinstance(sa_code, dict):
+						sa_code = sa_code.get('subaccount_code')
+					if sa_code == store.paystack_subaccount_code and code:
+						codes_to_delete.add(code)
+		except Exception:
+			pass
+
+	for code in codes_to_delete:
+		try:
+			client.delete_split_group(code)
+		except Exception:
+			pass
+
+	# Deactivate the subaccount on Paystack's side too.
+	if store.paystack_subaccount_code:
+		try:
+			client.update_subaccount(store.paystack_subaccount_code, active=False)
+		except Exception:
+			pass
+	store.paystack_subaccount_code = ''
+	store.paystack_split_code = ''
+	store.paystack_split_commission_rate = None
+	store.save(update_fields=[
+		'paystack_subaccount_code', 'paystack_split_code',
+		'paystack_split_commission_rate', 'updated_at',
+	])
+	messages.info(request, 'Payout state cleared. Run "Approve payout" to recreate it.')
+	return redirect('stores_admin:admin_store', store.slug)
+	
+	
+def store_setup_payout(request, store_slug):
+	"""Wire the vendor's payout: subaccount, then split group.
+
+	Separated from approval on purpose. Approval is a business decision David can
+	make instantly; payout setup talks to Paystack, can be refused, and can
+	leave the shop in verification_failed with the reason attached. Running them
+	as one action would mean a Paystack outage blocked approvals entirely.
+	"""
+	store = get_object_or_404(Store, slug=store_slug)
+
+	if not payout_split_enabled():
+		messages.warning(
+			request,
+			'Payouts are not wired (SPLIT_ENABLED is off). '
+			'Nothing was sent to Paystack.',
+		)
+		return redirect('stores_admin:admin_store', store.slug)
+
+	try:
+		result = setup_payout(store)
+	except PayoutSetupError as exc:
+		messages.error(
+			request,
+			f'Paystack refused this payout: {exc.message}. '
+			'The shop is now marked verification failed.',
+		)
+		return redirect('stores_admin:admin_store', store.slug)
+
+	messages.success(
+		request,
+		f'{store.name} is verified and public. Vendor share settles to their '
+		'subaccount automatically.',
+	)
+	return redirect('stores_admin:admin_store', store.slug)
+
+
+@superuser_required
+def view_as_vendor(request, store_slug):
+	"""See exactly what the vendor sees. Read-only, and never a session switch.
+
+	No permission is granted and no session changes: this renders the vendor's
+	own data through the same code the vendor would use, so it cannot drift from
+	what they actually get.
+	"""
+	store = get_object_or_404(Store, slug=store_slug)
+	_store_event(request, store, 'admin_viewed_as_vendor')
+
+	summary = ledger_for(store)
+	orders = (
+		Order.objects.filter(store=store)
+		.select_related('store')
+		.prefetch_related('items')
+		.order_by('-created_at')[:50]
+	)
+	return render(request, 'stores/admin/view_as_vendor.html', {
+		'store': store,
+		'entitlement': summary.as_dict(),
+		'orders': orders,
+		'products': Product.objects.filter(store=store)[:50],
+		'read_only': True,
+	})
+
+
+def _store_event(request, store, action):
+	"""Record that the platform looked at a shop's data."""
+	StoreStatusEvent.objects.create(
+		store=store,
+		from_status=store.status,
+		to_status=store.status,
+		actor=request.user if request.user.is_authenticated else None,
+		note=action,
+	)
+
+
+@superuser_required
+def admin_commission_settings(request):
+	"""The one global commission rate."""
+	if request.method == 'POST':
+		raw = (request.POST.get('commission_rate') or '').strip()
+		try:
+			rate = set_commission_rate(raw or '0')
+		except Exception:
+			messages.error(request, 'Commission must be a number between 0 and 100.')
+		else:
+			messages.success(
+				request,
+				f'Commission set to {rate}%. Orders placed from now on use this '
+				'rate; orders already placed keep the rate they were sold at.',
+			)
+		return redirect('stores_admin:admin_commission')
+
+	return render(request, 'stores/admin/commission_settings.html', {
+		'current_rate': commission_rate(),
+	})
+
+
+# ---------------------------------------------------------------------------
+# One shop, one section at a time.
+#
+# store_drilldown used to answer "everything about this shop" by putting
+# customers, products, payments, orders and activity on a single page, each
+# truncated by a hard Python slice (:20, :15, :12). Two things were wrong with
+# that. A truncated list reads as a complete one - "Recent activity" showing 20
+# of 400 events looks the same as one showing all of them - and the reader had
+# no way to reach the 21st. So each kind of record now has its own paginated
+# screen, reachable from the shop overview, and a row leads to the record.
+#
+# Scoping rule, unchanged and enforced per view below: every queryset is built
+# from THIS shop, and every detail lookup re-filters by shop. A customer id, an
+# order id or a payment reference from another shop has to 404, not render.
+# ---------------------------------------------------------------------------
+
+SECTIONS = (
+	('overview', 'Overview', 'speedometer2'),
+	('products', 'Products', 'box-seam'),
+	('reviews', 'Reviews', 'star'),
+	('customers', 'Customers', 'people'),
+	('orders', 'Orders', 'receipt'),
+	('payments', 'Payments', 'credit-card'),
+	('payouts', 'Payouts', 'cash-stack'),
+	('activity', 'Activity', 'clock-history'),
+)
+
+PER_PAGE = 20
+
+
+def _section_counts(store):
+	"""Row counts for the section tabs, so the nav can show what is behind it."""
+	from orders.models import PaymentTransaction
+	from products.models import ProductReview
+
+	orders = Order.objects.filter(store=store)
+	return {
+		'products': Product.objects.filter(store=store).count(),
+		# A review belongs to a product, and a product belongs to a shop, so this
+		# is the only way to ask "this shop's reviews".
+		'reviews': ProductReview.objects.filter(
+			product__store=store).count(),
+		# Customers are derived from orders, never from the user table: a
+		# platform account that never bought here is not this shop's customer.
+		'customers': orders.filter(user__isnull=False).values('user_id').distinct().count(),
+		'orders': orders.count(),
+		'payments': PaymentTransaction.objects.filter(store=store).count(),
+		'payouts': store.payouts.count(),
+		'activity': store.status_events.count(),
+	}
+
+
+def _shop_context(request, store, section):
+	"""Everything the shop shell needs, whichever section is open."""
+	return {
+		'store': store,
+		'section': section,
+		'sections': SECTIONS,
+		'section_counts': _section_counts(store),
+	}
+
+
+def _page(request, queryset, per_page=PER_PAGE):
+	"""Paginate a shop-scoped queryset with the project's usual page_obj key."""
+	from django.core.paginator import Paginator
+
+	return Paginator(queryset, per_page).get_page(request.GET.get('page'))
+
+
+@superuser_required
+def store_products(request, store_slug):
+	"""Everything this shop sells."""
+	from products.models import Category
+
+	store = get_object_or_404(Store, slug=store_slug)
+	_store_event(request, store, 'admin_viewed_store_products')
+
+	products = Product.objects.filter(store=store).select_related('category')
+
+	category = (request.GET.get('category') or '').strip()
+	if category:
+		products = products.filter(category_id=category)
+
+	query = (request.GET.get('q') or '').strip()
+	if query:
+		products = products.filter(name__icontains=query)
+
+	context = _shop_context(request, store, 'products')
+	context.update({
+		'page_obj': _page(request, products),
+		'categories': Category.objects.filter(store=store),
+		'category': category,
+		'query': query,
+		'low_stock_count': Product.objects.filter(
+			store=store, stock__lte=F('reorder_level')).count(),
+	})
+	return render(request, 'stores/admin/store_products.html', context)
+
+
+@superuser_required
+def store_reviews(request, store_slug):
+	"""Customer reviews of this shop's products."""
+	from products.models import ProductReview
+
+	store = get_object_or_404(Store, slug=store_slug)
+	_store_event(request, store, 'admin_viewed_store_reviews')
+
+	reviews = (
+		ProductReview.objects
+		.filter(product__store=store)
+		.select_related('product', 'user')
+	)
+
+	rating = (request.GET.get('rating') or '').strip()
+	if rating in {'1', '2', '3', '4', '5'}:
+		reviews = reviews.filter(rating=int(rating))
+
+	context = _shop_context(request, store, 'reviews')
+	context.update({
+		'page_obj': _page(request, reviews),
+		'rating': rating,
+		'average': store_products_rating(store),
+		'total': ProductReview.objects.filter(product__store=store).count(),
+	})
+	return render(request, 'stores/admin/store_reviews.html', context)
+
+
+def store_products_rating(store):
+	from django.db.models import Avg as _Avg
+
+	from products.models import ProductReview
+
+	return (
+		ProductReview.objects
+		.filter(product__store=store)
+		.aggregate(v=_Avg('rating'))['v']
+	)
+
+
+@superuser_required
+def store_customers(request, store_slug):
+	"""The people who bought from this shop, with their spend and history."""
+	store = get_object_or_404(Store, slug=store_slug)
+	_store_event(request, store, 'admin_viewed_store_customers')
+
+	# One row per customer, built by grouping this shop's orders. Counting from
+	# the user table would list every account on the platform.
+	rows = (
+		Order.objects
+		.filter(store=store, user__isnull=False)
+		.values('user_id')
+		.annotate(
+			order_count=Count('id'),
+			spend=Sum('total'),
+			first_order_at=Min('created_at'),
+			last_order_at=Max('created_at'),
+		)
+		.order_by('-spend', '-last_order_at')
+	)
+
+	query = (request.GET.get('q') or '').strip()
+	if query:
+		# Search has to happen after grouping, on the user table, because the
+		# grouped rows carry only a user_id.
+		from django.contrib.auth import get_user_model
+
+		User = get_user_model()
+		matching = User.objects.filter(
+			Q(first_name__icontains=query) | Q(last_name__icontains=query)
+			| Q(username__icontains=query) | Q(email__icontains=query)
+		).values_list('id', flat=True)
+		rows = rows.filter(user_id__in=list(matching))
+
+	page_obj = _page(request, rows)
+
+	# Attach the account to each row here rather than looking it up in the
+	# template: one query for the page instead of one per row, and the template
+	# stays free of a lookup filter.
+	from django.contrib.auth import get_user_model
+
+	people = _user_map(page_obj)
+	for row in page_obj.object_list:
+		row['user'] = people.get(row['user_id'])
+
+	context = _shop_context(request, store, 'customers')
+	context.update({
+		'page_obj': page_obj,
+		'query': query,
+	})
+	return render(request, 'stores/admin/store_customers.html', context)
+
+
+def _user_map(page_obj):
+	"""user_id -> CustomUser for the ids on the current page, in one query."""
+	from django.contrib.auth import get_user_model
+
+	ids = [row['user_id'] for row in page_obj.object_list]
+	if not ids:
+		return {}
+	User = get_user_model()
+	return {u.pk: u for u in User.objects.filter(pk__in=ids)}
+
+
+@superuser_required
+def store_customer_detail(request, store_slug, user_id):
+	"""One customer, as this shop knows them.
+
+	The membership check is the whole point of this view. The id in the URL is
+	guessable and belongs to the platform's user table, so a customer who only
+	ever bought somewhere else would otherwise render here with their email,
+	phone and order history. Requiring an order from THIS shop first means that
+	request is a 404, not a disclosure.
+	"""
+	from django.contrib.auth import get_user_model
+
+	store = get_object_or_404(Store, slug=store_slug)
+	customer = get_object_or_404(get_user_model(), pk=user_id)
+
+	shop_orders = Order.objects.filter(store=store, user=customer)
+	if not shop_orders.exists():
+		# Not this shop's customer. Say 404, not "forbidden": confirming the
+		# account exists is itself a small leak.
+		raise Http404('That customer has not ordered from this shop.')
+
+	_store_event(request, store, 'admin_viewed_store_customer')
+
+	stats = shop_orders.aggregate(
+		order_count=Count('id'),
+		spend=Sum('total'),
+		first_order_at=Min('created_at'),
+		last_order_at=Max('created_at'),
+	)
+
+	# Everything else they have ordered anywhere, so the operator can see the
+	# full relationship rather than only this shop's slice of it.
+	other_orders = (
+		Order.objects
+		.filter(user=customer)
+		.exclude(store=store)
+		.select_related('store')
+	)
+
+	context = _shop_context(request, store, 'customers')
+	context.update({
+		'customer': customer,
+		'stats': stats,
+		'orders': shop_orders.select_related('store').prefetch_related('items'),
+		'other_order_count': other_orders.count(),
+		'other_shops': (
+			Order.objects
+			.filter(user=customer)
+			.values('store__name')
+			.annotate(n=Count('id'), spend=Sum('total'))
+			.order_by('-spend')
+		),
+	})
+	return render(request, 'stores/admin/store_customer_detail.html', context)
+
+
+@superuser_required
+def store_orders(request, store_slug):
+	"""This shop's order book, filterable by status."""
+	store = get_object_or_404(Store, slug=store_slug)
+	_store_event(request, store, 'admin_viewed_store_orders')
+
+	orders = Order.objects.filter(store=store).select_related('user')
+
+	status = (request.GET.get('status') or '').strip()
+	if status:
+		orders = orders.filter(status=status)
+
+	query = (request.GET.get('q') or '').strip()
+	if query:
+		orders = orders.filter(
+			Q(number__icontains=query) | Q(full_name__icontains=query)
+			| Q(email__icontains=query) | Q(phone__icontains=query)
+		)
+
+	context = _shop_context(request, store, 'orders')
+	context.update({
+		'page_obj': _page(request, orders),
+		'status': status,
+		'statuses': Order.STATUS_CHOICES,
+		'query': query,
+		'status_split': {
+			row['status']: row['n']
+			for row in Order.objects.filter(store=store).values('status').annotate(n=Count('id'))
+		},
+	})
+	return render(request, 'stores/admin/store_orders.html', context)
+
+
+@superuser_required
+def store_order_detail(request, store_slug, order_id):
+	"""One order, with its lines. Re-filtered by store, not just by id."""
+	store = get_object_or_404(Store, slug=store_slug)
+	order = get_object_or_404(
+		Order.objects.filter(store=store).select_related('user'),
+		pk=order_id,
+	)
+	_store_event(request, store, 'admin_viewed_store_order')
+
+	context = _shop_context(request, store, 'orders')
+	context.update({
+		'order': order,
+		'items': order.items.select_related('product'),
+		# PaymentTransaction.order declares no related_name, so the reverse
+		# accessor is the default one.
+		'payment': order.paymenttransaction_set.select_related('store').first(),
+	})
+	return render(request, 'stores/admin/store_order_detail.html', context)
+
+
+@superuser_required
+def store_payments(request, store_slug):
+	"""Money actually taken for this shop."""
+	from orders.models import PaymentTransaction
+
+	store = get_object_or_404(Store, slug=store_slug)
+	_store_event(request, store, 'admin_viewed_store_payments')
+
+	# PaymentTransaction declares no Meta.ordering, and paginating an unordered
+	# queryset can repeat a row on page 2 or drop one entirely. Order explicitly.
+	payments = (
+		PaymentTransaction.objects
+		.filter(store=store)
+		.select_related('order')
+		.order_by('-created_at', '-id')
+	)
+
+	status = (request.GET.get('status') or '').strip()
+	if status:
+		payments = payments.filter(status=status)
+
+	query = (request.GET.get('q') or '').strip()
+	if query:
+		payments = payments.filter(
+			Q(reference__icontains=query) | Q(order__number__icontains=query)
+		)
+
+	context = _shop_context(request, store, 'payments')
+	context.update({
+		'page_obj': _page(request, payments),
+		'status': status,
+		'query': query,
+		'summary': {
+			'count': PaymentTransaction.objects.filter(store=store).count(),
+			'succeeded': PaymentTransaction.objects.filter(store=store, status='success').count(),
+			'pending': PaymentTransaction.objects.filter(store=store, status='pending').count(),
+			'failed': PaymentTransaction.objects.filter(store=store, status='failed').count(),
+			'succeeded_amount': PaymentTransaction.objects.filter(
+				store=store, status='success').aggregate(
+				v=Sum('amount'))['v'] or Decimal('0.00'),
+		},
+	})
+	return render(request, 'stores/admin/store_payments.html', context)
+
+
+@superuser_required
+def store_payment_detail(request, store_slug, reference):
+	"""One transaction, looked up by its unique reference within this shop."""
+	from orders.models import PaymentTransaction
+
+	store = get_object_or_404(Store, slug=store_slug)
+	payment = get_object_or_404(
+		PaymentTransaction.objects.filter(store=store).select_related('order'),
+		reference=reference,
+	)
+	_store_event(request, store, 'admin_viewed_store_payment')
+
+	context = _shop_context(request, store, 'payments')
+	context.update({'payment': payment})
+	return render(request, 'stores/admin/store_payment_detail.html', context)
+
+
+@superuser_required
+def store_activity(request, store_slug):
+	"""This shop's audit trail, newest first."""
+	store = get_object_or_404(Store, slug=store_slug)
+	_store_event(request, store, 'admin_viewed_store_activity')
+
+	events = StoreStatusEvent.objects.filter(store=store).select_related('actor').order_by('-created_at', '-id')
+
+	action = (request.GET.get('type') or '').strip()
+	if action:
+		events = events.filter(note__icontains=action)
+
+	context = _shop_context(request, store, 'activity')
+	context.update({
+		'page_obj': _page(request, events, per_page=30),
+		'type': action,
+	})
+	return render(request, 'stores/admin/store_activity.html', context)
+
+
+@superuser_required
+def store_activity_detail(request, store_slug, event_id):
+	"""One audit event, in full."""
+	store = get_object_or_404(Store, slug=store_slug)
+	event = get_object_or_404(
+		StoreStatusEvent.objects.filter(store=store).select_related('actor'),
+		pk=event_id,
+	)
+	_store_event(request, store, 'admin_viewed_store_activity_detail')
+
+	context = _shop_context(request, store, 'activity')
+	context.update({'event': event})
+	return render(request, 'stores/admin/store_activity_detail.html', context)
