@@ -1767,6 +1767,26 @@ def customer_detail(request, pk):
     reg_date = user.date_joined
     last_login = user.last_login
     if request.method == 'POST':
+        if request.POST.get('reset_password_submit'):
+            new_password = request.POST.get('new_password', '').strip()
+            confirm_password = request.POST.get('confirm_password', '').strip()
+            errors = []
+            if not new_password:
+                errors.append('New password is required.')
+            elif new_password and len(new_password) < 8:
+                errors.append('Password must be at least 8 characters.')
+            elif new_password and new_password != confirm_password:
+                errors.append('Passwords do not match.')
+            if errors:
+                for e in errors:
+                    messages.error(request, e)
+            else:
+                user.set_password(new_password)
+                user.save(update_fields=['password'])
+                security_logger.info('Admin %s reset password for user %s (%s)', request.user.username, user.username, user.id)
+                messages.success(request, f'Password reset successfully for {user.username}.')
+            return redirect('admin_dashboard:customer_detail', pk=user.pk)
+
         form = CustomerForm(request.POST, instance=user)
         if form.is_valid():
             form.save()
