@@ -22,6 +22,12 @@ def _create_or_update_admin_user():
     username = os.getenv('DJANGO_ADMIN_USERNAME')
     password = os.getenv('DJANGO_ADMIN_PASSWORD')
     if not username or not password:
+        import logging as _logging
+        _logging.getLogger(__name__).error(
+            'Admin user creation skipped (DJANGO_ADMIN_USERNAME=%s, DJANGO_ADMIN_PASSWORD=%s)',
+            bool(username),
+            bool(password),
+        )
         return
 
     # Only create/update admin in production-style deployments.
@@ -39,6 +45,10 @@ def _create_or_update_admin_user():
         email = str(email).strip().strip('"').strip("'")
 
         if not username or not password:
+            import logging as _logging
+            _logging.getLogger(__name__).error(
+                'Admin user creation skipped (empty after trim)'
+            )
             return
 
         # Validate against column max lengths before saving.
@@ -57,6 +67,12 @@ def _create_or_update_admin_user():
         admin = User.objects.filter(is_superuser=True).first()
         if not admin:
             User.objects.create_superuser(username=username, email=email, password=password)
+            import logging as _logging
+            _logging.getLogger(__name__).error(
+                'Admin user created via env vars (username_set=%s, email_set=%s)',
+                bool(username),
+                bool(email),
+            )
         else:
             changed = False
             if admin.username != username:
@@ -73,14 +89,23 @@ def _create_or_update_admin_user():
                 changed = True
             if changed:
                 admin.save()
+            import logging as _logging
+            _logging.getLogger(__name__).error(
+                'Admin user already exists (username=%s, changed=%s)',
+                admin.username,
+                changed,
+            )
 
         return
     except Exception as exc:
         import logging
         logging.getLogger(__name__).error(
-            'Admin user creation failed (field=%s): %s',
-            'username',
+            'Admin user creation failed (field=username): %s',
             str(exc),
+        )
+        import logging as _logging2
+        _logging2.getLogger(__name__).error(
+            'Admin user creation skipped (no username/password in env or validation failed)'
         )
 
 # Run synchronously so the admin exists before the first request.
