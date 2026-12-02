@@ -29,7 +29,8 @@ Set these in Render:
 
 - `DJANGO_SECRET_KEY`
 - `DJANGO_DEBUG` = `False`
-- `DJANGO_ALLOWED_HOSTS` = `yourapp.onrender.com`
+- `DJANGO_ALLOWED_HOSTS` = comma-separated hostnames for your service/custom domains (optional on Render; Render's service hostname is detected automatically)
+- `CSRF_TRUSTED_ORIGINS` = comma-separated full origins such as `https://yourapp.onrender.com` and `https://www.yourdomain.com` (optional for the Render service hostname)
 - `DATABASE_URL` = Supabase connection string
 - `DJANGO_ADMIN_USERNAME` = admin username for hosted mode
 - `DJANGO_ADMIN_PASSWORD` = admin password for hosted mode
