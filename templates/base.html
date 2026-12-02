@@ -702,13 +702,11 @@
                                         <span>Dashboard</span>
                                         <span class="admin-badge">Admin</span>
                                     </a></li>
-                                    {% if marketplace_enabled %}
-                                    <li><a class="dropdown-item admin-item" href="{% url 'stores_admin:admin_business_owners' %}">
+                                    <li><a class="dropdown-item admin-item" href="/admin-dashboard/">
                                         <i class="bi bi-people"></i>
                                         <span>Vendors</span>
                                         <span class="admin-badge">Oversight</span>
                                     </a></li>
-                                    {% endif %}
                                 {% endif %}
                                 
                                 <li><hr class="dropdown-divider"></li>
@@ -799,7 +797,7 @@
                         <span>Home</span>
                     </a>
                 </li>
-                    {% if user.is_superuser and marketplace_enabled %}
+                    {% if user.is_superuser %}
                     {% comment %}
                     A super admin gets five links, not eleven. The bar was
                     carrying three jobs - browsing the public site, running one
