@@ -177,7 +177,7 @@ DATABASE_CONNECT_TIMEOUT = int(os.getenv('DATABASE_CONNECT_TIMEOUT', '10'))
 DATABASES = {
     'default': dj_database_url.parse(
         DATABASE_URL,
-        conn_max_age=600,  # Keep connections alive for 10 minutes (connection pooling)
+        conn_max_age=30,  # 30s - less than Render PG idle timeout (~60s)
         ssl_require=False,
     )
 }
@@ -185,6 +185,13 @@ DATABASES = {
 DATABASES['default'].setdefault('OPTIONS', {})
 if DATABASES['default']['ENGINE'] != 'django.db.backends.sqlite3':
     DATABASES['default']['OPTIONS']['connect_timeout'] = DATABASE_CONNECT_TIMEOUT
+
+    # PostgreSQL keepalive to prevent "SSL SYSCALL error: EOF detected" on Render
+    # These TCP keepalive settings send periodic packets to keep the connection alive
+    DATABASES['default']['OPTIONS']['keepalives'] = 1
+    DATABASES['default']['OPTIONS']['keepalives_idle'] = 30
+    DATABASES['default']['OPTIONS']['keepalives_interval'] = 10
+    DATABASES['default']['OPTIONS']['keepalives_count'] = 5
 
     if DATABASE_SSL_MODE:
         DATABASES['default']['OPTIONS']['sslmode'] = DATABASE_SSL_MODE
