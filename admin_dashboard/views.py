@@ -355,7 +355,7 @@ def notification_list(request):
             'mark_read_url': reverse('admin_dashboard:order_detail', args=[o.pk]),
         })
 
-    shipped = Order.objects.filter(status='Shipped', shipped_at__isnull=False).order_by('shipped_at')
+    shipped = Order.objects.filter(status='Shipped', shipped_at__isnull=False).order_by('shipped_at')[:20]
     for o in shipped:
         deadline = o.shipped_at + (timedelta(hours=24) if o.delivery_option == '24h' else timedelta(hours=48))
         hours_left = (deadline - now).total_seconds() / 3600
