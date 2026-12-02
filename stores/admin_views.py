@@ -160,6 +160,7 @@ def business_owners(request):
 	stores = stores.annotate(
 		product_count=Count('products', distinct=True),
 		order_count=Count('orders', distinct=True),
+		customer_count=Count('orders__user', distinct=True),
 	).order_by('-created_at')
 
 	# Revenue for every listed shop in one grouped query. This used to be one
@@ -177,6 +178,7 @@ def business_owners(request):
 			'store': store,
 			'product_count': store.product_count,
 			'order_count': store.order_count,
+			'customer_count': store.customer_count,
 			'revenue': revenues.get(store.pk) or Decimal('0.00'),
 			# So the operator's own shop is not mistaken for a vendor waiting on
 			# them. It is the platform: its sales land in the Paystack account

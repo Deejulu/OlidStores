@@ -121,8 +121,9 @@ instead of hard-coding a second palette.
 					<th>Status</th>
 					<th class="v-num">Products</th>
 					<th class="v-num">Orders</th>
+					<th class="v-num">Customers</th>
 					<th class="v-num">Revenue</th>
-					<th></th>
+					<th>Actions</th>
 				</tr>
 			</thead>
 			<tbody>
@@ -150,9 +151,11 @@ instead of hard-coding a second palette.
 					</td>
 					<td class="v-num">{{ row.product_count }}</td>
 					<td class="v-num">{{ row.order_count }}</td>
+					<td class="v-num">{{ row.customer_count }}</td>
 					<td class="v-num">&#8358;{{ row.revenue|floatformat:0 }}</td>
 					<td class="text-end">
 						<a href="{% url 'stores_admin:admin_store' row.store.slug %}" class="btn btn-sm btn-outline-secondary">Open</a>
+						<a href="/admin-dashboard/customers/?search={{ row.store.owner.username|urlencode }}" class="btn btn-sm btn-outline-primary">Reset Password</a>
 					</td>
 				</tr>
 				{% endfor %}
