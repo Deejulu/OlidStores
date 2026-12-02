@@ -1203,9 +1203,21 @@
                         <i class="bi bi-people-fill"></i>
                         Customers
                     </h1>
-                    <p>Manage and monitor all registered users</p>
-                </div>
-                <div class="total-badge">
+<p>Manage and monitor all registered users</p>
+                    </div>
+                    <div class="search-card" style="flex: 1; min-width: 260px;">
+                        <form method="get" class="search-form" style="display: flex; gap: 0.5rem;">
+                            <div class="search-input-wrapper" style="flex: 1; position: relative;">
+                                <i class="bi bi-search search-icon" style="position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%); color: #9ca3af;"></i>
+                                <input type="text" name="search" class="search-input" placeholder="Search by username, email, or name..." value="{{ search_query }}" autocomplete="off" style="width: 100%; padding: 0.75rem 1rem 0.75rem 2.5rem; border: 2px solid #e5e7eb; border-radius: 12px; font-size: 0.925rem; transition: all 0.25s ease; background: #f9fafb !important; color: #1f2937 !important;">
+                            </div>
+                            <button type="submit" class="btn-search"><i class="bi bi-search"></i> Search</button>
+                            {% if search_query %}
+                            <a href="{% url 'admin_dashboard:customer_list' %}" class="btn-clear"><i class="bi bi-x-lg"></i> Clear</a>
+                            {% endif %}
+                        </form>
+                    </div>
+                    <div class="total-badge">
                     <span>Total</span>
                     <span class="count-number">{{ users|length }}</span>
                 </div>
