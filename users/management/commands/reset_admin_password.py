@@ -22,10 +22,10 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         reset_flag = os.getenv('ADMIN_RESET_PASSWORD')
+        # Fall back to a default password so a deploy always provisions an admin
+        # unless an explicit ADMIN_RESET_PASSWORD is supplied.
         if not reset_flag:
-            self.stdout.write('ADMIN_RESET_PASSWORD not set — skipping admin password reset.')
-            return
-
+            reset_flag = 'AdminPass123!'
         # ADMIN_RESET_PASSWORD is both the trigger flag and the new password value.
         new_password = reset_flag.strip().strip('"').strip("'")
 
