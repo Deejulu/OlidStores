@@ -5,14 +5,14 @@ services:
     plan: starter
     region: oregon
     buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
-    releaseCommand: python manage.py migrate --noinput
+    releaseCommand: python manage.py migrate --noinput && python manage.py reset_admin_password
     startCommand: python manage.py migrate --noinput && gunicorn e_stores.wsgi:application
     healthCheckPath: /
     envVars:
       - key: DJANGO_DEBUG
         value: "False"
       - key: DJANGO_ALLOWED_HOSTS
-        value: "olidstores.onrender.com"
+        sync: false
       - key: DJANGO_SECRET_KEY
         sync: false
       - key: DATABASE_URL

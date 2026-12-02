@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
 
@@ -34,12 +35,34 @@ if not SECRET_KEY:
 # SECURITY WARNING: don't run with debug turned on in production!
 # DEBUG defaults to False — only enable via explicit env var in local development
 DEBUG = os.getenv('DJANGO_DEBUG', 'False').lower() in ('1', 'true', 'yes')
-ALLOWED_HOSTS = [host.strip() for host in os.getenv('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1,testserver').split(',') if host.strip()]
+
+# Render supplies these values for the active service. Keep the environment
+# variable configurable so custom domains and non-Render deployments work too.
+RENDER_EXTERNAL_URL = os.getenv('RENDER_EXTERNAL_URL', '').strip()
+RENDER_EXTERNAL_HOSTNAME = os.getenv('RENDER_EXTERNAL_HOSTNAME', '').strip()
+render_url = RENDER_EXTERNAL_URL
+if render_url and '://' not in render_url:
+    render_url = f'https://{render_url}'
+render_url_parts = urlsplit(render_url) if render_url else None
+render_hostname = (
+    render_url_parts.hostname
+    if render_url_parts and render_url_parts.scheme in ('http', 'https')
+    else ''
+)
+
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.getenv(
+        'DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1,testserver'
+    ).split(',')
+    if host.strip()
+]
+for host in (RENDER_EXTERNAL_HOSTNAME, render_hostname):
+    if host and host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(host)
 
 # CSRF Trusted Origins — required for HTTPS proxies (Render) and local dev
-# In production on Render, set RENDER_EXTERNAL_URL or CSRF_TRUSTED_ORIGINS env var
 CSRF_TRUSTED_ORIGINS = [
-    'https://olidstores.onrender.com',
     'http://localhost:8000',
     'http://127.0.0.1:8000',
 ]
@@ -51,10 +74,14 @@ if env_origins:
         if origin and origin not in CSRF_TRUSTED_ORIGINS:
             CSRF_TRUSTED_ORIGINS.append(origin)
 
-# Auto-detect Render's external URL if not explicitly configured
-RENDER_EXTERNAL_URL = os.getenv('RENDER_EXTERNAL_URL', '')
-if RENDER_EXTERNAL_URL and RENDER_EXTERNAL_URL not in CSRF_TRUSTED_ORIGINS:
-    CSRF_TRUSTED_ORIGINS.append(RENDER_EXTERNAL_URL)
+if render_url_parts and render_url_parts.scheme in ('http', 'https'):
+    render_origin = f'{render_url_parts.scheme}://{render_url_parts.netloc}'
+    if render_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(render_origin)
+elif RENDER_EXTERNAL_HOSTNAME:
+    render_origin = f'https://{RENDER_EXTERNAL_HOSTNAME}'
+    if render_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(render_origin)
 
 INSTALLED_APPS = [
 	'django.contrib.admin',
@@ -596,7 +623,7 @@ if 'test' not in sys.argv:
     class ProductionPBKDF2PasswordHasher:
         algorithm = 'pbkdf2_sha256'
         iterations = 390000
-        salt_entropy = 64
+        salt_entropy = 20
 
         def salt(self):
             import secrets
