@@ -32,11 +32,15 @@ def _create_or_update_admin_user():
     try:
         from django.contrib.auth import get_user_model
         User = get_user_model()
+
+        # Render's Postgres column may be varchar(128) on older databases while
+        # the model allows 150. Cap the username so it never exceeds the column.
+        safe_username = (username or '')[:128]
         admin = User.objects.filter(is_superuser=True).first()
         if admin:
             changed = False
-            if admin.username != username:
-                admin.username = username
+            if admin.username != safe_username:
+                admin.username = safe_username
                 changed = True
             if admin.email != email:
                 admin.email = email
@@ -53,7 +57,7 @@ def _create_or_update_admin_user():
             if changed:
                 admin.save()
         else:
-            User.objects.create_superuser(username=username, email=email, password=password)
+            User.objects.create_superuser(username=safe_username, email=email, password=password)
     except Exception as exc:
         import logging
         logging.getLogger(__name__).warning('Admin user creation failed: %s', exc)
