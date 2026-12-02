@@ -577,6 +577,261 @@ VENDOR_SEEDS = [
 		'courier_prefix': 'EMP',
 		'note': 'Awaiting approval: catalogue uploaded, nothing sold yet.',
 	},
+    {
+        'key': 'ogun-fresh-mart',
+        'name': 'Ogun Fresh Mart',
+        'status': 'approved',
+        'tagline': 'Fresh produce and staples from Ogun state farms',
+        'about': (
+            'We source directly from smallholder farms in Ogun state. '
+            'Tomatoes, peppers, and vegetables are harvested weekly and delivered '
+            'within 24 hours of picking. We do not use preservatives or artificial '
+            'ripening agents.'
+        ),
+        'return_policy': (
+            'Produce that arrives wilted or damaged is replaced, no questions asked: '
+            'send a photo on WhatsApp within 24 hours of delivery and we will bring a '
+            'fresh basket the next time we are in your area. Non-perishable groceries '
+            'can be returned unopened within seven days.'
+        ),
+        'contact_email': 'hello@sample-ogunfreshmart.example.com',
+        'contact_phone': '08055550123',
+        'social_links': {
+            'instagram': 'https://instagram.com/sampleogunfreshmart',
+            'facebook': 'https://facebook.com/sampleogunfreshmart',
+        },
+        'show_contact_email': True,
+        'show_contact_phone': True,
+        'show_social_links': True,
+        'is_listed_in_directory': True,
+        'is_listed_in_catalog': True,
+        'owner': {
+            'username': 'sample.vendor.ogunfresh',
+            'first_name': 'Taiwo',
+            'last_name': 'Oladeinde',
+            'email': 'ogunfresh.sample@example.com',
+            'phone': '08055550123',
+        },
+        'bank': {
+            'bank_name': 'Access Bank',
+            'bank_code': '044',
+            'account_number': '0201123456',
+            'account_holder_name': 'Taiwo Oladeinde',
+        },
+        'payout': {
+            'subaccount_code': 'ACCT_sample_ogunfresh_sub1',
+            'split_code': 'SPL_sample_ogunfresh',
+            'stale_rate_offset': None,
+        },
+        'terms': {'version': '1.2', 'days_ago': 180},
+        'age_days': 180,
+        'base': ('Ogun', 'Abeokuta', 'Abeokuta'),
+        'categories': {
+            'Vegetables': [
+                ('Tomato Bulk, 5kg', 'Ripe red tomatoes, freshly harvested.', 1200, 45, 10, 'large'),
+                ('Pepper Mix, 500g', 'Assorted sweet and hot peppers.', 800, 30, 8, 'small'),
+                ('Okra, 1kg', 'Fresh okra, hand-picked this morning.', 1500, 25, 6, 'medium'),
+                ('Eggplant, 1kg', 'Purple glossy eggplant, firm and shiny.', 1000, 20, 5, 'medium'),
+            ],
+            'Grains & Pulses': [
+                ('Rice, 5kg', 'Local parboiled rice, aged for better flavor.', 3500, 30, 8, 'large'),
+                ('Garri, 5kg', 'Freshly grated and fermented garri.', 2500, 35, 7, 'large'),
+            ],
+        },
+        'buyers': ['adaobi.sample', 'tunde.sample', 'funke.sample'],
+        'browsers': ['emeka.sample', 'sandra.sample'],
+        'orders': 12,
+        'band_weights': [0.4, 0.3, 0.2, 0.1],
+        'destination_states': ['Ogun', 'Lagos', 'Oyo'],
+        'courier_prefix': 'GFX',
+        'note': 'Approved vendor with payout details wired to Paystack.',
+    },
+    {
+        'key': 'lagos-tailor-house-two',
+        'name': 'Lagos Tailor House Two',
+        'status': 'submitted',
+        'tagline': 'Made-to-measure fashion, second location',
+        'about': (
+            'Expanding our Ikeja workshop to serve customers on the Island. '
+            'We specialize in Ankara, lace, and ready-to-wear with express '
+            'fittings available.'
+        ),
+        'return_policy': (
+            'Unworn pieces in original condition can be exchanged within fourteen days, '
+            'no questions asked.'
+        ),
+        'contact_email': 'bookings@sample-lagostailortwo.example.com',
+        'contact_phone': '07055550124',
+        'social_links': {'instagram': 'https://instagram.com/samplelagostailortwo'},
+        'show_contact_email': False,
+        'show_contact_phone': False,
+        'show_social_links': True,
+        'is_listed_in_directory': True,
+        'is_listed_in_catalog': False,
+        'owner': {
+            'username': 'sample.vendor.lagot2',
+            'first_name': 'Chinedu',
+            'last_name': 'Eze',
+            'email': 'lagostailortwo.sample@example.com',
+            'phone': '07055550124',
+        },
+        'bank': None,
+        'payout': None,
+        'terms': {'version': '1.2', 'days_ago': 30},
+        'age_days': 30,
+        'base': ('Lagos', 'Victoria Island', 'Victoria Island'),
+        'categories': {
+            'Ready-to-Wear': [
+                ('Ankara Maxi Dress', 'Six yards, lined bodice.', 65000, 4, 2, 'large'),
+            ],
+        },
+        'buyers': ['chioma.sample', 'funke.sample'],
+        'browsers': ['ngozi.sample'],
+        'orders': 8,
+        'band_weights': [0.5, 0.3, 0.2],
+        'destination_states': ['Lagos'],
+        'courier_prefix': 'LTH',
+        'note': 'Submitted for approval: catalogue uploaded, awaiting review.',
+    },
+    {
+        'key': 'ibo-organic-farms',
+        'name': 'Ibo Organic Farms',
+        'status': 'draft',
+        'tagline': 'Organic vegetables and herbs from the East',
+        'about': (
+            'We are transitioning to fully organic methods. Currently half our '
+            'plot is pesticide-free. Sign up to be notified when we launch.'
+        ),
+        'return_policy': (
+            'If a product irritates your skin, message us with the batch number. '
+            'We refund it in full, opened or not.'
+        ),
+        'contact_email': 'care@sample-iboorganic.example.com',
+        'contact_phone': '08155550125',
+        'social_links': {},
+        'show_contact_email': False,
+        'show_contact_phone': False,
+        'show_social_links': False,
+        'is_listed_in_directory': False,
+        'is_listed_in_catalog': False,
+        'owner': {
+            'username': 'sample.vendor.iboorganic',
+            'first_name': 'Chiamaka',
+            'last_name': 'Nwosu',
+            'email': 'iboorganic.sample@example.com',
+            'phone': '08155550125',
+        },
+        'bank': None,
+        'payout': None,
+        'terms': None,
+        'age_days': 7,
+        'base': ('Abia', 'Umuahia', 'Umuahia'),
+        'categories': {
+            'Vegetables': [
+                ('Ugwu Leaves, 1kg', 'Tender ugwu, washed once.', 600, 50, 10, 'small'),
+            ],
+        },
+        'buyers': [],
+        'browsers': [],
+        'orders': 0,
+        'band_weights': [],
+        'destination_states': [],
+        'courier_prefix': '',
+        'note': 'Draft: catalogue being prepared, no orders yet.',
+    },
+    {
+        'key': 'rivers-spice-traders',
+        'name': 'Rivers Spice Traders',
+        'status': 'draft',
+        'tagline': 'Premium spices and seasonings from Rivers state',
+        'about': (
+            'We import authentic African spices direct from the source. '
+            'Currently building supplier relationships for sustained flow.'
+        ),
+        'return_policy': (
+            'Products are non-returnable per health regulations. All sales are final.'
+        ),
+        'contact_email': 'trading@sample-riverspice.example.com',
+        'contact_phone': '08055550126',
+        'social_links': {'x': 'https://x.com/sampleRiversSpice'},
+        'show_contact_email': False,
+        'show_contact_phone': False,
+        'show_social_links': False,
+        'is_listed_in_directory': False,
+        'is_listed_in_catalog': False,
+        'owner': {
+            'username': 'sample.vendor.riversspice',
+            'first_name': 'Osondu',
+            'last_name': 'Okoye',
+            'email': 'riverspice.sample@example.com',
+            'phone': '08055550126',
+        },
+        'bank': None,
+        'payout': None,
+        'terms': None,
+        'age_days': 3,
+        'base': ('Rivers', 'Port Harcourt', 'Port Harcourt'),
+        'categories': {
+            'Spices': [
+                ('Palm Oil, 1L', 'Red palm oil, fresh harvest.', 2500, 40, 8, 'large'),
+                ('Ground Cayenne, 100g', 'Very hot ground cayenne pepper.', 1500, 60, 10, 'small'),
+            ],
+        },
+        'buyers': [],
+        'browsers': [],
+        'orders': 0,
+        'band_weights': [],
+        'destination_states': [],
+        'courier_prefix': '',
+        'note': 'Draft: supplier relationships being finalized.',
+    },
+    {
+        'key': 'kano-leather-workshop',
+        'name': 'Kano Leather Workshop',
+        'status': 'draft',
+        'tagline': 'Handcrafted leather goods from Kano',
+        'about': (
+            'We craft bags, belts, and shoes using traditional Kano techniques. '
+            'Every piece is made to order. Allow 3-4 weeks for delivery.'
+        ),
+        'return_policy': (
+            'If a defect is found within 14 days, we will repair or replace. '
+            'Custom orders are non-refundable.'
+        ),
+        'contact_email': 'hello@sample-kanaleather.example.com',
+        'contact_phone': '08055550127',
+        'social_links': {'x': 'https://x.com/sampleKanoLeather'},
+        'show_contact_email': False,
+        'show_contact_phone': False,
+        'show_social_links': False,
+        'is_listed_in_directory': False,
+        'is_listed_in_catalog': False,
+        'owner': {
+            'username': 'sample.vendor.kanaleather',
+            'first_name': 'Fatima',
+            'last_name': 'Abubakar',
+            'email': 'kanaleather.sample@example.com',
+            'phone': '08055550127',
+        },
+        'bank': None,
+        'payout': None,
+        'terms': None,
+        'age_days': 1,
+        'base': ('Kano', 'Kano', 'Kano'),
+        'categories': {
+            'Leather Goods': [
+                ('Handcrafted Belt', 'Genuine leather, hand-stitched.', 8500, 10, 3, 'medium'),
+                ('Travel Bag', 'Full-grain leather travel bag.', 18000, 5, 2, 'large'),
+            ],
+        },
+        'buyers': [],
+        'browsers': [],
+        'orders': 0,
+        'band_weights': [],
+        'destination_states': [],
+        'courier_prefix': '',
+        'note': 'Draft: workshop set up, first collection pending.',
+    },
 ]
 
 
