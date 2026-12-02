@@ -686,7 +686,7 @@
                                 a dashboard is the confusion this removed.
                                 {% endcomment %}
 
-                                {% if user.is_superuser %}
+                    {% if user.is_superuser and marketplace_enabled %}
                                     <li><hr class="dropdown-divider"></li>
                                     {% comment %}
                                     The platform-operator shelf, in the site nav as
@@ -702,11 +702,13 @@
                                         <span>Dashboard</span>
                                         <span class="admin-badge">Admin</span>
                                     </a></li>
-                                    <li><a class="dropdown-item admin-item" href="/admin-dashboard/">
+                                    {% if marketplace_enabled %}
+                                    <li><a class="dropdown-item admin-item" href="{% url 'stores_admin:admin_business_owners' %}">
                                         <i class="bi bi-people"></i>
                                         <span>Vendors</span>
                                         <span class="admin-badge">Oversight</span>
                                     </a></li>
+                                    {% endif %}
                                 {% endif %}
                                 
                                 <li><hr class="dropdown-divider"></li>
