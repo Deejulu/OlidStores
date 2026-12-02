@@ -63,12 +63,12 @@ def _create_or_update_admin_user():
                 f'DJANGO_ADMIN_EMAIL exceeds max_length={max_email_len}; refusing to create admin.'
             )
 
-        # Create the admin only if none exists; never silently overwrite an
-        # existing admin's password unless new credentials were explicitly
-        # provided via the environment variables.
-        admin = User.objects.filter(is_superuser=True).first()
+        # Look up by username (case-insensitive) first. An "admin" account may
+        # already exist as a regular (non-superuser) user; in that case we
+        # promote it rather than failing on a duplicate-key constraint.
+        admin = User.objects.filter(username__iexact=username).first()
         if not admin:
-            # No existing admin — create one.
+            # No user with this username — create a new superuser.
             User.objects.create_superuser(username=username, email=email, password=password)
             import logging as _logging
             _logging.getLogger(__name__).error(
@@ -77,7 +77,7 @@ def _create_or_update_admin_user():
                 bool(email),
             )
         else:
-            # Admin already exists — update fields only if values changed.
+            # User already exists — promote/reset as needed.
             changed = False
             if admin.username != username:
                 admin.username = username
@@ -85,22 +85,23 @@ def _create_or_update_admin_user():
             if admin.email != email:
                 admin.email = email
                 changed = True
-            # If new password was given (and differs from current), reset it.
-            if password and not admin.check_password(password):
-                admin.set_password(password)
-                changed = True
             if not admin.is_staff:
                 admin.is_staff = True
                 changed = True
             if not admin.is_superuser:
                 admin.is_superuser = True
                 changed = True
+            # If new password was given (and differs from current), reset it.
+            if password and not admin.check_password(password):
+                admin.set_password(password)
+                changed = True
             if changed:
                 admin.save()
             import logging as _logging
             _logging.getLogger(__name__).error(
-                'Admin user already exists (username=%s, password_reset=%s, changed=%s)',
+                'Admin user already exists (username=%s, promoted=%s, password_reset=%s, changed=%s)',
                 admin.username,
+                bool(admin.is_superuser),
                 bool(password and not admin.check_password(password)) if password else False,
                 changed,
             )

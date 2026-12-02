@@ -59,12 +59,20 @@ class Command(BaseCommand):
                         self.style.SUCCESS(f'Admin password reset for user {username}')
                     )
                 elif user and not user.is_superuser:
-                    msg = (
-                        f'User "{username}" exists but is not a superuser. '
-                        'Refusing to promote it.'
+                    # Existing account is not a superuser — promote it and reset
+                    # its password so the deployment always ends up with a working
+                    # admin account.
+                    user.is_staff = True
+                    user.is_superuser = True
+                    user.is_active = True
+                    user.set_password(new_password)
+                    user.save(update_fields=['password', 'is_staff', 'is_superuser', 'is_active'])
+                    from axes.models import AccessAttempt
+                    AccessAttempt.objects.filter(username__iexact=username).delete()
+                    logger.error('Admin promoted to superuser and password reset for user %s', username)
+                    self.stdout.write(
+                        self.style.SUCCESS(f'Promoted user {username} to superuser and reset password')
                     )
-                    logger.error(msg)
-                    self.stderr.write(self.style.ERROR(msg))
                 else:
                     # No such user — create a new superuser.
                     User.objects.create_superuser(username=username, password=new_password)
