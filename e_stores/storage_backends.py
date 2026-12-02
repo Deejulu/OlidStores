@@ -58,6 +58,12 @@ class SupabaseStorage(Storage):
         Save file to Supabase Storage.
         """
         cleaned_name = self._clean_name(name)
+        
+        # Skip uploading sample/demo products to Supabase - they are placeholder data
+        if '/sample/' in cleaned_name or cleaned_name.startswith('sample/'):
+            logger.debug(f"Skipping upload for sample file: {cleaned_name}")
+            return cleaned_name
+        
         url = f"{self.base_url}/object/{self.bucket_name}/{cleaned_name}"
         
         # Get content type
@@ -157,6 +163,11 @@ class SupabaseStorage(Storage):
         Check if file exists in Supabase Storage.
         """
         cleaned_name = self._clean_name(name)
+        
+        # Sample/demo files are not uploaded to Supabase - treat as existing to skip checks
+        if '/sample/' in cleaned_name or cleaned_name.startswith('sample/'):
+            return True
+        
         url = f"{self.public_url}/{cleaned_name}"
         
         try:
