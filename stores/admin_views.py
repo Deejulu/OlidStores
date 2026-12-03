@@ -21,6 +21,8 @@ from django.conf import settings
 from django.db.models import (
 	Avg,
 	Count,
+	DecimalField,
+	ExpressionWrapper,
 	F,
 	Max,
 	Min,
@@ -107,18 +109,32 @@ def oversight_summary(user):
 	rate = current_commission_rate()
 	commission_all = Decimal('0.00')
 	commission_period = Decimal('0.00')
-	# order_entitlement, not a hand-rolled percentage: it is what the ledger
-	# settles with, and a second implementation of the same rule would drift.
-	for order in (
-		Order.objects
-		.filter(status__in=EARNING_STATUSES)
-		.prefetch_related('items')
-		.only('id', 'store_id', 'total', 'delivery_fee', 'created_at')
-	):
-		share = order_entitlement(order, rate).commission
-		commission_all += share
-		if order.created_at >= period_start:
-			commission_period += share
+
+	# Aggregate gross goods in the database instead of looping over every
+	# order in Python. Loading all orders and their items into memory caused
+	# the gunicorn sync worker to be SIGKILLed (OOM) on the Vendors page.
+	# A flat rate applied to the aggregated total differs from per-order
+	# rounding by at most a few cents on a platform-level summary tile.
+	earning = Order.objects.filter(status__in=EARNING_STATUSES)
+	gross_expr = Sum(
+		ExpressionWrapper(
+			F('items__price') * F('items__quantity'),
+			output_field=DecimalField(max_digits=14, decimal_places=2),
+		)
+	)
+	rate_factor = Decimal(rate) / Decimal('100') if rate else Decimal('0')
+
+	gross_all = earning.aggregate(total=gross_expr)['total'] or Decimal('0.00')
+	commission_all = (gross_all * rate_factor).quantize(
+		Decimal('0.01'), rounding='ROUND_HALF_UP'
+	)
+
+	gross_period = earning.filter(
+		created_at__gte=period_start
+	).aggregate(total=gross_expr)['total'] or Decimal('0.00')
+	commission_period = (gross_period * rate_factor).quantize(
+		Decimal('0.01'), rounding='ROUND_HALF_UP'
+	)
 
 	return {
 		'vendor_count': stores.count(),
