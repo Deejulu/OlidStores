@@ -66,17 +66,17 @@ instead of hard-coding a second palette.
 	</div>
 
 	<div class="v-tiles">
-		<div class="v-tile">
+		<div class="v-tile summary">
 			<div class="v-tile-label">Commission this month</div>
 			<div class="v-tile-value is-accent">&#8358;{{ commission_period|floatformat:0 }}</div>
 			<div class="v-tile-foot">since {{ period_start|date:"j M Y" }}</div>
 		</div>
-		<div class="v-tile">
+		<div class="v-tile summary">
 			<div class="v-tile-label">Commission all time</div>
 			<div class="v-tile-value is-accent">&#8358;{{ commission_all|floatformat:0 }}</div>
 			<div class="v-tile-foot">at {{ commission_rate }}%</div>
 		</div>
-		<div class="v-tile">
+		<div class="v-tile summary">
 			<div class="v-tile-label">Payouts wired</div>
 			<div class="v-tile-value {% if payouts_wired %}is-success{% else %}is-warning{% endif %}">
 				{{ payouts_wired|yesno:"Yes,No" }}
@@ -88,7 +88,7 @@ instead of hard-coding a second palette.
 	</div>
 
 	{# ---- Filters, then the shops those numbers describe. ---- #}
-	<form method="get" class="row g-2 mb-3">
+	<form method="get" class="filter-form row g-2 mb-3">
 		<div class="col-md-6">
 			<label class="form-label small mb-1" for="vendorSearch">Search</label>
 			<input type="search" name="q" value="{{ search }}" class="form-control"
@@ -167,16 +167,10 @@ instead of hard-coding a second palette.
 		matches a settlement rather than approximating one.
 	</p>
 	{% else %}
-	<div class="v-tile text-center py-5">
-		<p class="mb-1 fw-semibold">No shops match</p>
-		<p class="text-muted small mb-0">
-			{% if search or status %}
-				Nothing matches that search or status.
-				<a href="{% url 'stores_admin:admin_business_owners' %}">Clear the filters</a>.
-			{% else %}
-				There are no shops on the platform yet.
-			{% endif %}
-		</p>
+	<div class="empty-state">
+		<div class="icon"><i class="bi bi-grid-3x3-gap-fill"></i></div>
+		<h5>No shops on the platform yet</h5>
+		<p>There are no shops on the platform yet.</p>
 	</div>
 	{% endif %}
 </div>
