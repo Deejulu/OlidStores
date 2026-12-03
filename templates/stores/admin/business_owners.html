@@ -26,7 +26,7 @@ instead of hard-coding a second palette.
 		<div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
 			<div>
 				<h1>Vendors</h1>
-				<p>
+				<p class="small" style="color: rgba(255,255,255,.85);">
 					{{ vendor_count }} shop{{ vendor_count|pluralize }} on the platform.
 					Admin access here is cross-store by design, and every view of a shop
 					is written to the activity log.
@@ -89,12 +89,12 @@ instead of hard-coding a second palette.
 
 	{# ---- Filters, then the shops those numbers describe. ---- #}
 	<form method="get" class="filter-form row g-2 mb-3">
-		<div class="col-md-6">
+		<div class="col-12 col-md-6">
 			<label class="form-label small mb-1" for="vendorSearch">Search</label>
 			<input type="search" name="q" value="{{ search }}" class="form-control"
 				   placeholder="Search shop, slug or owner">
 		</div>
-		<div class="col-md-4">
+		<div class="col-12 col-md-4">
 			<label class="form-label small mb-1" for="statusFilter">Status</label>
 			<select name="status" class="form-select" id="statusFilter">
 				<option value="">All statuses</option>
@@ -103,7 +103,7 @@ instead of hard-coding a second palette.
 				{% endfor %}
 			</select>
 		</div>
-		<div class="col-md-2 d-flex align-items-end gap-2">
+		<div class="col-12 col-md-2 d-flex align-items-end gap-2">
 			<button type="submit" class="btn btn-primary w-100">Filter</button>
 			{% if search or status %}
 				<a href="{% url 'stores_admin:admin_business_owners' %}" class="btn btn-outline-secondary">Clear</a>
@@ -112,7 +112,7 @@ instead of hard-coding a second palette.
 	</form>
 
 	{% if rows %}
-	<div class="v-table-wrap">
+	<div class="v-table-wrap v-table-responsive">
 		<table class="v-table">
 			<thead>
 				<tr>
@@ -174,4 +174,208 @@ instead of hard-coding a second palette.
 	</div>
 	{% endif %}
 </div>
+
+<style>
+/* VENDORS LIST — Mobile-first responsive design */
+.vendors-page {
+  --v-space: 1.5rem;
+}
+
+/* Hero improvements */
+.v-hero {
+  position: relative;
+  overflow: hidden;
+}
+.v-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,.08) 0%, transparent 60%);
+  pointer-events: none;
+}
+.v-hero h1 { font-size: 1.5rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v-hero p { font-size: 0.875rem; }
+.v-hero .btn { font-size: 0.85rem; }
+
+/* Filter form */
+.filter-form {
+  background: var(--bs-body-bg, #fff);
+  border: 1px solid var(--v-line);
+  border-radius: var(--v-radius);
+  padding: 1.25rem;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--accent-color, #8B7355) 6%, transparent);
+}
+.filter-form .form-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--bs-secondary-color, #6c757d);
+  margin-bottom: 0.4rem;
+}
+.filter-form .form-control,
+.filter-form .form-select {
+  border-radius: 10px;
+  border: 1px solid var(--v-line);
+  padding: 0.65rem 1rem;
+  font-size: 0.875rem;
+  transition: all 0.2s ease;
+}
+.filter-form .form-control:focus,
+.filter-form .form-select:focus {
+  border-color: var(--accent-color, #8B7355);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-color, #8B7355) 18%, transparent);
+}
+.filter-form .btn {
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 0.85rem;
+  padding: 0.65rem 1.25rem;
+}
+
+/* Summary tiles */
+.v-tiles {
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 576px) {
+  .v-tiles { grid-template-columns: repeat(2, 1fr); }
+}
+@media (min-width: 992px) {
+  .v-tiles { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* Summary tile card */
+.v-tile {
+  background: var(--bs-body-bg, #fff);
+  border: 1px solid var(--v-line);
+  border-radius: var(--v-radius);
+  padding: 1rem 1.25rem;
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+  position: relative;
+  overflow: hidden;
+}
+.v-tile::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: transparent;
+  transition: background 0.2s ease;
+}
+.v-tile.summary { cursor: default; }
+.v-tile.summary::before {
+  background: linear-gradient(90deg, var(--accent-color, #8B7355), var(--theme-accent, #D4AF37));
+}
+.v-tile.summary:hover { transform: none; box-shadow: 0 4px 16px color-mix(in srgb, var(--accent-color, #8B7355) 15%, transparent); }
+a.v-tile:hover { transform: translateY(-3px); box-shadow: 0 12px 30px color-mix(in srgb, var(--accent-color, #8B7355) 25%, transparent); color: inherit; }
+a.v-tile:hover::before { background: linear-gradient(90deg, var(--accent-color, #8B7355), var(--theme-accent, #D4AF37)); }
+.v-tile .v-tile-label {
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bs-secondary-color, #6c757d);
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+  display: block;
+}
+.v-tile .v-tile-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-dark, #6b5a44);
+  margin-bottom: 0.2rem;
+}
+.v-tile .v-tile-foot {
+  font-size: 0.72rem;
+  color: var(--bs-secondary-color, #6c757d);
+  margin-top: 0.3rem;
+}
+
+/* Table responsiveness */
+.v-table-responsive {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Empty state */
+.empty-state {
+  padding: 4rem 2rem;
+  text-align: center;
+  background: var(--bs-body-bg, #fff);
+  border: 1px solid var(--v-line);
+  border-radius: var(--v-radius);
+}
+.empty-state .icon {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 1rem;
+  border-radius: 50%;
+  background: var(--v-tint);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-color, #8B7355);
+  font-size: 1.5rem;
+}
+.empty-state h5 {
+  font-weight: 600;
+  color: #1e293b;
+  margin-bottom: 0.5rem;
+}
+.empty-state p {
+  color: var(--bs-secondary-color, #6c757d);
+  margin-bottom: 1rem;
+}
+
+/* Mobile-specific tweaks */
+@media (max-width: 991.98px) {
+  .vendors-page { --v-space: 1rem; }
+  .container { padding-left: 1rem; padding-right: 1rem; }
+  .v-hero .d-flex { flex-direction: column; align-items: stretch; gap: 0.5rem; }
+  .v-hero .text-end { text-align: left !important; }
+  .v-hero h1 { font-size: 1.35rem; }
+  .v-hero p { margin-top: 0.5rem; }
+  .filter-form { padding: 1rem; }
+  .v-tiles { gap: 0.75rem; }
+  .v-tiles > div { padding: 0.75rem; }
+  .v-tile .v-tile-value { font-size: 1.4rem; }
+  .v-table-wrap { margin: 0 -1rem; }
+  .v-table thead th { padding: 0.7rem 0.65rem; font-size: 0.6rem; }
+  .v-table tbody td { padding: 0.75rem 0.65rem; font-size: 0.85rem; }
+  .v-table .v-num { font-size: 0.825rem; }
+  .v-table .v-shop { font-size: 0.875rem; }
+  .v-table .badge { font-size: 0.6rem; padding: 0.3rem 0.5rem; }
+}
+
+@media (max-width: 575.98px) {
+  .v-hero { padding: 1rem; }
+  .v-hero h1 { font-size: 1.2rem; }
+  .filter-form { padding: 0.75rem; }
+  .filter-form .form-label { font-size: 0.6rem; }
+  .filter-form .form-control,
+  .filter-form .form-select { padding: 0.5rem 0.75rem; font-size: 0.75rem; }
+  .filter-form .btn { padding: 0.5rem 0.85rem; font-size: 0.75rem; }
+  .v-tiles { grid-template-columns: 1fr !important; gap: 0.5rem; }
+  .v-tile { padding: 0.6rem 0.6rem; }
+  .v-tile .v-tile-value { font-size: 1.1rem; }
+  .v-table-wrap { margin: 0 -1rem; }
+  .v-table thead th { padding: 0.5rem 0.5rem; font-size: 0.5rem; }
+  .v-table tbody td { padding: 0.5rem 0.4rem; font-size: 0.75rem; }
+  .v-table .v-num { font-size: 0.7rem; }
+  .v-table .v-shop { font-size: 0.8rem; }
+  .v-table .badge { font-size: 0.5rem; padding: 0.2rem 0.3rem; }
+  .empty-state { padding: 2rem 1rem; }
+  .empty-state .icon { width: 48px; height: 48px; font-size: 1.2rem; }
+  .empty-state h5 { font-size: 1rem; margin-bottom: 0.25rem; }
+  .empty-state p { font-size: 0.8rem; margin-bottom: 0.5rem; }
+}
+</style>
 {% endblock %}
