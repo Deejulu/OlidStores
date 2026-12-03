@@ -842,6 +842,7 @@
                     vendor list, so "Platform overview" and "All vendors" were
                     two names for one page.
                     {% endcomment %}
+                    {% if marketplace_enabled %}
                     <li class="nav-item">
                         <a href="{% url 'stores_admin:admin_business_owners' %}"
                            class="nav-link {% if '/business-owners/' in request.path or request.path == '/platform/admin/' %}active{% endif %}">
@@ -849,6 +850,7 @@
                             <span>Vendors</span>
                         </a>
                     </li>
+                    {% endif %}
                     {% comment %}
                     The marketplace is what the site sells, so it belongs in the
                     bar for everyone who runs the site as well as for customers -
@@ -3105,7 +3107,7 @@
         <div class="quick-view-content" tabindex="-1"></div>
     </div>
 
-        <script src="{% static 'js/slider.js' %}?v=1"></script>
+        <script src="{% static 'js/slider.js' %}?v=1" defer></script>
 {% block extra_js %}{% endblock %}
 
     <!-- Lazy-loaded image reveal: add .img-loaded once each lazy img finishes loading -->
