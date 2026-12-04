@@ -348,22 +348,22 @@
                 <div class="ap-stat-icon"><i class="bi bi-people-fill"></i></div>
                 <div class="ap-stat-value">{{ total_customers }}</div>
                 <div class="ap-stat-label">Customers</div>
-<div class="ap-stat-sub">+{{ new_customers_30d }} last 30d</div>
-    </a>
-</div>
+                <div class="ap-stat-sub">+{{ new_customers_30d }} last 30d (across all shops)</div>
+            </a>
+        </div>
         <div class="col-6 col-md-4 col-lg-2">
             <a href="/admin-dashboard/products/" class="ap-stat-card stat-green text-decoration-none">
                 <div class="ap-stat-icon"><i class="bi bi-bag-fill"></i></div>
                 <div class="ap-stat-value">{{ total_products }}</div>
                 <div class="ap-stat-label">Products</div>
-<div class="ap-stat-sub">{{ active_products }} active</div>
-    </a>
-</div>
+                <div class="ap-stat-sub">{{ active_products }} active (across all shops)</div>
+            </a>
+        </div>
         <div class="col-6 col-md-4 col-lg-2">
 <a href="/admin-dashboard/orders/" class="ap-stat-card stat-purple text-decoration-none">
                 <div class="ap-stat-value">{{ total_orders }}</div>
                 <div class="ap-stat-label">All Orders</div>
-<div class="ap-stat-sub">{{ orders_30d }} last 30d</div>
+<div class="ap-stat-sub">{{ orders_30d }} last 30d (across all shops)</div>
     </a>
 </div>
         <div class="col-6 col-md-4 col-lg-2">
@@ -387,9 +387,9 @@
                 <div class="ap-stat-icon"><i class="bi bi-exclamation-triangle-fill"></i></div>
                 <div class="ap-stat-value">{{ out_of_stock }}</div>
                 <div class="ap-stat-label">Out of Stock</div>
-<div class="ap-stat-sub">{{ low_stock }} low stock</div>
-    </a>
-</div>
+                <div class="ap-stat-sub">{{ low_stock }} low stock (across all shops)</div>
+            </a>
+        </div>
     </div>
 
     <!-- Vendor overview row -->
