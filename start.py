@@ -7,14 +7,10 @@ if not port:
     print("[start] WARNING: PORT is not set by Render. Defaulting to 10000.", flush=True)
     port = "10000"
 
-print(f"[start] Binding gunicorn to 0.0.0.0:{port}", flush=True)
+print(f"[start] Starting Django runserver on 0.0.0.0:{port}", flush=True)
 sys.stdout.flush()
 
 os.execvp(
-    "gunicorn",
-    ["gunicorn", "e_stores.wsgi:application",
-     "--bind", f"0.0.0.0:{port}",
-     "--workers", "1",
-     "--timeout", "120",
-     "--log-level", "debug"],
+    "python",
+    ["python", "manage.py", "runserver", f"0.0.0.0:{port}", "--noreload"],
 )
