@@ -297,12 +297,13 @@ class LocationPickerTests(StoreDeliveryTestCase):
 		resp = client.get(reverse('orders:checkout'))
 		self.assertEqual(resp.status_code, 200)
 		html = resp.content.decode()
-		# Checkout uses only the State and LGA selectors.
+		# Checkout now offers State, LGA, city and town selectors. Town is
+		# optional, so an older LGA-only address remains valid.
 		self.assertIn('id="delivery_state"', html)
 		self.assertIn('id="delivery_lga"', html)
-		self.assertNotIn('id="delivery_city"', html)
-		self.assertNotIn('id="delivery_town"', html)
-		self.assertNotIn('/delivery/towns/api/', html)
+		self.assertIn('id="delivery_city"', html)
+		self.assertIn('id="delivery_town"', html)
+		self.assertIn('/delivery/towns/api/', html)
 
     # -- a vendor cannot edit the global lists --------------------------
 
@@ -376,6 +377,14 @@ class LocationPickerTests(StoreDeliveryTestCase):
 		destination was offered whether or not the owner had ticked it, so
 		ticking one state still showed twenty and the admin's page looked like
 		it had silently failed to save.
+
+		It must also not narrow the platform list with a shop's own coverage
+		rows: those rows govern where a vendor delivers *to*, not which states
+		appear in the dropdown. An earlier version intersected the admin's
+		enabled states with the shop's StoreDeliveryState rows, so enabling
+		all states at the platform level still showed three at checkout
+		(base state + two extra-state rows), which read as the admin page
+		failing to save.
 		"""
 		from delivery.models import DeliveryState, StoreDeliveryState
 
@@ -397,23 +406,20 @@ class LocationPickerTests(StoreDeliveryTestCase):
 
 		DeliveryState.objects.filter(name='Delta').update(is_active=True)
 		DeliveryState.objects.filter(name='Lagos').update(is_active=True)
-		# The offer list is the owner's list, whole, for every shop - including
-		# one whose own rows exist. A per-shop list used to cap it here: the
-		# owner enabled two states and this shop showed one.
+		# Both ticked states appear for every shop, regardless of coverage rows.
 		self.assertEqual(available_states(self.shop), ['Delta', 'Lagos'])
 
-		# A shop with no rows of its own gets the same list.
+		# A shop with no extra-state rows still offers every ticked state.
 		fresh = self.make_shop('fresh-shop', status='active')
 		self.assertEqual(available_states(fresh), ['Delta', 'Lagos'])
 
-		# Stale per-shop rows are ignored, not honoured: they are the mechanism
-		# that capped shops before, so a leftover row changes nothing.
+		# An inactive extra-state row does not change the dropdown: the admin
+		# list is the sole authority.
 		StoreDeliveryState.objects.create(
 			store=self.shop, name='Lagos', is_active=False
 		)
-		StoreDeliveryState.objects.create(
-			store=self.shop, name='Delta', is_active=True
-		)
+		self.assertEqual(available_states(self.shop), ['Delta', 'Lagos'])
+		StoreDeliveryState.objects.filter(store=self.shop, name='Lagos').update(is_active=True)
 		self.assertEqual(available_states(self.shop), ['Delta', 'Lagos'])
 
 		# With the owner's list emptied, nothing is on offer anywhere.

@@ -135,7 +135,7 @@
                             </p>
 
                             <div class="row g-3">
-                                <div class="col-md-6">
+                                <div class="col-md-4">
                                     <div class="ck-input-wrap">
                                         <i class="bi bi-map ck-input-icon"></i>
                                         <select class="form-select ck-input-icon-pad" id="delivery_state"
@@ -147,7 +147,7 @@
                                         </select>
                                     </div>
                                 </div>
-                                <div class="col-md-6">
+                                <div class="col-md-4">
                                     <div class="ck-input-wrap">
                                         <i class="bi bi-pin-map ck-input-icon"></i>
                                         <select class="form-select ck-input-icon-pad" id="delivery_lga"
@@ -159,22 +159,45 @@
                                         </select>
                                     </div>
                                 </div>
+                                <div class="col-md-4">
+                                    <div class="ck-input-wrap">
+                                        <i class="bi bi-geo"></i>
+                                        <select class="form-select ck-input-icon-pad" id="delivery_town"
+                                            name="delivery_town">
+                                            <option value="">Select town (optional)</option>
+                                        </select>
+                                    </div>
+                                </div>
                             </div>
 
                             <p id="ck-lga-readonly" class="ck-lga-derived d-none small text-body-secondary mt-2 mb-0"></p>
 
                             <div id="delivery-zone-info" class="mt-3 d-none">
-                                <div class="ck-delivery-card d-flex align-items-center justify-content-between">
-                                    <div class="ck-delivery-left">
-                                        <div class="ck-delivery-icon ck-delivery-icon--standard">
-                                            <i class="bi bi-geo-alt-fill"></i>
+                                <div class="ck-delivery-card">
+                                    <div class="ck-delivery-card-header d-flex align-items-center justify-content-between">
+                                        <div class="ck-delivery-left d-flex align-items-center gap-2">
+                                            <div class="ck-delivery-icon ck-delivery-icon--standard">
+                                                <i class="bi bi-geo-alt-fill"></i>
+                                            </div>
+                                            <div>
+                                                <span class="ck-delivery-title" id="dz-zone-name">Delivery</span>
+                                                <small class="ck-delivery-desc text-muted" id="dz-breakdown"></small>
+                                            </div>
                                         </div>
-                                        <div>
-                                            <span class="ck-delivery-title" id="dz-zone-name">Delivery</span>
-                                            <small class="ck-delivery-desc" id="dz-breakdown"></small>
-                                        </div>
+                                        <span class="ck-delivery-price" id="dz-price">₦0</span>
                                     </div>
-                                    <span class="ck-delivery-price" id="dz-price">₦0</span>
+                                    <div class="ck-delivery-explain mt-2 pt-2 border-top">
+                                        <div class="row g-2 small text-muted">
+                                            <div class="col-6"><i class="bi bi-box-seam me-1"></i>Item size: <strong id="dz-size" class="text-body">—</strong></div>
+                                            <div class="col-6"><i class="bi bi-rulers me-1"></i>Distance: <strong id="dz-distance" class="text-body">—</strong></div>
+                                            <div class="col-6"><i class="bi bi-cash-coin me-1"></i>Base price: <strong id="dz-base" class="text-body">—</strong></div>
+                                            <div class="col-6"><i class="bi bi-arrow-up-right me-1"></i>Zone multiplier: <strong id="dz-mult" class="text-body">—</strong></div>
+                                        </div>
+                                        <p class="ck-delivery-note small text-muted mb-0 mt-2">
+                                            <i class="bi bi-info-circle me-1"></i>
+                                            Price = base price × size multiplier × distance zone multiplier, rounded to the nearest step. Nearer customers pay less.
+                                        </p>
+                                    </div>
                                 </div>
                             </div>
 
@@ -246,13 +269,21 @@
                             <!-- Items List -->
                             {% if is_multi_vendor %}
                                 {% for store_id, group_data in vendor_groups.items %}
-                                <div class="mb-4">
-                                    <div class="d-flex align-items-center justify-content-between mb-2">
-                                        <h6 class="ck-vendor-group-title mb-0">{{ group_data.store.name }}</h6>
-                                        <small class="text-muted">Delivers from {{ group_data.store.delivery_settings.base_state }}, {{ group_data.store.delivery_settings.base_lga }}</small>
-                                        <span class="badge bg-light text-dark">₦{{ group_data.subtotal }}</span>
+                                <div class="ck-vendor-card">
+                                    <div class="ck-vendor-card-header ck-vendor-card-header--accordion" data-vendor-id="{{ store_id }}">
+                                        <div class="ck-vendor-card-title">
+                                            <span class="ck-vendor-card-icon"><i class="bi bi-shop"></i></span>
+                                            <div class="ck-vendor-card-heading">
+                                                <h6 class="ck-vendor-card-name">{{ group_data.store.name }}</h6>
+                                                <small class="ck-vendor-card-meta">Delivers from {{ group_data.store.delivery_settings.base_state }}, {{ group_data.store.delivery_settings.base_lga }}{% if group_data.store.delivery_settings.base_city %}, {{ group_data.store.delivery_settings.base_city }}{% endif %}</small>
+                                            </div>
+                                        </div>
+                                        <span class="ck-vendor-card-subtotal" id="ck-vendor-subtotal-{{ store_id }}">₦{{ group_data.subtotal }}</span>
+                                        <button type="button" class="ck-vendor-toggle" aria-expanded="true" aria-controls="ck-vendor-items-{{ store_id }}">
+                                            <i class="bi bi-chevron-down"></i>
+                                        </button>
                                     </div>
-                                    <div class="checkout-items ck-items-list mb-2">
+                                    <div class="ck-vendor-items-wrap" id="ck-vendor-items-{{ store_id }}">
                                         {% for item in group_data.items %}
                                         <div class="ck-item">
                                             <div class="ck-item-img">
@@ -275,9 +306,10 @@
                                         </div>
                                         {% endfor %}
                                     </div>
-                                    <div class="d-flex align-items-center justify-content-between text-muted small">
-                                        <span>Delivery ({{ group_data.store.name }})</span>
+                                    <div class="ck-vendor-delivery d-flex justify-content-between align-items-center">
+                                        <span class="text-muted small">Delivery</span>
                                         <span data-vendor-delivery="{{ group_data.store.pk }}">₦{{ group_data.delivery_fee|default:"0.00" }}</span>
+                                    </div>
                                     </div>
                                 </div>
                                 {% endfor %}
@@ -436,6 +468,7 @@
             // Zone-based delivery: State -> LGA -> calculated price
             const stateSel = document.getElementById('delivery_state');
             const lgaSel = document.getElementById('delivery_lga');
+            const townSel = document.getElementById('delivery_town');
             const lgaReadonly = document.getElementById('ck-lga-readonly');
             const zoneInfo = document.getElementById('delivery-zone-info');
             const zoneName = document.getElementById('dz-zone-name');
@@ -443,7 +476,6 @@
             const zonePrice = document.getElementById('dz-price');
             const unavailableBox = document.getElementById('delivery-unavailable');
             const unavailableMsg = document.getElementById('du-message');
-            let allCities = [];
 
             let deliveryFee = 0;
             let deliveryBlocked = false;
@@ -489,9 +521,38 @@
                 }
             }
 
+            async function loadTowns(state, lga, keepTown) {
+                if (!townSel) return;
+                townSel.disabled = true;
+                townSel.innerHTML = '<option value="">Loading...</option>';
+                if (!state || !lga) {
+                    townSel.innerHTML = '<option value="">Select town (optional)</option>';
+                    townSel.disabled = false;
+                    return;
+                }
+                try {
+                    const params = new URLSearchParams({state, lga});
+                    const res = await fetch(`/delivery/towns/by-lga/?${params.toString()}`);
+                    const data = await res.json();
+                    townSel.innerHTML = '<option value="">Select town (optional)</option>';
+                    (data.towns || []).forEach(item => {
+                        const opt = document.createElement('option');
+                        opt.value = item;
+                        opt.textContent = item;
+                        townSel.appendChild(opt);
+                    });
+                    townSel.disabled = false;
+                    if (keepTown) townSel.value = keepTown;
+                } catch (err) {
+                    townSel.innerHTML = '<option value="">Could not load towns</option>';
+                    townSel.disabled = false;
+                }
+            }
+
             async function priceDelivery() {
                 const state = stateSel ? stateSel.value : '';
                 const lga = lgaSel ? lgaSel.value : '';
+                const town = townSel ? townSel.value : '';
 
                 if (!state || !lga) {
                     zoneInfo.classList.add('d-none');
@@ -507,6 +568,7 @@
                 // The server resolves the exact LGA coordinates and distance
                 // again, so the displayed and charged prices remain identical.
                 const params = new URLSearchParams({ state, lga });
+                if (town) params.set('town', town);
 
                 try {
                     const res = await fetch(`/delivery/quote/?${params.toString()}&_=${Date.now()}`, {cache: 'no-store'});
@@ -530,6 +592,15 @@
                     if (data.matched) breakdown += ` - ${data.matched} (via ${data.source})`;
                     zoneBreakdown.textContent = breakdown;
                     zonePrice.textContent = formatNaira(data.amount);
+                    // Populate explain fields
+                    const sizeEl = document.getElementById('dz-size');
+                    const distEl = document.getElementById('dz-distance');
+                    const baseEl = document.getElementById('dz-base');
+                    const multEl = document.getElementById('dz-mult');
+                    if (sizeEl) sizeEl.textContent = (data.size || '—').charAt(0).toUpperCase() + (data.size || '').slice(1);
+                    if (distEl) distEl.textContent = data.distance_km ? `${data.distance_km} km` : '—';
+                    if (baseEl) baseEl.textContent = data.base_price ? formatNaira(data.base_price) : '—';
+                    if (multEl) multEl.textContent = data.zone_multiplier || '—';
                     unavailableBox.classList.add('d-none');
                     zoneInfo.classList.remove('d-none');
                     deliveryFee = parseFloat(data.amount) || 0;
@@ -555,18 +626,28 @@
                 stateSel.addEventListener('change', () => {
                     loadLGAs(stateSel.value, '').then(() => {
                         if (lgaSel) lgaSel.value = '';
+                        if (townSel) townSel.innerHTML = '<option value="">Select town (optional)</option>';
                         hideDerivedLga();
                         priceDelivery();
                     });
                 });
             }
             if (lgaSel) {
-                lgaSel.addEventListener('change', priceDelivery);
+                lgaSel.addEventListener('change', () => {
+                    loadTowns(stateSel.value, lgaSel.value).then(() => {
+                        priceDelivery();
+                    });
+                });
+            }
+            if (townSel) {
+                townSel.addEventListener('change', priceDelivery);
             }
 
-            // Re-price on load if a destination was already chosen (e.g. back nav).
-            if (stateSel && stateSel.value && lgaSel && lgaSel.value) {
-                loadLGAs(stateSel.value, lgaSel.value).then(priceDelivery);
+            // Re-price on load if a state/LGA was already chosen (e.g. back nav).
+            if (stateSel && lgaSel && stateSel.value && lgaSel.value) {
+                loadTowns(stateSel.value, lgaSel.value).then(() => {
+                    priceDelivery();
+                });
             }
 
             // Expose to the Paystack flow, which lives in a separate script block.
@@ -598,9 +679,22 @@
                 if (typeof setMobileCTALabel === 'function') {
                     setMobileCTALabel(paystackRadio && paystackRadio.checked ? 'Pay Now' : 'Confirm Order');
                 }
-            }
-
-// Toggle payment method UI + update mobile CTA labels
+             }
+ 
+             function showDerivedLga(lga) {
+                 const el = document.getElementById('ck-lga-readonly');
+                 if (!el) return;
+                 if (lga) {
+                     el.textContent = 'Delivery LGA (resolved): ' + lga;
+                     el.classList.remove('d-none');
+                 } else {
+                     el.classList.add('d-none');
+                 }
+             }
+             function hideDerivedLga() {
+                 const el = document.getElementById('ck-lga-readonly');
+                 if (el) el.classList.add('d-none');
+             }
     function togglePaymentUI() {
         if (!paystackRadio) return;
 
@@ -948,4 +1042,69 @@
     })();
 </script>
 {% endif %}
+<script>
+(function () {
+    'use strict';
+    function initVendorAccordion() {
+        document.querySelectorAll('.ck-vendor-card-header--accordion').forEach(function (header) {
+            const card = header.closest('.ck-vendor-card');
+            const itemsWrap = card.querySelector('.ck-vendor-items-wrap');
+            const toggle = header.querySelector('.ck-vendor-toggle');
+            const vendorId = header.dataset.vendorId || header.getAttribute('data-vendor-id');
+
+            // Initialize: if the items wrap has no visible children, collapse it by default
+            if (itemsWrap.children.length === 0) {
+                itemsWrap.classList.add('collapsed');
+                if (toggle) toggle.setAttribute('aria-expanded', 'false');
+            }
+
+            function toggleAccordion() {
+                // Read state from the toggle button (which carries aria-expanded)
+                const currentlyExpanded = toggle ? toggle.getAttribute('aria-expanded') === 'true' : false;
+                const willBeExpanded = !currentlyExpanded;
+
+                if (toggle) {
+                    toggle.setAttribute('aria-expanded', willBeExpanded ? 'true' : 'false');
+                }
+                itemsWrap.classList.toggle('collapsed', !willBeExpanded);
+
+                // Adjust chevron via inline style on the icon (overrides CSS class)
+                const icon = toggle ? toggle.querySelector('.bi') : null;
+                if (icon) {
+                    icon.style.transition = 'transform 200ms ease';
+                    icon.style.transform = willBeExpanded ? 'rotate(0deg)' : 'rotate(180deg)';
+                }
+
+                // Adjust max-height for smooth content reveal
+                if (willBeExpanded) {
+                    itemsWrap.style.maxHeight = itemsWrap.scrollHeight + 'px';
+                } else {
+                    itemsWrap.style.maxHeight = 0;
+                }
+            }
+
+            // Bind click to the toggle button (and header for whole-area activation)
+            if (toggle) {
+                toggle.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    toggleAccordion();
+                });
+            }
+            header.addEventListener('click', toggleAccordion);
+            // Also close on ESC key while focused
+            header.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') {
+                    toggleAccordion();
+                }
+            });
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initVendorAccordion);
+    } else {
+        initVendorAccordion();
+    }
+})();
+</script>
 {% endblock %}

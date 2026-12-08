@@ -1,5 +1,5 @@
 /* Floating live-chat widget
-   Loaded on non-admin pages from base.html. Keep class/ID hooks stable:
+   Loaded from base.html. Keep class/ID hooks stable:
    JS depends on fc-* classes and #fcPanel/#fcFab/#fcMessagesBody etc. */
 
 :root {
@@ -51,13 +51,15 @@
 /* ── Panel ── */
 .fc-panel {
   position: fixed;
-  top: 76px;
+  --fc-panel-offset: clamp(180px, 22vh, 200px);
+  --fc-panel-available-height: calc(100dvh - var(--fc-panel-offset) - 16px);
+  top: var(--fc-panel-offset);
   right: 16px;
   z-index: 199999;
   width: min(400px, calc(100vw - 24px));
-  height: min(680px, calc(100dvh - 92px));
-  min-height: min(440px, calc(100dvh - 92px));
-  max-height: calc(100dvh - 92px);
+  height: min(680px, var(--fc-panel-available-height));
+  min-height: min(440px, var(--fc-panel-available-height));
+  max-height: var(--fc-panel-available-height);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -341,6 +343,26 @@
   word-break: break-word;
   box-shadow: 0 1px 1px rgba(15,23,42,0.03);
 }
+.fc-msg-context {
+  margin-bottom: 4px;
+  color: var(--fc-muted);
+  font-size: .64rem;
+  font-weight: 750;
+  letter-spacing: .035em;
+  text-transform: uppercase;
+}
+.fc-msg-customer .fc-msg-context { color: rgba(255,255,255,.78); }
+.fc-context-notice {
+  align-self: center;
+  max-width: 90%;
+  padding: 6px 10px;
+  border: 1px solid var(--fc-border);
+  border-radius: 999px;
+  background: var(--fc-bg-subtle);
+  color: var(--fc-muted);
+  font-size: .7rem;
+  text-align: center;
+}
 .fc-msg-customer {
   align-self: flex-end;
   color: #fff;
@@ -513,33 +535,101 @@
 }
 .fc-teaser-cta:hover { background: var(--fc-accent-soft-2); }
 
+/* ── Admin chat context ── */
+.fc-chat-mode-switcher {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px 2px;
+  flex: 0 0 auto;
+}
+.fc-chat-mode-label {
+  margin-right: 2px;
+  color: var(--fc-muted);
+  font-size: .68rem;
+  font-weight: 750;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.fc-chat-mode-btn {
+  appearance: none;
+  border: 1px solid var(--fc-border);
+  border-radius: 999px;
+  background: var(--fc-bg-subtle);
+  color: var(--fc-muted);
+  padding: 5px 10px;
+  font: inherit;
+  font-size: .73rem;
+  font-weight: 700;
+  line-height: 1.1;
+  cursor: pointer;
+  transition: background var(--fc-transition), border-color var(--fc-transition), color var(--fc-transition);
+}
+.fc-chat-mode-btn:hover { border-color: var(--fc-border-strong); color: var(--fc-text); }
+.fc-chat-mode-btn.is-active {
+  border-color: var(--fc-accent);
+  background: var(--fc-accent);
+  color: #fff;
+}
+.fc-chat-mode-btn:focus-visible { outline: 3px solid rgba(184, 137, 69, .55); outline-offset: 2px; }
+
 /* ── Assistant guidance (loaded by chat-assistant-guidance.js) ── */
+.fc-assistant-guidance-controls {
+  display: flex;
+  justify-content: flex-end;
+  padding: 4px 16px 0;
+  flex: 0 0 auto;
+}
+.fc-assistant-guidance-toggle {
+  appearance: none;
+  border: 1px solid var(--fc-border);
+  border-radius: 999px;
+  background: var(--fc-bg-subtle);
+  color: var(--fc-muted);
+  padding: 4px 10px;
+  font: inherit;
+  font-size: .72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fc-assistant-guidance-toggle:hover {
+  border-color: var(--fc-border-strong);
+  color: var(--fc-text);
+}
+.fc-assistant-guidance-toggle:focus-visible {
+  outline: 3px solid rgba(184, 137, 69, .55);
+  outline-offset: 2px;
+}
 .fc-assistant-guidance {
   flex: 0 0 auto;
   min-height: 0;
-  max-height: min(34vh, 230px);
+  max-height: min(42vh, 310px);
   overflow-y: auto;
   overscroll-behavior: contain;
   margin: 12px 14px 0;
-  padding: 12px;
-  border: 1px solid #ece6da;
-  border-radius: 14px;
-  background: linear-gradient(180deg, #fffdfa, #f8f5ef);
+  padding: 14px;
+  border: 1px solid #e8dfd0;
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at top right, rgba(213,182,110,.18), transparent 40%),
+    linear-gradient(150deg, #fffdfa, #f7f2e9);
   color: #1f2937;
   font-size: .84rem;
+  box-shadow: 0 8px 22px rgba(48, 36, 20, .08);
   scrollbar-width: thin;
   scrollbar-color: #cfc4b1 transparent;
 }
-.fc-assistant-heading { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.fc-assistant-guidance[hidden] { display: none; }
+.fc-assistant-heading { display: flex; align-items: center; gap: 10px; min-width: 0; padding-bottom: 10px; border-bottom: 1px solid rgba(133, 104, 57, .15); }
 .fc-assistant-mark {
-  width: 34px; height: 34px; flex: 0 0 34px; display: grid; place-items: center;
-  border-radius: 10px; background: linear-gradient(145deg, #382018, #7d4a2d);
-  color: #f7dfaa; font-size: .76rem; font-weight: 800;
+  width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center;
+  border-radius: 12px; background: linear-gradient(145deg, #382018, #8b5a2c);
+  color: #f7dfaa; font-size: .92rem; font-weight: 800;
 }
 .fc-assistant-heading-copy { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .fc-assistant-eyebrow { color: #8a7354; font-size: .62rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
-.fc-assistant-title { margin: 0; color: #28231d; font-size: .88rem; font-weight: 750; line-height: 1.25; }
-.fc-assistant-count { padding: 4px 8px; border-radius: 999px; background: #f1e8d8; color: #654d29; font-size: .67rem; font-weight: 750; white-space: nowrap; }
+.fc-assistant-title { margin: 2px 0 0; color: #28231d; font-size: .98rem; font-weight: 800; line-height: 1.25; }
+.fc-assistant-count { padding: 5px 9px; border: 1px solid #e4d4b8; border-radius: 999px; background: #f7edda; color: #654d29; font-size: .64rem; font-weight: 800; letter-spacing: .04em; white-space: nowrap; }
 .fc-assistant-featured { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; margin-top: 10px; padding: 10px; border: 1px solid #ebe4d8; border-left: 3px solid #b88945; border-radius: 10px; background: rgba(255,255,255,.72); }
 .fc-assistant-task-copy { min-width: 0; }
 .fc-assistant-task-title { display: block; color: #30291f; font-size: .8rem; font-weight: 750; line-height: 1.35; }
@@ -559,16 +649,22 @@
 .fc-assistant-task-row { display: flex; justify-content: space-between; gap: 10px; padding: 9px 10px; border: 1px solid #ebe7df; border-radius: 10px; background: rgba(255,255,255,.72); }
 .fc-assistant-task-row a { align-self: center; color: #65452c; font-size: .72rem; font-weight: 750; white-space: nowrap; }
 .fc-assistant-empty { margin: 10px 0 0; color: #655e54; font-size: .78rem; line-height: 1.45; }
-.fc-assistant-tour-view { margin-top: 10px; padding-top: 10px; border-top: 1px solid #e8e1d5; }
+.fc-assistant-tour-view { margin-top: 10px; padding-top: 10px; }
 .fc-assistant-tour-top { display: flex; justify-content: space-between; gap: 8px; }
-.fc-assistant-tour-label { color: #8a7354; font-size: .62rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
-.fc-assistant-tour-progress { color: #71685c; font-size: .72rem; font-weight: 700; }
-.fc-assistant-progress-track { height: 4px; margin-top: 6px; overflow: hidden; border-radius: 999px; background: #e9e3d8; }
+.fc-assistant-tour-label { color: #8a7354; font-size: .61rem; font-weight: 850; letter-spacing: .11em; text-transform: uppercase; }
+.fc-assistant-progress-track { height: 5px; margin-top: 7px; overflow: hidden; border-radius: 999px; background: #e9e3d8; }
 .fc-assistant-progress-value { height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ad7b37, #d5b66e); transition: width .2s ease; }
-.fc-assistant-tour-title { display: block; margin-top: 10px; color: #30291f; font-size: .84rem; font-weight: 750; }
+.fc-assistant-step-heading { display: flex; align-items: flex-start; gap: 9px; margin-top: 12px; }
+.fc-assistant-step-index { display: grid; width: 28px; height: 28px; flex: 0 0 28px; place-items: center; border: 1px solid #e4d4b8; border-radius: 9px; background: #f7edda; color: #76552a; font-size: .69rem; font-weight: 850; }
+.fc-assistant-tour-title { display: block; margin: 2px 0 0; color: #30291f; font-size: .94rem; font-weight: 800; line-height: 1.3; }
+.fc-assistant-step-detail { margin: 5px 0 0 37px; color: #5f574c; font-size: .78rem; line-height: 1.5; }
 .fc-assistant-tour-actions, .fc-assistant-tour-controls { display: flex; gap: 8px; margin-top: 10px; }
 .fc-assistant-tour-actions { justify-content: space-between; }
-.fc-assistant-tour-controls button { min-width: 72px; }
+.fc-assistant-tour-controls { justify-content: space-between; padding-top: 9px; border-top: 1px solid rgba(133, 104, 57, .15); }
+.fc-assistant-tour-controls button { min-width: 82px; }
+.fc-assistant-tour-controls button:last-child:not(:disabled) { background: linear-gradient(135deg, #8b5a2c, #56301f); border-color: #684128; color: #fff; }
+.fc-assistant-tour-controls button:last-child:not(:disabled):hover { background: linear-gradient(135deg, #9b6938, #70472f); }
+.fc-assistant-guidance button:focus-visible, .fc-assistant-guidance a:focus-visible { outline: 3px solid rgba(184, 137, 69, .55); outline-offset: 2px; }
 .fc-assistant-tour-controls button:disabled { opacity: .55; cursor: default; }
 
 /* ── Dark mode ── */
@@ -588,12 +684,18 @@
 [data-theme="dark"] .fc-messages-body { background: linear-gradient(180deg, #171a21, #131720); }
 [data-theme="dark"] .fc-msg-admin { background: #232836; color: #f3f4f6; border-color: rgba(255,255,255,0.06); }
 [data-theme="dark"] .fc-msg-admin .fc-msg-meta { color: #b4bcc8; }
+[data-theme="dark"] .fc-msg-admin .fc-msg-context { color: #c3cad5; }
+[data-theme="dark"] .fc-context-notice { background: #202633; color: #c3cad5; border-color: rgba(255,255,255,0.12); }
 [data-theme="dark"] .fc-msg-sender { color: #d9c3a3; }
 [data-theme="dark"] .fc-messages-footer,
 [data-theme="dark"] .fc-start-screen { background: var(--fc-bg); }
 [data-theme="dark"] .fc-start-screen { background: linear-gradient(180deg, #1b2029, #171a21 140px); }
 [data-theme="dark"] .fc-welcome-banner { background: #202633; border-color: rgba(255,255,255,0.07); color: #d7dde5; }
 [data-theme="dark"] .fc-welcome-banner strong { color: #f9fafb; }
+[data-theme="dark"] .fc-chat-mode-label { color: #c3cad5; }
+[data-theme="dark"] .fc-chat-mode-btn { background: #202633; border-color: rgba(255,255,255,0.12); color: #d7dde5; }
+[data-theme="dark"] .fc-chat-mode-btn:hover { border-color: rgba(255,255,255,0.28); color: #fff; }
+[data-theme="dark"] .fc-chat-mode-btn.is-active { background: #8b5a2c; border-color: #b88945; color: #fff; }
 [data-theme="dark"] .fc-form-label { color: #d7dde5; }
 [data-theme="dark"] .fc-form-input,
 [data-theme="dark"] .fc-form-select,
@@ -608,9 +710,12 @@
 [data-theme="dark"] .fc-teaser-close { color: #98a2b3; }
 [data-theme="dark"] .fc-teaser-close:hover { background: rgba(255,255,255,0.08); color: #fff; }
 [data-theme="dark"] .fc-teaser-cta { background: rgba(139,115,85,0.22); color: #f0dfc8; }
-[data-theme="dark"] .fc-assistant-guidance { background: linear-gradient(180deg, #252018, #201c16); border-color: #4a4032; color: #f3efe7; }
+[data-theme="dark"] .fc-assistant-guidance { background: radial-gradient(circle at top right, rgba(184,137,69,.13), transparent 40%), linear-gradient(150deg, #252018, #201c16); border-color: #4a4032; color: #f3efe7; }
 [data-theme="dark"] .fc-assistant-title, [data-theme="dark"] .fc-assistant-task-title, [data-theme="dark"] .fc-assistant-tour-title { color: #f1e8d8; }
 [data-theme="dark"] .fc-assistant-task-detail, [data-theme="dark"] .fc-assistant-step-detail, [data-theme="dark"] .fc-assistant-empty, [data-theme="dark"] .fc-assistant-tour-progress { color: #c3b9a8; }
+[data-theme="dark"] .fc-assistant-count, [data-theme="dark"] .fc-assistant-step-index { background: #332b20; border-color: #59472f; color: #ecd4a7; }
+[data-theme="dark"] .fc-assistant-heading, [data-theme="dark"] .fc-assistant-tour-controls { border-color: rgba(235, 213, 174, .16); }
+[data-theme="dark"] .fc-assistant-progress-track { background: #38342d; }
 [data-theme="dark"] .fc-assistant-featured, [data-theme="dark"] .fc-assistant-task-row { background: rgba(20,19,16,.45); border-color: #494235; }
 [data-theme="dark"] .fc-assistant-count { background: #3a3021; color: #eed29b; }
 [data-theme="dark"] .fc-assistant-secondary, [data-theme="dark"] .fc-assistant-tour-controls button { background: #292720; border-color: #514a3e; color: #e7dece; }
@@ -620,30 +725,38 @@
 /* ── Responsive ── */
 @media (max-width: 767px) {
   .fc-panel {
-    top: auto;
+    --fc-panel-offset: max(200px, 24dvh);
+    --fc-panel-available-height: calc(100dvh - var(--fc-panel-offset));
+    top: var(--fc-panel-offset);
     right: 0;
-    bottom: 0;
+    bottom: auto;
     left: 0;
     width: 100vw;
     max-width: 100vw;
-    height: min(86dvh, 720px);
-    min-height: min(420px, 84dvh);
-    max-height: calc(100dvh - env(safe-area-inset-top, 0px));
+    height: min(680px, var(--fc-panel-available-height));
+    min-height: min(360px, var(--fc-panel-available-height));
+    max-height: var(--fc-panel-available-height);
     border-radius: 20px 20px 0 0;
-    transform-origin: bottom center;
-    transform: translateY(16px);
+    transform-origin: top center;
+    transform: translateY(-8px);
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
   .fc-panel.open { transform: translateY(0); }
   .fc-teaser { display: none; }
   .fc-panel-header { padding: 14px 14px 12px; }
+  .fc-chat-mode-switcher { padding-inline: 14px; }
   .fc-start-screen, .fc-messages-body, .fc-messages-footer { padding-left: 14px; padding-right: 14px; }
 }
 @media (max-width: 420px) {
-  .fc-assistant-guidance { max-height: min(40dvh, 280px); margin-inline: 12px; }
+  .fc-assistant-guidance { max-height: min(44dvh, 330px); margin-inline: 12px; }
+  .fc-chat-mode-switcher { padding-inline: 12px; }
+  .fc-assistant-guidance-controls { padding-inline: 12px; }
   .fc-assistant-featured { grid-template-columns: minmax(0,1fr); }
   .fc-assistant-featured .fc-assistant-task-link { justify-self: start; }
   .fc-assistant-actions > * { flex: 1 1 0; }
+  .fc-assistant-tour-actions { align-items: stretch; }
+  .fc-assistant-tour-actions > * { flex: 1 1 0; }
+  .fc-assistant-tour-actions .fc-assistant-task-link { white-space: normal; text-align: center; }
 }
 @media (prefers-reduced-motion: reduce) {
   .fc-panel, .fc-teaser, .fc-close-btn, .fc-send-first-btn, .fc-reply-send-btn,

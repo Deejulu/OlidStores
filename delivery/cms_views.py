@@ -17,9 +17,11 @@ from .models import (
     DeliveryPricingSettings,
     DeliveryState,
     DeliveryZone,
-    MajorCity,
     StoreDeliveryBand,
     StoreDeliverySettings,
+    StoreDeliveryState,
+    StoreTownDelivery,
+    Town,
 )
 
 
@@ -51,6 +53,44 @@ def cms_delivery_settings(request):
     recalc = False
 
     if request.method == 'POST':
+        if 'save_delivery_states' in request.POST:
+            wanted = set(request.POST.getlist('delivery_states'))
+            StoreDeliveryState.objects.filter(store=settings_obj.store).delete()
+            for state_name in wanted:
+                if DeliveryState.objects.filter(name__iexact=state_name, is_active=True).exists():
+                    StoreDeliveryState.objects.create(
+                        store=settings_obj.store,
+                        name=state_name,
+                        is_active=True,
+                    )
+            messages.success(request, 'Saved. Your additional delivery states are updated.')
+            return redirect(request.POST.get('next') or 'admin_dashboard:content_manage')
+
+        if 'save_delivery_towns' in request.POST:
+            coverage_states = set(
+                StoreDeliveryState.objects.filter(
+                    store=settings_obj.store, is_active=True,
+                ).values_list('name', flat=True)
+            )
+            coverage_states.add(settings_obj.base_state)
+
+            wanted_ids = set(request.POST.getlist('delivery_towns'))
+            allowed = Town.objects.filter(
+                pk__in=wanted_ids,
+                city__state__in=coverage_states,
+                is_active=True,
+                is_reviewed=True,
+                needs_decision=False,
+            )
+
+            StoreTownDelivery.objects.filter(store=settings_obj.store).delete()
+            StoreTownDelivery.objects.bulk_create([
+                StoreTownDelivery(store=settings_obj.store, town=town, is_active=True)
+                for town in allowed
+            ])
+            messages.success(request, 'Saved. Your covered towns are updated.')
+            return redirect(request.POST.get('next') or 'admin_dashboard:content_manage')
+
         base_state = (request.POST.get('base_state') or '').strip()
         base_lga = (request.POST.get('base_lga') or '').strip()
         base_city = (request.POST.get('base_city') or '').strip()
@@ -76,6 +116,18 @@ def cms_delivery_settings(request):
             messages.error(
                 request,
                 f'"{base_lga}" is not a known LGA in {base_state}.',
+            )
+        elif base_city and not Town.objects.filter(
+            city__state__iexact=base_state,
+            lga__lga__iexact=base_lga,
+            name__iexact=base_city,
+            is_active=True,
+            is_reviewed=True,
+            needs_decision=False,
+        ).exists():
+            messages.error(
+                request,
+                f'"{base_city}" is not a reviewed town in {base_lga}, {base_state}.',
             )
         else:
             settings_obj.base_state = base_state
@@ -126,16 +178,81 @@ def cms_delivery_settings(request):
         ).order_by('lga').values_list('lga', flat=True)
     )
     cities = list(
-        MajorCity.objects.filter(
-            state__iexact=settings_obj.base_state
-        ).order_by('city').values_list('city', flat=True)
+        Town.objects.filter(
+            city__state__iexact=settings_obj.base_state,
+            lga__lga__iexact=settings_obj.base_lga,
+            is_active=True,
+            is_reviewed=True,
+            needs_decision=False,
+        ).order_by('sort_order', 'name').values_list('name', flat=True)
     )
+
+    # Extra states the shop delivers to (in addition to base state).
+    cms_delivery_states = set(
+        StoreDeliveryState.objects.filter(
+            store=settings_obj.store, is_active=True
+        ).values_list('name', flat=True)
+    )
+    coverage_states = set(cms_delivery_states)
+    coverage_states.add(settings_obj.base_state)
+
+    # Towns grouped by state then LGA, for the "Towns you deliver to" section.
+    cms_towns = list(
+        Town.objects.filter(
+            city__state__in=coverage_states,
+            is_active=True,
+            is_reviewed=True,
+            needs_decision=False,
+        ).select_related('city', 'lga').order_by(
+            'city__state', 'lga__lga', 'city__sort_order', 'sort_order', 'name'
+        )
+    )
+    cms_town_groups = []
+    base_lga_lower = (settings_obj.base_lga or '').lower()
+    for state_name in sorted(coverage_states, key=lambda value: value.lower()):
+        state_lgas = []
+        state_towns = [town for town in cms_towns if town.city.state == state_name]
+        for town in state_towns:
+            lga_name = town.lga.lga
+            group = next((item for item in state_lgas if item['lga'] == lga_name), None)
+            if group is None:
+                group = {
+                    'lga': lga_name,
+                    'towns': [],
+                    'is_base_lga': lga_name.lower() == base_lga_lower,
+                }
+                state_lgas.append(group)
+            group['towns'].append(town)
+        cms_town_groups.append({
+            'state': state_name,
+            'is_base': state_name.lower() == (settings_obj.base_state or '').lower(),
+            'lgas': state_lgas,
+        })
+
+    cms_covered_towns = set(
+        StoreTownDelivery.objects.filter(
+            store=settings_obj.store, is_active=True,
+        ).values_list('town_id', flat=True)
+    )
+    if settings_obj.base_state and settings_obj.base_lga and settings_obj.base_city:
+        base_town = Town.objects.filter(
+            city__state__iexact=settings_obj.base_state,
+            lga__lga__iexact=settings_obj.base_lga,
+            name__iexact=settings_obj.base_city,
+            is_active=True,
+        ).first()
+        if base_town:
+            cms_covered_towns.add(base_town.pk)
 
     return render(request, 'delivery/_cms_checkout_block.html', {
         'delivery_settings': settings_obj,
         'base_label': base_location_label(settings_obj),
         'cms_states': states,
         'cms_active_states': active,
+        'cms_delivery_states': cms_delivery_states,
+        'cms_towns': cms_towns,
+        'cms_town_groups': cms_town_groups,
+        'cms_covered_towns': cms_covered_towns,
         'cms_base_lgas': lgas,
         'cms_base_cities': cities,
         'zones': StoreDeliveryBand.objects.filter(store=settings_obj.store),

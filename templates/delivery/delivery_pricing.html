@@ -103,12 +103,12 @@
                 </div>
                 <div class="col-md-2">
                     <label class="form-label fw-semibold">Base price</label>
-                    <input type="number" name="base_price" class="dp-input" step="50" min="0"
+                    <input type="number" name="base_price" class="dp-input" step="1" min="0"
                            value="{{ delivery_settings.base_price|floatformat:0 }}">
                 </div>
                 <div class="col-md-2">
                     <label class="form-label fw-semibold">Round to</label>
-                    <input type="number" name="rounding_step" class="dp-input" step="10" min="1"
+                    <input type="number" name="rounding_step" class="dp-input" step="1" min="0"
                            value="{{ delivery_settings.rounding_step|floatformat:0 }}">
                 </div>
             </div>

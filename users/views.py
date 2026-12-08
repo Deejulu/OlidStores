@@ -55,6 +55,8 @@ def mark_notification_read(request, pk):
 @login_required
 def notifications_view(request):
 	"""Display all notifications for the logged-in user."""
+	from stores.notifications import cleanup_expired_notifications
+	cleanup_expired_notifications()
 	notifications = Notification.objects.filter(
 		models.Q(user=request.user) | models.Q(user__isnull=True)
 	).select_related('user').order_by('-created_at')
@@ -147,8 +149,8 @@ def customer_dashboard(request):
 
 @login_required
 def profile(request):
-    # Admins get their own profile page inside the admin dashboard
-    if getattr(request.user, 'role', None) == 'admin':
+    # Admins who are also superusers get their profile inside the admin dashboard.
+    if getattr(request.user, 'role', None) == 'admin' and request.user.is_superuser:
         return redirect('admin_dashboard:admin_profile')
 
     from users.models import Profile
@@ -194,13 +196,38 @@ def profile(request):
 
     from stores.scopes import vendor_store_for
     vendor_store = vendor_store_for(request.user)
-    
+
+    vendor_stats = None
+    if vendor_store:
+        from orders.models import Order
+        orders_qs = Order.objects.filter(store=vendor_store)
+        products_qs = vendor_store.products.all()
+        vendor_stats = {
+            'products_total': products_qs.count(),
+            'products_in_stock': products_qs.filter(stock__gt=0).count(),
+            'products_low_stock': products_qs.filter(stock__lte=5).count(),
+            'orders_total': orders_qs.count(),
+            'orders_pending': orders_qs.filter(status='Pending').count(),
+            'orders_processing': orders_qs.filter(status='Processing').count(),
+            'orders_needing_attention': orders_qs.filter(status__in=['Pending', 'Processing']).count(),
+            'orders_completed': orders_qs.filter(status__in=['Completed', 'Delivered']).count(),
+        }
+
+    from users.models import SecurityAnswer
+    security_answers = (
+        SecurityAnswer.objects.filter(user=request.user)
+        .select_related('question')
+        .order_by('question__question_key')
+    )
+
     return render(request, 'users/profile.html', {
         'form': form,
         'profile': profile_obj,
         'order_count': order_count,
         'wishlist_count': wishlist_count,
         'vendor_store': vendor_store,
+        'vendor_stats': vendor_stats,
+        'security_answers': security_answers,
     })
 
 @login_required

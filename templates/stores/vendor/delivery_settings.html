@@ -1,20 +1,90 @@
 {% extends "stores/vendor/_base.html" %}
 {% block panel %}
 <style>
-.dlv-card{background:#fff;border:1.5px solid #e5e7eb;border-radius:14px;padding:1.5rem;margin-bottom:1.25rem}
-.dlv-card h5{margin:0 0 .35rem;font-weight:700;color:#111827;display:flex;align-items:center;gap:.5rem}
-.dlv-hint{font-size:.85rem;color:#6b7280;margin-bottom:1.25rem}
-.dlv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1rem}
-.dlv-label{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#374151;margin-bottom:.35rem;display:block}
-.dlv-input{width:100%;padding:.55rem .7rem;border:1.5px solid #d1d5db;border-radius:9px;font-size:.9rem;background:#fff}
-.dlv-input:focus{outline:none;border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
-.dlv-btn{padding:.65rem 1.2rem;border-radius:10px;font-weight:600;border:none;cursor:pointer;font-size:.9rem;display:inline-flex;align-items:center;gap:.4rem}
-.dlv-btn-primary{background:#1f2937;color:#fff}
-.dlv-btn-ghost{background:#fff;color:#374151;border:1.5px solid #d1d5db}
-.dlv-table{width:100%;font-size:.85rem;border-collapse:collapse}
-.dlv-table th,.dlv-table td{padding:.5rem .6rem;border-bottom:1px solid #f3f4f6;text-align:left}
-.dlv-table th{font-size:.7rem;text-transform:uppercase;letter-spacing:.4px;color:#6b7280}
-.dlv-note{font-size:.78rem;color:#6b7280;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:.6rem .75rem;margin-top:.75rem}
+:root {
+    --dlv-gold: #D4AF37;
+    --dlv-gold-dark: #B8860B;
+    --dlv-bronze: #CD7F32;
+    --dlv-ink: #1f2937;
+    --dlv-ink-soft: #4b5563;
+    --dlv-line: #e5e7eb;
+    --dlv-surface: #fafaf9;
+    --dlv-surface-raised: #ffffff;
+    --dlv-tint: rgba(212,175,55,0.08);
+}
+.dlv-card {
+    background: linear-gradient(135deg, #fff 0%, #fafaf9 100%);
+    border: 1.5px solid var(--dlv-line);
+    border-radius: 16px;
+    padding: 1.75rem 1.5rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.04);
+    position: relative;
+    overflow: hidden;
+}
+.dlv-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--dlv-gold), var(--dlv-bronze));
+}
+.dlv-card h5 {
+    margin: 0 0 .35rem;
+    font-weight: 800;
+    color: var(--dlv-ink);
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    font-size: 1.1rem;
+}
+.dlv-card h5 i { color: var(--dlv-gold-dark); }
+.dlv-hint { font-size: .85rem; color: var(--dlv-ink-soft); margin-bottom: 1.25rem; }
+.dlv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; }
+.dlv-label { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--dlv-ink-soft); margin-bottom: .35rem; display: block; }
+.dlv-input {
+    width: 100%; padding: .6rem .75rem; border: 1.5px solid var(--dlv-line); border-radius: 10px;
+    font-size: .9rem; background: var(--dlv-surface-raised); transition: border-color .2s, box-shadow .2s;
+}
+.dlv-input:focus { outline: none; border-color: var(--dlv-gold); box-shadow: 0 0 0 3px rgba(212,175,55,.18); }
+.dlv-btn {
+    padding: .7rem 1.35rem; border-radius: 10px; font-weight: 700; border: none; cursor: pointer;
+    font-size: .9rem; display: inline-flex; align-items: center; gap: .45rem; transition: transform .15s, box-shadow .15s;
+}
+.dlv-btn-primary { background: linear-gradient(135deg, var(--dlv-gold), var(--dlv-bronze)); color: #1a1206; box-shadow: 0 4px 14px rgba(212,175,55,.35); }
+.dlv-btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(212,175,55,.45); color: #1a1206; }
+.dlv-btn-ghost { background: var(--dlv-surface-raised); color: var(--dlv-ink-soft); border: 1.5px solid var(--dlv-line); }
+.dlv-btn-ghost:hover { border-color: var(--dlv-gold); color: var(--dlv-gold-dark); }
+.dlv-table { width: 100%; font-size: .85rem; border-collapse: collapse; }
+.dlv-table th, .dlv-table td { padding: .55rem .65rem; border-bottom: 1px solid var(--dlv-line); text-align: left; }
+.dlv-table th { font-size: .7rem; text-transform: uppercase; letter-spacing: .5px; color: var(--dlv-ink-soft); background: var(--dlv-tint); }
+.dlv-note { font-size: .8rem; color: var(--dlv-ink-soft); background: var(--dlv-tint); border: 1px solid rgba(212,175,55,.25); border-radius: 10px; padding: .7rem .9rem; margin-top: .85rem; }
+.dlv-states { display: flex; flex-wrap: wrap; gap: .5rem; }
+.dlv-state { display: inline-flex; align-items: center; gap: .4rem; border: 1.5px solid var(--dlv-line); border-radius: 10px; padding: .5rem .75rem; font-size: .85rem; background: var(--dlv-surface-raised); transition: all .15s; }
+.dlv-state:has(input:disabled) { background: var(--dlv-tint); color: var(--dlv-ink-soft); }
+.dlv-state:has(input:checked) { border-color: var(--dlv-gold); background: var(--dlv-tint); }
+.dlv-state-base { background: rgba(103,232,249,.12); color: #0e7490; border-color: rgba(103,232,249,.4); }
+.dlv-town-state { border: 1.5px solid var(--dlv-line); border-radius: 12px; padding: 1rem; background: var(--dlv-surface-raised); margin-bottom: .75rem; }
+.dlv-town-state-heading { display: flex; align-items: center; margin-bottom: .65rem; font-size: .95rem; color: var(--dlv-ink); }
+.dlv-town-lga { border-top: 1px solid var(--dlv-line); padding-top: .6rem; margin-top: .6rem; }
+.dlv-town-lga .dlv-label { margin-bottom: .45rem; color: var(--dlv-ink-soft); }
+.dlv-fold-state { border: 1.5px solid var(--dlv-line); border-radius: 12px; background: var(--dlv-surface-raised); margin-bottom: .75rem; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.03); }
+.dlv-fold-state > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; padding: .85rem 1rem; font-weight: 700; color: var(--dlv-ink); background: linear-gradient(90deg, var(--dlv-tint), transparent); }
+.dlv-fold-state > summary::-webkit-details-marker { display: none; }
+.dlv-fold-state > summary::after { content: "+"; font-size: 1.1rem; color: var(--dlv-gold-dark); font-weight: 800; }
+.dlv-fold-state[open] > summary::after { content: "-"; }
+.dlv-fold-state-body { padding: .5rem 1rem 1rem; border-top: 1px solid var(--dlv-line); }
+.dlv-fold-lga { border: 1.5px solid var(--dlv-line); border-radius: 10px; margin-top: .6rem; overflow: hidden; background: var(--dlv-surface); }
+.dlv-fold-lga > summary { list-style: none; cursor: pointer; padding: .6rem .85rem; font-size: .85rem; font-weight: 700; color: var(--dlv-ink); background: var(--dlv-surface-raised); display: flex; justify-content: space-between; align-items: center; }
+.dlv-fold-lga > summary::-webkit-details-marker { display: none; }
+.dlv-fold-lga > summary::after { content: "+"; color: var(--dlv-gold-dark); font-weight: 800; }
+.dlv-fold-lga[open] > summary::after { content: "-"; }
+.dlv-fold-lga-body { padding: .75rem; }
+.dlv-entire-lga, .dlv-entire-state { font-size: .82rem; font-weight: 600; color: var(--dlv-ink-soft); }
+.dlv-entire-lga input, .dlv-entire-state input { accent-color: var(--dlv-gold); }
+.lga-coverage-badge { color: #10b981; font-weight: 700; font-size: .78rem; }
+.lga-town-count { color: var(--dlv-ink-soft); font-size: .78rem; }
+.dlv-wrap { max-width: 960px; }
 </style>
 
 <div class="dlv-wrap">
@@ -149,6 +219,85 @@
             </div>
         </form>
     </div>
+
+    <div class="dlv-card">
+        <h5><i class="bi bi-map"></i> Additional delivery states</h5>
+        <p class="dlv-hint">
+            Your base state is always included. Select any other states you can deliver to. This is optional.
+            Customers can only receive a quote for states enabled for your shop.
+        </p>
+        <form method="post" action="">
+            {% csrf_token %}
+            <input type="hidden" name="save_delivery_states" value="1">
+            <div class="dlv-states">
+            {% for s in cms_states %}
+            <label class="dlv-state">
+                <input type="checkbox" name="delivery_states" value="{{ s }}"
+                       {% if s in extra_states %}checked{% endif %}
+                       {% if s == delivery_settings.base_state %}disabled checked{% endif %}>
+                <span>{{ s }}{% if s == delivery_settings.base_state %} <small class="text-muted">(base)</small>{% endif %}</span>
+            </label>
+            {% endfor %}
+            </div>
+            <div class="mt-3"><button type="submit" class="dlv-btn dlv-btn-primary"><i class="bi bi-check-circle"></i> Save delivery states</button></div>
+        </form>
+    </div>
+
+    <div class="dlv-card">
+        <h5><i class="bi bi-signpost-split"></i> Towns you deliver to</h5>
+        <p class="dlv-hint">
+            Choose the towns this shop serves in your base state and your additional states.
+            If no town is selected, LGA-level delivery remains available.
+        </p>
+        <form method="post" action="">
+            {% csrf_token %}
+            <input type="hidden" name="save_delivery_towns" value="1">
+            {% for state_group in cms_town_groups %}
+            <details class="dlv-fold-state" {% if state_group.is_base %}open{% endif %}>
+                <summary>
+                    <span>{{ state_group.state }}</span>
+                    {% if state_group.is_base %}
+                    <span class="dlv-note" style="display:inline-block;margin:0 0 0 .5rem;padding:.15rem .45rem;">Base state</span>
+                    {% endif %}
+                    <label class="dlv-state dlv-entire-state" style="margin:0 0 0 auto;display:inline-flex;align-items:center;gap:0.3rem;font-size:0.8rem;" onclick="event.stopPropagation();">
+                        <input type="checkbox" class="entire-state-toggle" data-state="{{ state_group.state }}">
+                        <span>Entire state</span>
+                    </label>
+                </summary>
+                <div class="dlv-fold-state-body">
+                {% if state_group.lgas %}
+                    {% for lga_group in state_group.lgas %}
+                    <details class="dlv-fold-lga" {% if lga_group.is_base_lga %}open{% endif %}>
+                        <summary>
+                            <span>{{ lga_group.lga }}</span>
+                            <span class="lga-coverage-badge" style="display:none;color:#10b981;font-weight:700;"><i class="bi bi-check-circle-fill"></i> Entire LGA</span>
+                            <span class="lga-town-count">{{ lga_group.towns|length }} towns</span>
+                        </summary>
+                        <div class="dlv-fold-lga-body">
+                            <label class="dlv-state dlv-entire-lga" style="margin-bottom:0.5rem;">
+                                <input type="checkbox" class="entire-lga-toggle" data-lga="{{ lga_group.lga }}">
+                                <span>Deliver to entire LGA (all towns)</span>
+                            </label>
+                            <div class="dlv-states dlv-town-list">
+                            {% for town in lga_group.towns %}
+                            <label class="dlv-state {% if town.name == delivery_settings.base_city and lga_group.lga == delivery_settings.base_lga and state_group.state == delivery_settings.base_state %}dlv-state-base{% endif %}">
+                                <input type="checkbox" name="delivery_towns" value="{{ town.id }}"
+                                       {% if town.name == delivery_settings.base_city and lga_group.lga == delivery_settings.base_lga and state_group.state == delivery_settings.base_state %}checked disabled{% elif town.id in vendor_covered_towns %}checked{% endif %}>
+                                <span>{{ town.name }}{% if town.name == delivery_settings.base_city and lga_group.lga == delivery_settings.base_lga and state_group.state == delivery_settings.base_state %} <small class="text-muted">(base town)</small>{% endif %}</span>
+                            </label>
+                            {% endfor %}
+                            </div>
+                        </div>
+                    </details>
+                    {% endfor %}
+                {% endif %}
+                </div>
+            </details>
+            {% endfor %}
+            <div class="mt-3"><button type="submit" class="dlv-btn dlv-btn-primary"><i class="bi bi-check-circle"></i> Save covered towns</button></div>
+        </form>
+    </div>
+
 </div>
 
 <script>
@@ -170,5 +319,76 @@ function dlvReloadLgas() {
         })
         .catch(() => { sel.innerHTML = '<option>Could not load LGAs</option>'; });
 }
+
+// "Deliver to entire LGA" toggle
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.entire-lga-toggle').forEach(function (cb) {
+        const lgaBody = cb.closest('.dlv-fold-lga-body');
+        const townList = lgaBody ? lgaBody.querySelector('.dlv-town-list') : null;
+        const towns = townList ? townList.querySelectorAll('input[name="delivery_towns"]') : [];
+        const allChecked = towns.length > 0 && Array.from(towns).every(function (t) { return t.checked || t.disabled; });
+        const noneChecked = towns.length > 0 && Array.from(towns).every(function (t) { return !t.checked || t.disabled; });
+        const badge = lgaBody ? lgaBody.closest('.dlv-fold-lga').querySelector('.lga-coverage-badge') : null;
+        const countBadge = lgaBody ? lgaBody.closest('.dlv-fold-lga').querySelector('.lga-town-count') : null;
+        if (allChecked || noneChecked) {
+            cb.checked = true;
+            if (townList) townList.style.display = 'none';
+            if (badge) badge.style.display = 'inline';
+            if (countBadge) countBadge.style.display = 'none';
+        }
+        cb.addEventListener('change', function () {
+            if (cb.checked) {
+                towns.forEach(function (t) { if (!t.disabled) t.checked = true; });
+                if (townList) townList.style.display = 'none';
+                if (badge) badge.style.display = 'inline';
+                if (countBadge) countBadge.style.display = 'none';
+            } else {
+                towns.forEach(function (t) { if (!t.disabled) t.checked = false; });
+                if (townList) townList.style.display = '';
+                if (badge) badge.style.display = 'none';
+                if (countBadge) countBadge.style.display = '';
+            }
+        });
+    });
+
+    // "Deliver to entire state" toggle
+    document.querySelectorAll('.entire-state-toggle').forEach(function (cb) {
+        const stateDetails = cb.closest('.dlv-fold-state');
+        const lgaToggles = stateDetails ? stateDetails.querySelectorAll('.entire-lga-toggle') : [];
+        const townLists = stateDetails ? stateDetails.querySelectorAll('.dlv-town-list') : [];
+        const towns = stateDetails ? stateDetails.querySelectorAll('input[name="delivery_towns"]') : [];
+        const allChecked = towns.length > 0 && Array.from(towns).every(function (t) { return t.checked || t.disabled; });
+        const noneChecked = towns.length > 0 && Array.from(towns).every(function (t) { return !t.checked || t.disabled; });
+        if (allChecked || noneChecked) {
+            cb.checked = true;
+            townLists.forEach(function (tl) { tl.style.display = 'none'; });
+            lgaToggles.forEach(function (lt) { lt.checked = true; });
+            stateDetails.querySelectorAll('.lga-coverage-badge').forEach(function (b) { b.style.display = 'inline'; });
+            stateDetails.querySelectorAll('.lga-town-count').forEach(function (c) { c.style.display = 'none'; });
+            document.querySelectorAll('input[name="delivery_states"]').forEach(function (ss) {
+                if (ss.value === cb.dataset.state) ss.checked = true;
+            });
+        }
+        cb.addEventListener('change', function () {
+            if (cb.checked) {
+                towns.forEach(function (t) { if (!t.disabled) t.checked = true; });
+                townLists.forEach(function (tl) { tl.style.display = 'none'; });
+                lgaToggles.forEach(function (lt) { lt.checked = true; });
+                stateDetails.querySelectorAll('.lga-coverage-badge').forEach(function (b) { b.style.display = 'inline'; });
+                stateDetails.querySelectorAll('.lga-town-count').forEach(function (c) { c.style.display = 'none'; });
+                document.querySelectorAll('input[name="delivery_states"]').forEach(function (ss) {
+                    if (ss.value === cb.dataset.state) ss.checked = true;
+                });
+            } else {
+                towns.forEach(function (t) { if (!t.disabled) t.checked = false; });
+                townLists.forEach(function (tl) { tl.style.display = ''; });
+                lgaToggles.forEach(function (lt) { lt.checked = false; });
+                stateDetails.querySelectorAll('.lga-coverage-badge').forEach(function (b) { b.style.display = 'none'; });
+                stateDetails.querySelectorAll('.lga-town-count').forEach(function (c) { c.style.display = ''; });
+            }
+        });
+    });
+});
+
 </script>
 {% endblock %}

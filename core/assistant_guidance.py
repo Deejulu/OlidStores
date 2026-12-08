@@ -3,6 +3,8 @@ from django.http import JsonResponse
 from django.urls import reverse
 from django.views.decorators.http import require_GET
 
+from core.chat_roles import get_chat_role
+
 
 def _task(title, detail, action, url):
 	return {
@@ -36,14 +38,56 @@ def _unread_notification_count(user, store=None):
 	return notifications.count()
 
 
-def _build_guidance(user, *, vendor_application_page=False):
+def _admin_guidance(user):
+	return {
+		'authenticated': True,
+		'user_id': user.pk,
+		'role': 'admin',
+		'role_label': 'admin',
+		'tasks': [
+			_task(
+				'You are logged in as an administrator',
+				'You have full access to platform configuration, shop management, and all user accounts.',
+				'Open admin dashboard',
+				reverse('admin_dashboard:dashboard_home'),
+			),
+		],
+		'tour_steps': [
+			_tour_step(
+				'Admin dashboard overview',
+				'The admin dashboard gives you access to all platform configuration, shop management, and user accounts.',
+				'Open admin dashboard',
+				reverse('admin_dashboard:dashboard_home'),
+			),
+		],
+	}
+
+
+def _build_guidance(user, *, vendor_application_page=False, mode=None):
 	from orders.models import Order
 	from products.models import Product
 	from stores.models import Store, StoreStatus
 	from stores.scopes import vendor_mode_enabled, vendor_store_for
 
+	actual_role = get_chat_role(user)
+	admin_customer_mode = actual_role == 'admin' and mode == 'customer'
+	admin_vendor_mode = actual_role == 'admin' and mode == 'vendor'
+	if actual_role == 'admin' and not (admin_customer_mode or admin_vendor_mode):
+		return _admin_guidance(user)
+
+	if admin_vendor_mode and (
+		not vendor_mode_enabled()
+		or not (
+			user.store_memberships.exists()
+			or Store.objects.filter(owner=user).exclude(
+				status=StoreStatus.ACTIVE,
+			).exists()
+		)
+	):
+		return _admin_guidance(user)
+
 	store = None
-	if vendor_mode_enabled():
+	if vendor_mode_enabled() and not admin_customer_mode:
 		store = vendor_store_for(user)
 		if store is None:
 			store = (
@@ -53,13 +97,14 @@ def _build_guidance(user, *, vendor_application_page=False):
 				.first()
 			)
 
-	is_vendor = store is not None or (
+	is_vendor = not admin_customer_mode and (store is not None or (
 		vendor_mode_enabled() and vendor_application_page
-	)
+	))
 	tasks = []
 
 	if is_vendor:
 		application_url = reverse('stores_vendor:application')
+		payout_url = reverse('stores_vendor:payout')
 		if store is None or store.status == StoreStatus.DRAFT:
 			tasks.append(_task(
 				'Your shop application is still a draft',
@@ -74,23 +119,26 @@ def _build_guidance(user, *, vendor_application_page=False):
 				'Check application',
 				application_url,
 			))
-		elif store.status in (
-			StoreStatus.APPROVED,
-			StoreStatus.PAYOUT_SETUP_PENDING,
-			StoreStatus.VERIFICATION_FAILED,
-		):
+		elif store.status in (StoreStatus.APPROVED, StoreStatus.PAYOUT_SETUP_PENDING):
 			tasks.append(_task(
-				'Your shop setup needs attention',
-				'Review your application and complete any requested payout details.',
-				'Review setup',
+				'Finish payout setup to activate your shop',
+				'Your shop has been approved. Complete the remaining payout verification to go live.',
+				'Complete payout setup',
+				payout_url,
+			))
+		elif store.status == StoreStatus.VERIFICATION_FAILED:
+			tasks.append(_task(
+				'Your payout details need attention',
+				'Correct the details requested during verification, then retry the setup.',
+				'Review payout details',
 				application_url,
 			))
 		elif store.status == StoreStatus.SUSPENDED:
 			tasks.append(_task(
 				'Your shop is currently paused',
-				'Open your vendor dashboard to review your shop status.',
-				'Open dashboard',
-				reverse('stores_vendor:home'),
+				'Contact support to understand what is needed before your shop can resume.',
+				'Contact support',
+				reverse('core:contact'),
 			))
 
 		pending_orders = (
@@ -153,10 +201,22 @@ def _build_guidance(user, *, vendor_application_page=False):
 					reverse('stores_vendor:home'),
 				),
 				_tour_step(
-					'Add products',
-					'Create product listings and organize them into categories.',
-					'Add your first product',
+					'Organize your categories',
+					'Create categories first so customers can browse your products more easily.',
+					'Manage categories',
+					reverse('stores_vendor:categories'),
+				),
+				_tour_step(
+					'Add your products',
+					'Create listings with clear descriptions, prices, stock, and images.',
+					'Add a product',
 					reverse('stores_vendor:product_create'),
+				),
+				_tour_step(
+					'Set up your shop content',
+					'Add the shop story, contact details, and other storefront content customers see.',
+					'Manage shop content',
+					reverse('stores_vendor:content'),
 				),
 				_tour_step(
 					'Respond to orders',
@@ -171,53 +231,140 @@ def _build_guidance(user, *, vendor_application_page=False):
 					reverse('users:notifications'),
 				),
 			]
+		elif store is not None and store.status == StoreStatus.SUBMITTED:
+			tour_steps = [
+				_tour_step(
+					'Your application is with the review team',
+					'Your shop must be approved before it can go live. Check the application page for status updates.',
+					'Check application status',
+					application_url,
+				),
+				_tour_step(
+					'Complete payout verification when prompted',
+					'After approval, follow the payout setup step if it is still required to activate your shop.',
+					'Review application',
+					application_url,
+				),
+				_tour_step(
+					'Product and content tools unlock after activation',
+					'Categories, products, and shop content management are available once your shop is active.',
+					'Check application status',
+					application_url,
+				),
+			]
+		elif store is not None and store.status in (
+			StoreStatus.APPROVED,
+			StoreStatus.PAYOUT_SETUP_PENDING,
+		):
+			tour_steps = [
+				_tour_step(
+					'Finish payout setup',
+					'Your shop has been approved. Complete payout verification before it can become active.',
+					'Complete payout setup',
+					payout_url,
+				),
+				_tour_step(
+					'Your shop tools unlock when it is active',
+					'After activation, use the dashboard to manage categories, products, and shop content.',
+					'Review payout setup',
+					payout_url,
+				),
+			]
+		elif store is not None and store.status == StoreStatus.VERIFICATION_FAILED:
+			tour_steps = [
+				_tour_step(
+					'Correct your payout details',
+					'Review the verification message, update the requested details, and retry payout verification.',
+					'Review payout details',
+					application_url,
+				),
+				_tour_step(
+					'Add products after your shop is active',
+					'Categories, products, and shop content management unlock after approval and successful activation.',
+					'Check application status',
+					application_url,
+				),
+			]
+		elif store is not None and store.status == StoreStatus.SUSPENDED:
+			tour_steps = [
+				_tour_step(
+					'Contact support about your paused shop',
+					'Support can explain what is needed before your shop and its vendor tools can resume.',
+					'Contact support',
+					reverse('core:contact'),
+				),
+			]
 		else:
 			tour_steps = [
 				_tour_step(
-					'Complete your shop application',
-					'Add your shop information and the required payout details.',
-					'Open my application',
+					'Review your shop information',
+					'Confirm your shop, contact, delivery, and payout details before submission.',
+					'Review application',
 					application_url,
 				),
 				_tour_step(
 					'Submit your shop for approval',
-					'Once the application is complete, submit it for review.',
-					'Continue application',
+					'Submit the completed application so the team can review your shop.',
+					'Submit application',
 					application_url,
 				),
 				_tour_step(
-					'Check for updates',
-					'You can return here to check your application and read notifications.',
-					'View notifications',
-					reverse('users:notifications'),
+					'Product and content tools unlock after activation',
+					'You will be able to set up categories, products, and shop content after approval and activation.',
+					'Check application status',
+					application_url,
 				),
 			]
 		role = 'vendor'
 	else:
 		tour_steps = [
 			_tour_step(
-				'Discover shops',
-				'Explore the marketplace and choose a shop.',
+				'Get your account ready',
+				'Manage saved delivery addresses here. At checkout, you will still confirm your delivery location and street address.',
+				'Manage addresses',
+				reverse('users:addresses'),
+			),
+			_tour_step(
+				'Find shops and products',
+				'Explore independent shops or browse the marketplace catalog by product and category.',
 				'Browse shops',
 				reverse('stores_platform:directory'),
 			),
 			_tour_step(
-				'Find something you like',
-				'Browse products from participating shops.',
+				'Check a product before choosing',
+				'Review its description, price, availability, options such as size or color, and customer reviews before adding it.',
 				'Browse products',
 				reverse('stores_platform:catalog'),
 			),
 			_tour_step(
-				'Review your cart and check out',
-				'Add products to your cart, then continue to checkout.',
+				'Save items for later',
+				'Use your wishlist to keep products you may want to come back to.',
+				'Open my wishlist',
+				reverse('users:wishlist'),
+			),
+			_tour_step(
+				'Review your cart',
+				'Check the products and quantities you selected. Update or remove items before you place the order.',
 				'Open my cart',
 				reverse('orders:cart'),
 			),
 			_tour_step(
-				'Track your orders',
-				'Your account keeps your order history and status updates together.',
+				'Confirm delivery and payment',
+				'Choose your delivery location, enter the street address, and review the delivery fee, total, and payment options shown before paying.',
+				'Continue to checkout',
+				reverse('orders:checkout'),
+			),
+			_tour_step(
+				'Follow your order',
+				'Check order status and any shipping or tracking details. Use a cancellation option only if it is available for that order.',
 				'View my orders',
 				reverse('users:order_history'),
+			),
+			_tour_step(
+				'Know where to get help',
+				'Check the current returns policy for eligibility and next steps, or contact support about a specific order. Never share passwords or payment PINs.',
+				'Read returns policy',
+				reverse('core:returns_policy'),
 			),
 		]
 		role = 'customer'
@@ -246,4 +393,5 @@ def assistant_guidance(request):
 	return JsonResponse(_build_guidance(
 		request.user,
 		vendor_application_page=vendor_application_page,
+		mode=request.GET.get('mode'),
 	))

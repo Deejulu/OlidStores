@@ -197,11 +197,12 @@
         <table class="orders-table">
             <thead>
                 <tr>
-                    <th style="width: 50px;">
+                    <th style="width: 44px;">
                         <input type="checkbox" id="selectAll" class="table-checkbox">
                     </th>
                     <th>Order ID</th>
                     <th>Customer</th>
+                    <th>Vendor</th>
                     <th>Items</th>
                     <th>Amount</th>
                     <th>Status</th>
@@ -226,7 +227,10 @@
                             {% endif %}
                         </div>
                     </td>
-                <td>
+                    <td class="vendor-cell">
+                        <span class="vendor-badge">{{ order.store.name|default:"Unknown Vendor" }}</span>
+                    </td>
+                    <td>
                     <div class="order-items-inline">
                         {% for item in order.items.all %}
                         <span class="order-item-inline">
@@ -285,7 +289,7 @@
             </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="8">
+                    <td colspan="9">
                         <div class="empty-state">
                             <i class="bi bi-inbox"></i>
                             <h3>No orders found</h3>
@@ -329,6 +333,7 @@
                         {% if order.user %}
                         <span class="order-card-email">{{ order.user.email }}</span>
                         {% endif %}
+                        <span class="order-card-vendor"><i class="bi bi-shop"></i> {{ order.store.name|default:"Unknown Vendor" }}</span>
                     </div>
 
                     <div class="order-items-inline">

@@ -12,7 +12,7 @@ What must still hold:
   - the whole section is behind VENDOR_MODE.
 """
 
-from decimal import Decimal
+from decimal import Decimal, DecimalException
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
@@ -37,7 +37,8 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from products.models import Product
-from stores.models import Store, StoreMembership, StoreStatus, StoreStatusEvent
+from stores.models import Store, StoreMembership, StoreStatus, StoreStatusEvent, Payout
+from delivery.models import StoreDeliveryState, StoreTownDelivery
 
 from .ledger import (
 	EARNING_STATUSES,
@@ -280,15 +281,74 @@ def store_payouts(request, store_slug):
 	summary = ledger_for(store)
 	payouts = store.payouts.select_related('recorded_by').order_by('-paid_at')
 
+	query = (request.GET.get('q') or '').strip()
+	if query:
+		payouts = payouts.filter(
+			Q(note__icontains=query) | Q(id__icontains=query)
+		)
+
 	context = _shop_context(request, store, 'payouts')
 	context.update({
 		'page_obj': _page(request, payouts),
 		'entitlement': summary.as_dict(),
+		'query': query,
 		'split_is_stale': is_split_stale(store),
 		'current_commission_rate': commission_rate(),
 		'payouts_wired': payout_split_enabled(),
 	})
 	return render(request, 'stores/admin/store_payouts.html', context)
+
+
+@superuser_required
+def store_record_payout(request, store_slug):
+	"""Record a manual payout to a vendor.
+
+	Does not move money itself: it records a transfer the admin already made
+	outside Paystack (or a Paystack transfer with no split). Creates a Payout
+	row so the outstanding balance drops, and notifies every shop member.
+	"""
+	store = get_object_or_404(Store, slug=store_slug)
+	summary = ledger_for(store)
+
+	if request.method != 'POST':
+		return render(request, 'stores/admin/store_record_payout.html', {
+			'store': store,
+			'entitlement': summary.as_dict(),
+		})
+
+	amount_raw = (request.POST.get('amount') or '').strip()
+	note = (request.POST.get('note') or '').strip()
+
+	try:
+		amount = Decimal(amount_raw)
+	except (DecimalException, TypeError, ValueError):
+		amount = None
+
+	if not amount or amount <= 0:
+		messages.error(request, 'Enter a valid amount greater than zero.')
+		return redirect('stores_admin:admin_record_payout', store_slug=store.slug)
+
+	if amount > summary.outstanding:
+		messages.error(
+			request,
+			f'Cannot record ₦{amount:,.2f}: only ₦{summary.outstanding:,.2f} is outstanding.',
+		)
+		return redirect('stores_admin:admin_record_payout', store_slug=store.slug)
+
+	payout = Payout.objects.create(
+		store=store,
+		amount=amount,
+		paid_at=timezone.now(),
+		note=note,
+		recorded_by=request.user,
+	)
+
+	# Notify every shop member that a payout landed
+	from stores.notifications import notify_shop_payout
+	notify_shop_payout(store, amount, reference=note)
+
+	messages.success(request, f'Recorded payout of ₦{amount:,.2f} to {store.name}.')
+	return redirect('stores_admin:admin_store_payouts', store_slug=store.slug)
 
 
 @superuser_required
@@ -430,6 +490,21 @@ def store_drilldown(request, store_slug):
 		'split_is_stale': is_split_stale(store),
 		'current_commission_rate': commission_rate(),
 		'payouts_wired': payout_split_enabled(),
+
+		# Vendor delivery coverage (states beyond base + covered LGAs/towns)
+		'vendor_delivery_states': set(
+			StoreDeliveryState.objects.filter(store=store, is_active=True
+			).values_list('name', flat=True)
+		),
+		'vendor_covered_towns': set(
+			StoreTownDelivery.objects.filter(store=store, is_active=True
+			).values_list('town_id', flat=True)
+		),
+
+		# Detail: for each state the vendor delivers to, the LGAs and the
+		# specific towns covered there.
+		'vendor_coverage_groups': _store_coverage_groups(store),
+
 		'customers': customer_rows,
 		'customer_count': (
 			Order.objects.filter(store=store, user__isnull=False)
@@ -1056,6 +1131,8 @@ def store_payment_detail(request, store_slug, reference):
 @superuser_required
 def store_activity(request, store_slug):
 	"""This shop's audit trail, newest first."""
+	from stores.templatetags.store_tags import ACTION_LABELS
+
 	store = get_object_or_404(Store, slug=store_slug)
 	_store_event(request, store, 'admin_viewed_store_activity')
 
@@ -1065,10 +1142,16 @@ def store_activity(request, store_slug):
 	if action:
 		events = events.filter(note__icontains=action)
 
+	actions = [
+		{'code': code, 'label': label}
+		for code, (label, _detail) in ACTION_LABELS.items()
+	]
+
 	context = _shop_context(request, store, 'activity')
 	context.update({
 		'page_obj': _page(request, events, per_page=30),
 		'type': action,
+		'activity_actions': actions,
 	})
 	return render(request, 'stores/admin/store_activity.html', context)
 
@@ -1076,6 +1159,8 @@ def store_activity(request, store_slug):
 @superuser_required
 def store_activity_detail(request, store_slug, event_id):
 	"""One audit event, in full."""
+	from stores.templatetags.store_tags import ACTION_LABELS
+
 	store = get_object_or_404(Store, slug=store_slug)
 	event = get_object_or_404(
 		StoreStatusEvent.objects.filter(store=store).select_related('actor'),
@@ -1083,6 +1168,80 @@ def store_activity_detail(request, store_slug, event_id):
 	)
 	_store_event(request, store, 'admin_viewed_store_activity_detail')
 
+	_split = ACTION_LABELS.get(event.note, (event.note, ''))
 	context = _shop_context(request, store, 'activity')
-	context.update({'event': event})
+	context.update({
+		'event': event,
+		'action_label': _split[0],
+		'action_detail': _split[1],
+	})
 	return render(request, 'stores/admin/store_activity_detail.html', context)
+
+
+def _store_coverage_groups(store):
+	"""Build vendor delivery coverage groups: state -> LGA -> list of towns.
+
+	Returns a list of dicts:
+	[
+		{
+			'state': 'Ekiti',
+			'lgas': [
+				{'lga': 'Ado Ekiti', 'towns': [Town, ...], 'all_towns_covered': False},
+				...
+			]
+		},
+		...
+	]
+	"""
+	from delivery.models import Town, StoreDeliveryState, StoreTownDelivery
+
+	# States the vendor explicitly delivers to (beyond base state)
+	vendor_states = set(
+		StoreDeliveryState.objects.filter(store=store, is_active=True
+		).values_list('name', flat=True)
+	)
+	if not vendor_states:
+		return []
+
+	# Town IDs the vendor explicitly covers
+	vendor_town_ids = set(
+		StoreTownDelivery.objects.filter(store=store, is_active=True
+		).values_list('town_id', flat=True)
+	)
+
+	# All reviewed towns in those states
+	towns = Town.objects.filter(
+		city__state__in=vendor_states,
+		is_active=True,
+		is_reviewed=True,
+		needs_decision=False,
+	).select_related('city', 'lga').order_by(
+		'city__state', 'lga__lga', 'city__sort_order', 'sort_order', 'name'
+	)
+
+	# Group by state -> lga -> list of towns
+	from collections import defaultdict
+	state_groups = defaultdict(lambda: defaultdict(list))
+	for town in towns:
+		state_groups[town.city.state][town.lga.lga].append(town)
+
+	result = []
+	for state_name in sorted(vendor_states, key=lambda s: s.lower()):
+		lgas = state_groups.get(state_name, {})
+		lga_list = []
+		for lga_name in sorted(lgas.keys(), key=lambda l: l.lower()):
+			lga_towns = lgas[lga_name]
+			all_covered = all(t.id in vendor_town_ids for t in lga_towns)
+			lga_list.append({
+				'lga': lga_name,
+				'towns': lga_towns,
+				'all_towns_covered': all_covered,
+				'covered_count': sum(1 for t in lga_towns if t.id in vendor_town_ids),
+				'total_count': len(lga_towns),
+			})
+		if lga_list:
+			result.append({
+				'state': state_name,
+				'lgas': lga_list,
+			})
+	return result

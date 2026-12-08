@@ -6,7 +6,7 @@ screens and choosing between them to see either was the same problem as two
 dashboard links in the nav.
 
 Every shop is listed the same way, including the operator's own. The admin's
-shop is not special-cased here: it gets a row, it gets a drill-down, and its
+shop is not special-cased here: it gets a card, it gets a drill-down, and its
 own numbers live in the Personal Shop page. Treating it specially on this page
 would mean an operator comparing shops quietly reading their own row differently
 from the rest.
@@ -87,7 +87,7 @@ instead of hard-coding a second palette.
 		</div>
 	</div>
 
-	{# ---- Filters, then the shops those numbers describe. ---- #}
+	{# ---- Filters ---- #}
 	<form method="get" class="filter-form row g-2 mb-3">
 		<div class="col-12 col-md-6">
 			<label class="form-label small mb-1" for="vendorSearch">Search</label>
@@ -111,58 +111,86 @@ instead of hard-coding a second palette.
 		</div>
 	</form>
 
+	{# ---- Shop cards ---- #}
 	{% if rows %}
-	<div class="v-table-wrap v-table-responsive">
-		<table class="v-table">
-			<thead>
-				<tr>
-					<th>Shop</th>
-					<th>Owner</th>
-					<th>Status</th>
-					<th class="v-num">Products</th>
-					<th class="v-num">Orders</th>
-					<th class="v-num">Customers</th>
-					<th class="v-num">Revenue</th>
-					<th>Actions</th>
-				</tr>
-			</thead>
-			<tbody>
-				{% for row in rows %}
-				<tr>
-					<td>
-						<a href="{% url 'stores_admin:admin_store' row.store.slug %}" class="v-shop">{{ row.store.name }}</a>
-						<div class="v-slug">/{{ row.store.slug }}</div>
-						{% if row.is_platform_shop %}
-							{% comment %}
-							The operator's own shop, said plainly so it never reads as a
-							vendor waiting for approval. It trades on the platform account,
-							so there is nothing to split and nothing pending.
-							{% endcomment %}
-							<div class="v-chip mt-1">your platform shop</div>
-						{% endif %}
-					</td>
-					<td class="small">{{ row.store.owner.username }}</td>
-					<td>
-						<span class="badge {% if row.store.status == 'active' %}bg-success{% elif row.store.status == 'suspended' or row.store.status == 'verification_failed' %}bg-danger{% elif row.store.status == 'submitted' or row.store.status == 'payout_setup_pending' %}bg-warning text-dark{% else %}bg-light text-dark{% endif %}">
-							{{ row.store.get_status_display }}
-						</span>
-						{% if row.store.is_listed_in_directory %}<span class="v-chip">directory</span>{% endif %}
-						{% if row.store.is_listed_in_catalog %}<span class="v-chip">catalog</span>{% endif %}
-					</td>
-					<td class="v-num">{{ row.product_count }}</td>
-					<td class="v-num">{{ row.order_count }}</td>
-					<td class="v-num">{{ row.customer_count }}</td>
-					<td class="v-num">&#8358;{{ row.revenue|floatformat:0 }}</td>
-					<td class="text-end">
-						<a href="{% url 'stores_admin:admin_store' row.store.slug %}" class="btn btn-sm btn-outline-secondary">Open</a>
-						<a href="/admin-dashboard/customers/?search={{ row.store.owner.username|urlencode }}" class="btn btn-sm btn-outline-primary">Reset Password</a>
-					</td>
-				</tr>
-				{% endfor %}
-			</tbody>
-		</table>
+	<div class="v-card-grid">
+		{% for row in rows %}
+		<div class="v-card">
+			<div class="v-card-head">
+				<div>
+					<a href="{% url 'stores_admin:admin_store' row.store.slug %}" class="v-card-shop">{{ row.store.name }}</a>
+					<div class="v-card-slug">/{{ row.store.slug }}</div>
+				</div>
+				<div class="v-card-actions" style="display:flex;gap:.4rem;">
+					<a href="{% url 'stores_admin:admin_store' row.store.slug %}" class="btn btn-sm btn-outline-secondary">Open</a>
+					<a href="/admin-dashboard/customers/?search={{ row.store.owner.username|urlencode }}" class="btn btn-sm btn-outline-primary">Reset</a>
+				</div>
+			</div>
+
+			<div class="v-card-body">
+				{# Status + directory chips #}
+				<div class="v-card-meta mb-2">
+					<span class="badge {% if row.store.status == 'active' %}bg-success{% elif row.store.status == 'suspended' or row.store.status == 'verification_failed' %}bg-danger{% elif row.store.status == 'submitted' or row.store.status == 'payout_setup_pending' %}bg-warning text-dark{% else %}bg-light text-dark{% endif %}">
+						{{ row.store.get_status_display }}
+					</span>
+					{% if row.store.is_listed_in_directory %}<span class="v-chip">directory</span>{% endif %}
+					{% if row.store.is_listed_in_catalog %}<span class="v-chip">catalog</span>{% endif %}
+					{% if row.is_platform_shop %}<span class="v-chip">platform shop</span>{% endif %}
+				</div>
+
+				{# Owner #}
+				<div class="v-card-row mb-1">
+					<span class="v-card-label">Owner</span>
+					<span class="v-card-value">{{ row.store.owner.username }}</span>
+				</div>
+
+				{# Delivery base #}
+				{% if row.store.delivery_settings %}
+				<div class="v-card-row mb-1">
+					<span class="v-card-label">Delivery base</span>
+					<span class="v-card-value">{{ row.store.delivery_settings.base_state }} / {{ row.store.delivery_settings.base_lga }}{% if row.store.delivery_settings.base_city %} / {{ row.store.delivery_settings.base_city }}{% endif %} · &#8358;{{ row.store.delivery_settings.base_price|floatformat:0 }}</span>
+				</div>
+				{% endif %}
+
+				{# Payout status #}
+				<div class="v-card-row mb-2">
+					<span class="v-card-label">Payout routing</span>
+					{% if row.store.paystack_subaccount_code %}
+						<span class="badge bg-success text-white small">subaccount</span>
+					{% else %}
+						<span class="badge bg-warning text-dark small">none</span>
+					{% endif %}
+					{% if row.store.paystack_split_code %}
+						<span class="badge bg-success text-white small">split active</span>
+					{% else %}
+						<span class="badge bg-light text-dark small border">no split</span>
+					{% endif %}
+				</div>
+
+				{# Metrics grid #}
+				<div class="v-metrics">
+					<div class="v-metric">
+						<div class="v-metric-label">Products</div>
+						<div class="v-metric-value">{{ row.product_count }}</div>
+					</div>
+					<div class="v-metric">
+						<div class="v-metric-label">Orders</div>
+						<div class="v-metric-value">{{ row.order_count }}</div>
+					</div>
+					<div class="v-metric">
+						<div class="v-metric-label">Customers</div>
+						<div class="v-metric-value">{{ row.customer_count }}</div>
+					</div>
+					<div class="v-metric">
+						<div class="v-metric-label">Revenue</div>
+						<div class="v-metric-value">&#8358;{{ row.revenue|floatformat:0 }}</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		{% endfor %}
 	</div>
-	<p class="text-muted small mt-3 mb-0">
+	<p class="text-muted small mt-3 mb-0 footer-note">
 		Commission is summed per order and then added, the way payouts are made, so it
 		matches a settlement rather than approximating one.
 	</p>
@@ -176,206 +204,104 @@ instead of hard-coding a second palette.
 </div>
 
 <style>
-/* VENDORS LIST — Mobile-first responsive design */
-.vendors-page {
-  --v-space: 1.5rem;
+/* Vendor card grid */
+.v-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 1.25rem;
 }
-
-/* Hero improvements */
-.v-hero {
-  position: relative;
-  overflow: hidden;
-}
-.v-hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(135deg, rgba(255,255,255,.08) 0%, transparent 60%);
-  pointer-events: none;
-}
-.v-hero h1 { font-size: 1.5rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.v-hero p { font-size: 0.875rem; }
-.v-hero .btn { font-size: 0.85rem; }
-
-/* Filter form */
-.filter-form {
+.v-card {
   background: var(--bs-body-bg, #fff);
   border: 1px solid var(--v-line);
   border-radius: var(--v-radius);
-  padding: 1.25rem;
-  margin-bottom: 1.5rem;
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--accent-color, #8B7355) 6%, transparent);
+  box-shadow: 0 2px 12px color-mix(in srgb, var(--accent-color, #8B7355) 6%, transparent);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
-.filter-form .form-label {
-  font-size: 0.68rem;
+.v-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 40px color-mix(in srgb, var(--accent-color, #8B7355) 18%, transparent);
+  border-color: var(--accent-color, #8B7355);
+}
+.v-card-head {
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--bs-border-color, #e9ecef) 50%, transparent);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.v-card-shop {
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--accent-dark, #6b5a44);
+  text-decoration: none;
+  display: block;
+}
+.v-card-shop:hover { color: var(--accent-color, #8B7355); text-decoration: underline; }
+.v-card-slug {
+  font-size: 0.72rem;
+  color: var(--bs-secondary-color, #6c757d);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.v-card-body {
+  padding: 1rem 1.25rem;
+}
+.v-card-meta { margin-bottom: 0.5rem; }
+.v-card-row {
+  margin-bottom: 0.75rem;
+  font-size: 0.875rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.v-card-row .v-card-label {
+  font-size: 0.65rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--bs-secondary-color, #6c757d);
-  margin-bottom: 0.4rem;
 }
-.filter-form .form-control,
-.filter-form .form-select {
-  border-radius: 10px;
-  border: 1px solid var(--v-line);
-  padding: 0.65rem 1rem;
-  font-size: 0.875rem;
-  transition: all 0.2s ease;
-}
-.filter-form .form-control:focus,
-.filter-form .form-select:focus {
-  border-color: var(--accent-color, #8B7355);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-color, #8B7355) 18%, transparent);
-}
-.filter-form .btn {
-  border-radius: 10px;
-  font-weight: 600;
-  font-size: 0.85rem;
-  padding: 0.65rem 1.25rem;
-}
-
-/* Summary tiles */
-.v-tiles {
-  display: grid;
-  gap: 1rem;
-}
-@media (min-width: 576px) {
-  .v-tiles { grid-template-columns: repeat(2, 1fr); }
-}
-@media (min-width: 992px) {
-  .v-tiles { grid-template-columns: repeat(4, 1fr); }
-}
-
-/* Summary tile card */
-.v-tile {
-  background: var(--bs-body-bg, #fff);
-  border: 1px solid var(--v-line);
-  border-radius: var(--v-radius);
-  padding: 1rem 1.25rem;
-  display: block;
-  text-decoration: none;
-  color: inherit;
-  transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
-  position: relative;
-  overflow: hidden;
-}
-.v-tile::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: transparent;
-  transition: background 0.2s ease;
-}
-.v-tile.summary { cursor: default; }
-.v-tile.summary::before {
-  background: linear-gradient(90deg, var(--accent-color, #8B7355), var(--theme-accent, #D4AF37));
-}
-.v-tile.summary:hover { transform: none; box-shadow: 0 4px 16px color-mix(in srgb, var(--accent-color, #8B7355) 15%, transparent); }
-a.v-tile:hover { transform: translateY(-3px); box-shadow: 0 12px 30px color-mix(in srgb, var(--accent-color, #8B7355) 25%, transparent); color: inherit; }
-a.v-tile:hover::before { background: linear-gradient(90deg, var(--accent-color, #8B7355), var(--theme-accent, #D4AF37)); }
-.v-tile .v-tile-label {
-  font-size: 0.65rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--bs-secondary-color, #6c757d);
-  font-weight: 600;
-  margin-bottom: 0.4rem;
-  display: block;
-}
-.v-tile .v-tile-value {
-  font-size: 1.75rem;
-  font-weight: 700;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-  color: var(--accent-dark, #6b5a44);
-  margin-bottom: 0.2rem;
-}
-.v-tile .v-tile-foot {
-  font-size: 0.72rem;
-  color: var(--bs-secondary-color, #6c757d);
-  margin-top: 0.3rem;
-}
-
-/* Table responsiveness */
-.v-table-responsive {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
-/* Empty state */
-.empty-state {
-  padding: 4rem 2rem;
-  text-align: center;
-  background: var(--bs-body-bg, #fff);
-  border: 1px solid var(--v-line);
-  border-radius: var(--v-radius);
-}
-.empty-state .icon {
-  width: 64px;
-  height: 64px;
-  margin: 0 auto 1rem;
-  border-radius: 50%;
-  background: var(--v-tint);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--accent-color, #8B7355);
-  font-size: 1.5rem;
-}
-.empty-state h5 {
-  font-weight: 600;
+.v-card-row .v-card-value {
   color: #1e293b;
-  margin-bottom: 0.5rem;
+  font-weight: 500;
 }
-.empty-state p {
+.v-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+  border-top: 1px solid color-mix(in srgb, var(--bs-border-color, #e9ecef) 50%, transparent);
+  padding-top: 1rem;
+  margin-top: 1rem;
+}
+.v-metric {
+  text-align: center;
+  background: var(--v-tint);
+  border-radius: 10px;
+  padding: 0.6rem 0.4rem;
+}
+.v-metric-label {
+  font-size: 0.6rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
   color: var(--bs-secondary-color, #6c757d);
-  margin-bottom: 1rem;
+  margin-bottom: 0.25rem;
+}
+.v-metric-value {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #1e293b;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Mobile-specific tweaks */
-@media (max-width: 991.98px) {
-  .vendors-page { --v-space: 1rem; }
-  .container { padding-left: 1rem; padding-right: 1rem; }
-  .v-hero .d-flex { flex-direction: column; align-items: stretch; gap: 0.5rem; }
-  .v-hero .text-end { text-align: left !important; }
-  .v-hero h1 { font-size: 1.35rem; }
-  .v-hero p { margin-top: 0.5rem; }
-  .filter-form { padding: 1rem; }
-  .v-tiles { gap: 0.75rem; }
-  .v-tiles > div { padding: 0.75rem; }
-  .v-tile .v-tile-value { font-size: 1.4rem; }
-  .v-table-wrap { margin: 0 -1rem; }
-  .v-table thead th { padding: 0.7rem 0.65rem; font-size: 0.6rem; }
-  .v-table tbody td { padding: 0.75rem 0.65rem; font-size: 0.85rem; }
-  .v-table .v-num { font-size: 0.825rem; }
-  .v-table .v-shop { font-size: 0.875rem; }
-  .v-table .badge { font-size: 0.6rem; padding: 0.3rem 0.5rem; }
-}
-
-@media (max-width: 575.98px) {
-  .v-hero { padding: 1rem; }
-  .v-hero h1 { font-size: 1.2rem; }
-  .filter-form { padding: 0.75rem; }
-  .filter-form .form-label { font-size: 0.6rem; }
-  .filter-form .form-control,
-  .filter-form .form-select { padding: 0.5rem 0.75rem; font-size: 0.75rem; }
-  .filter-form .btn { padding: 0.5rem 0.85rem; font-size: 0.75rem; }
-  .v-tiles { grid-template-columns: 1fr !important; gap: 0.5rem; }
-  .v-tile { padding: 0.6rem 0.6rem; }
-  .v-tile .v-tile-value { font-size: 1.1rem; }
-  .v-table-wrap { margin: 0 -1rem; }
-  .v-table thead th { padding: 0.5rem 0.5rem; font-size: 0.5rem; }
-  .v-table tbody td { padding: 0.5rem 0.4rem; font-size: 0.75rem; }
-  .v-table .v-num { font-size: 0.7rem; }
-  .v-table .v-shop { font-size: 0.8rem; }
-  .v-table .badge { font-size: 0.5rem; padding: 0.2rem 0.3rem; }
-  .empty-state { padding: 2rem 1rem; }
-  .empty-state .icon { width: 48px; height: 48px; font-size: 1.2rem; }
-  .empty-state h5 { font-size: 1rem; margin-bottom: 0.25rem; }
-  .empty-state p { font-size: 0.8rem; margin-bottom: 0.5rem; }
+/* Responsive card grid */
+@media (max-width: 767.98px) {
+  .v-card-grid { grid-template-columns: 1fr; gap: 0.75rem; }
+  .v-card-head { padding: 0.85rem 0.9rem; flex-direction: column; align-items: start; gap: 0.5rem; }
+  .v-card-actions { flex-direction: row; width: auto; }
+  .v-card-body { padding: 0.85rem 0.9rem; }
+  .v-metrics { grid-template-columns: repeat(2, 1fr); gap: 0.4rem; }
+  .v-metric { padding: 0.5rem 0.3rem; }
+  .v-metric-value { font-size: 0.8rem; }
 }
 </style>
 {% endblock %}

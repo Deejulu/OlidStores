@@ -93,11 +93,17 @@ def vendor_home(request):
 
 	summary = ledger_for(store)
 
+	# Get the global homepage banner video for background
+	from core.views import _get_sitecontent
+	banner = _get_sitecontent('homepage_banner')
+	banner_background_video = banner.background_video if banner else None
+
 	return render(request, 'stores/vendor/home.html', {
 		'store': store,
 		'cards': build_cards('vendor', store),
 		'entitlement': summary.as_dict(),
 		'suspended': store.status == StoreStatus.SUSPENDED,
+		'banner_background_video': banner_background_video,
 	})
 
 
@@ -815,10 +821,12 @@ def vendor_delivery_settings(request):
 	from delivery.distance import base_location_label, reassign_bands_from_base, resolve_base_coordinates
 	from delivery.models import (
 		DeliveryLocation,
-    DeliveryState,
-    StoreDeliveryState,
+		DeliveryState,
+		StoreDeliveryState,
 		StoreDeliveryBand,
 		StoreDeliverySettings,
+		StoreTownDelivery,
+		Town,
 	)
 
 	settings_obj = StoreDeliverySettings.for_store(request.store)
@@ -826,6 +834,44 @@ def vendor_delivery_settings(request):
 	location_saved = False
 
 	if request.method == 'POST':
+		if 'save_delivery_states' in request.POST:
+			wanted = set(request.POST.getlist('delivery_states'))
+			StoreDeliveryState.objects.filter(store=settings_obj.store).delete()
+			for state_name in wanted:
+				if DeliveryState.objects.filter(name__iexact=state_name, is_active=True).exists():
+					StoreDeliveryState.objects.create(
+						store=settings_obj.store,
+						name=state_name,
+						is_active=True,
+					)
+			messages.success(request, 'Saved. Your additional delivery states are updated.')
+			return redirect('stores_vendor:delivery_settings')
+
+		if 'save_delivery_towns' in request.POST:
+			coverage_states = set(
+				StoreDeliveryState.objects.filter(
+					store=settings_obj.store, is_active=True,
+				).values_list('name', flat=True)
+			)
+			coverage_states.add(settings_obj.base_state)
+
+			wanted_ids = set(request.POST.getlist('delivery_towns'))
+			allowed = Town.objects.filter(
+				pk__in=wanted_ids,
+				city__state__in=coverage_states,
+				is_active=True,
+				is_reviewed=True,
+				needs_decision=False,
+			)
+
+			StoreTownDelivery.objects.filter(store=settings_obj.store).delete()
+			StoreTownDelivery.objects.bulk_create([
+				StoreTownDelivery(store=settings_obj.store, town=town, is_active=True)
+				for town in allowed
+			])
+			messages.success(request, 'Saved. Your covered towns are updated.')
+			return redirect('stores_vendor:delivery_settings')
+
 		base_state = (request.POST.get('base_state') or '').strip()
 		base_lga = (request.POST.get('base_lga') or '').strip()
 		base_city = (request.POST.get('base_city') or '').strip()
@@ -853,6 +899,7 @@ def vendor_delivery_settings(request):
 		moved = (
 			base_state != settings_obj.base_state
 			or base_lga != settings_obj.base_lga
+			or base_city != (settings_obj.base_city or '')
 		)
 
 		# Shop colour is independent of delivery location: a vendor must be
@@ -893,6 +940,7 @@ def vendor_delivery_settings(request):
 			pass
 		elif not base_state or not base_lga:
 			messages.error(request, 'Choose both a base state and a base LGA.')
+			return redirect('stores_vendor:delivery_settings')
 		elif not DeliveryLocation.objects.filter(
 			state__iexact=base_state, lga__iexact=base_lga
 		).exists():
@@ -900,6 +948,20 @@ def vendor_delivery_settings(request):
 				request,
 				f'"{base_lga}" is not a known LGA in {base_state}.',
 			)
+			return redirect('stores_vendor:delivery_settings')
+		elif base_city and not Town.objects.filter(
+			city__state__iexact=base_state,
+			lga__lga__iexact=base_lga,
+			name__iexact=base_city,
+			is_active=True,
+			is_reviewed=True,
+			needs_decision=False,
+		).exists():
+			messages.error(
+				request,
+				f'"{base_city}" is not a reviewed town in {base_lga}, {base_state}.',
+			)
+			return redirect('stores_vendor:delivery_settings')
 		else:
 			settings_obj.base_state = base_state
 			settings_obj.base_lga = base_lga
@@ -916,19 +978,6 @@ def vendor_delivery_settings(request):
 
 		if color_changed and (not base_state or not base_lga):
 			messages.success(request, 'Shop colour updated.')
-
-		# Which states are on offer is NOT the vendor's decision. The platform
-		# owner's tick-list on the Content Management page is the single source
-		# of truth, and it applies to every shop. An earlier version let a
-		# vendor's save write a per-shop state list, and it capped their shop
-		# forever: the owner enabled three states while a shop that had once
-		# saved this page kept showing one, with nothing on either screen
-		# explaining why. A vendor picks where they deliver FROM - a location -
-		# not which states exist.
-		#
-		# Stale rows from that version are cleared rather than read, so a shop
-		# that saved under the old rule stops being capped by it.
-		StoreDeliveryState.objects.filter(store=settings_obj.store).delete()
 
 		if recalc:
 			summary = reassign_bands_from_base(settings_obj.store)
@@ -971,6 +1020,67 @@ def vendor_delivery_settings(request):
 			state__iexact=settings_obj.base_state
 		).order_by('lga').values_list('lga', flat=True)
 	)
+	cms_base_towns = list(
+		Town.objects.filter(
+			city__state__iexact=settings_obj.base_state,
+			lga__lga__iexact=settings_obj.base_lga,
+			is_active=True,
+			is_reviewed=True,
+			needs_decision=False,
+		).order_by('sort_order', 'name').values_list('name', flat=True)
+	)
+	vendor_delivery_states = set(
+		StoreDeliveryState.objects.filter(
+			store=settings_obj.store, is_active=True
+		).values_list('name', flat=True)
+	)
+	coverage_states = set(vendor_delivery_states)
+	coverage_states.add(settings_obj.base_state)
+	cms_towns = list(
+		Town.objects.filter(
+			city__state__in=coverage_states,
+			is_active=True,
+			is_reviewed=True,
+			needs_decision=False,
+		).select_related('city', 'lga').order_by(
+			'city__state', 'lga__lga', 'city__sort_order', 'sort_order', 'name'
+		)
+	)
+	cms_town_groups = []
+	base_lga_lower = (settings_obj.base_lga or '').lower()
+	for state_name in sorted(coverage_states, key=lambda value: value.lower()):
+		state_lgas = []
+		state_towns = [town for town in cms_towns if town.city.state == state_name]
+		for town in state_towns:
+			lga_name = town.lga.lga
+			group = next((item for item in state_lgas if item['lga'] == lga_name), None)
+			if group is None:
+				group = {'lga': lga_name, 'towns': [],
+						 'is_base_lga': lga_name.lower() == base_lga_lower}
+				state_lgas.append(group)
+			group['towns'].append(town)
+		cms_town_groups.append({
+			'state': state_name,
+			'is_base': state_name.lower() == (settings_obj.base_state or '').lower(),
+			'lgas': state_lgas,
+		})
+	vendor_covered_towns = set(
+		StoreTownDelivery.objects.filter(
+			store=settings_obj.store, is_active=True,
+		).values_list('town_id', flat=True)
+	)
+
+	# Include the base town in covered towns for display, so the vendor
+	# sees it pre-checked in the "Towns you deliver to" section.
+	if settings_obj.base_state and settings_obj.base_lga and settings_obj.base_city:
+		base_town = Town.objects.filter(
+			city__state__iexact=settings_obj.base_state,
+			lga__lga__iexact=settings_obj.base_lga,
+			name__iexact=settings_obj.base_city,
+			is_active=True,
+		).first()
+		if base_town:
+			vendor_covered_towns.add(base_town.pk)
 
 	return render(request, 'stores/vendor/delivery_settings.html', {
 		'store': request.store,
@@ -978,8 +1088,13 @@ def vendor_delivery_settings(request):
 		'base_label': base_location_label(settings_obj),
 		'cms_states': states,
 		'cms_active_states': active,
+		'vendor_delivery_states': vendor_delivery_states,
+		'cms_towns': cms_towns,
+		'cms_town_groups': cms_town_groups,
+		'vendor_covered_towns': vendor_covered_towns,
 		'cms_base_lgas': lgas,
 		'cms_base_cities': cities,
+		'cms_base_towns': cms_base_towns,
 		'zones': StoreDeliveryBand.objects.filter(store=settings_obj.store),
 		'base_coords': resolve_base_coordinates(settings_obj),
 		'read_only': False,

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load store_tags %}
 
 {% block title %}Activity &middot; {{ store.name }}{% endblock %}
 
@@ -11,7 +12,7 @@
 	</a>
 	<div class="vd-record-head">
 		<h1 class="vd-record-title">
-			{% if event.note %}{{ event.note }}{% else %}{{ event.get_to_status_display }}{% endif %}
+			{% if event.action_label %}{{ event.action_label }}{% else %}{{ event.note }}{% endif %}
 		</h1>
 		<span class="v-chip">{{ event.created_at|date:"j M Y, H:i" }}</span>
 	</div>
@@ -26,9 +27,12 @@
 				</div>
 				<div class="card-body">
 					<dl class="vd-facts">
-						<div><dt>Action</dt><dd>{{ event.note|default:"&mdash;" }}</dd></div>
+						<div><dt>Action</dt><dd>{{ event.note|activity_action_label }}</dd></div>
 						<div><dt>Shop</dt><dd>{{ event.store.name }}</dd></div>
-						<div><dt>From</dt><dd>{{ event.get_from_status_display|default:"&mdash;" }}</dd></div>
+						{% if event.action_detail %}
+						<div><dt>What happened</dt><dd>{{ event.action_detail }}</dd></div>
+						{% endif %}
+						<div><dt>From</dt><dd>{{ event.get_from_status_display|default:"—" }}</dd></div>
 						<div><dt>To</dt><dd>{{ event.get_to_status_display }}</dd></div>
 						<div><dt>By</dt><dd>{{ event.actor.username|default:"system" }}</dd></div>
 						<div><dt>When</dt><dd>{{ event.created_at|date:"j M Y, H:i" }}</dd></div>
@@ -55,6 +59,14 @@
 					A read and a status change look identical here, and that is the
 					honest record of what the column holds.
 					{% endcomment %}
+
+					{% if event.action_detail %}
+					<hr class="my-3">
+					<div class="small text-muted">
+						<i class="bi bi-info-circle me-1"></i>
+						{{ event.action_detail|safe }}
+					</div>
+					{% endif %}
 				</div>
 			</div>
 		</div>

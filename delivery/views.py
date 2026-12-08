@@ -463,9 +463,13 @@ def delivery_quote_api(request):
     from collections import defaultdict
     store_items = defaultdict(list)
     unique_product_stores = {item.product.store_id for item in items}
-    if cart and cart.store_id and len(unique_product_stores) == 1:
+    if cart and cart.store_id and len(unique_product_stores) == 1 and cart.store_id == next(iter(unique_product_stores)):
         for item in items:
             store_items[cart.store].append(item)
+    elif cart and cart.store_id and len(unique_product_stores) == 1:
+        # cart.store is stale/mismatched: trust the items' actual store
+        for item in items:
+            store_items[item.product.store].append(item)
     elif cart and cart.store_id and len(unique_product_stores) > 1:
         for item in items:
             store_items[item.product.store].append(item)
@@ -619,6 +623,24 @@ def cities_api(request):
 	})
 
 
+def towns_by_lga_api(request):
+	"""Reviewed towns for one state and LGA, for the vendor base-town dropdown."""
+	state = request.GET.get('state', '').strip()
+	lga = request.GET.get('lga', '').strip()
+	rows = []
+	if state and lga:
+		rows = list(
+			Town.objects.filter(
+				city__state__iexact=state,
+				lga__lga__iexact=lga,
+				is_active=True,
+				is_reviewed=True,
+				needs_decision=False,
+			).order_by('sort_order', 'name').values_list('name', flat=True)
+		)
+	return JsonResponse({'state': state, 'lga': lga, 'towns': rows})
+
+
 def towns_api(request):
 	"""
 	Reviewed towns inside one city, for the checkout's third dropdown.
@@ -632,10 +654,19 @@ def towns_api(request):
 	city = request.GET.get('city', '').strip()
 	if not state or not city:
 		return JsonResponse({'state': state, 'city': city, 'towns': []})
+	towns = towns_for_city(state, city)
+	cart, items = _quote_cart_and_items(request)
+	store = cart.store if cart and cart.store_id else (items[0].product.store if items else None)
+	if store is not None:
+		from .models import StoreTownDelivery
+		coverage = StoreTownDelivery.objects.filter(store=store, is_active=True)
+		if coverage.exists():
+			covered_names = set(coverage.values_list('town__name', flat=True))
+			towns = [row for row in towns if row['town'] in covered_names]
 	return JsonResponse({
 		'state': state,
 		'city': city,
-		'towns': towns_for_city(state, city),
+		'towns': towns,
 	})
 
 

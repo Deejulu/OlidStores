@@ -38,13 +38,19 @@ Uses the shared .vendors-page design system from _vendors_style.html.
         </div>
       </div>
       <div class="text-end text-md-end flex-shrink-0">
-        <span class="v-status-badge badge
-          {% if store.status == 'active' %}bg-success
-          {% elif store.status == 'suspended' or store.status == 'verification_failed' %}bg-danger
-          {% elif store.status == 'submitted' or store.status == 'payout_setup_pending' %}bg-warning text-dark
-          {% else %}bg-light text-dark{% endif %}">
-          {{ store.get_status_display }}
-        </span>
+        {% if store.status == 'active' and store.payout_verified_at %}
+          <span class="badge bg-success v-badge-lg" title="Account approved + payout verified">
+            <i class="bi bi-check-circle"></i> Fully approved
+          </span>
+        {% elif store.status == 'active' %}
+          <span class="badge bg-info v-badge-lg" title="Account approved, payout not verified">
+            <i class="bi bi-info-circle"></i> Account approved
+          </span>
+        {% else %}
+          <span class="badge bg-warning text-dark v-badge-lg" title="Account not fully approved">
+            <i class="bi bi-exclamation-circle"></i> Not fully approved
+          </span>
+        {% endif %}
         <div class="v-owner small mt-1 mb-2" style="opacity:.9;">owner {{ store.owner.username }}</div>
         <a href="{{ storefront_url }}" target="_blank" rel="noopener"
            class="v-btn btn btn-sm mt-2" style="background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.35);">
@@ -134,6 +140,27 @@ Uses the shared .vendors-page design system from _vendors_style.html.
               {% endif %}
             </dd>
           </div>
+          <div>
+            <dt>Account Approval</dt>
+            <dd class="v-approval-row">
+              <span class="v-chip
+                {% if store.status == 'active' or store.status == 'approved' %}is-success
+                {% else %}is-warning{% endif %}">
+                {% if store.status == 'active' or store.status == 'approved' %}Approved{% else %}Not approved{% endif %}
+              </span>
+            </dd>
+          </div>
+          <div>
+            <dt>Payout Approval</dt>
+            <dd class="v-approval-row">
+              {% if store.payout_verified_at %}
+                <span class="v-chip is-success">Verified</span>
+                <span class="small text-muted d-block mt-1">Verified {{ store.payout_verified_at|date:"M d, Y" }}</span>
+              {% else %}
+                <span class="v-chip is-warning">Not verified</span>
+              {% endif %}
+            </dd>
+          </div>
           {% if store.social_links %}
           <div>
             <dt>Social links</dt>
@@ -151,7 +178,7 @@ Uses the shared .vendors-page design system from _vendors_style.html.
           {% if store.delivery_settings %}
           <div>
             <dt>Delivery base</dt>
-            <dd>{{ store.delivery_settings.base_state }} / {{ store.delivery_settings.base_lga }} · &#8358;{{ store.delivery_settings.base_price|floatformat:0 }}</dd>
+            <dd>{{ store.delivery_settings.base_state }} / {{ store.delivery_settings.base_lga }}{% if store.delivery_settings.base_city %} / {{ store.delivery_settings.base_city }}{% endif %} · &#8358;{{ store.delivery_settings.base_price|floatformat:0 }}</dd>
           </div>
           {% if store.delivery_settings.base_price_medium or store.delivery_settings.base_price_large %}
           <div>
@@ -161,6 +188,58 @@ Uses the shared .vendors-page design system from _vendors_style.html.
               {% if store.delivery_settings.base_price_medium %} · Medium &#8358;{{ store.delivery_settings.base_price_medium|floatformat:0 }}{% endif %}
               {% if store.delivery_settings.base_price_large %} · Large &#8358;{{ store.delivery_settings.base_price_large|floatformat:0 }}{% endif %}
             </dd>
+          </div>
+          {% endif %}
+
+          {% if vendor_delivery_states %}
+          <div class="mb-3">
+            <dt class="fw-bold">Also delivers to</dt>
+            {% if vendor_coverage_groups %}
+            <div class="accordion accordion-flush" id="deliveryCoverageAccordion">
+              {% for group in vendor_coverage_groups %}
+              <div class="accordion-item border-0 rounded">
+                <h2 class="accordion-header" id="heading-{{ forloop.counter }}">
+                  <button class="accordion-button collapsed p-2" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-{{ forloop.counter }}" aria-expanded="false" aria-controls="collapse-{{ forloop.counter }}">
+                    {{ group.state }} <span class="badge bg-light text-dark ms-2">{{ group.lgas|length }} LGA{{ group.lgas|length|pluralize }}</span>
+                  </button>
+                </h2>
+                <div id="collapse-{{ forloop.counter }}" class="accordion-collapse collapse" data-bs-parent="#deliveryCoverageAccordion">
+                  <div class="accordion-body p-2">
+                    <div class="dlv-states" style="flex-wrap: wrap;">
+                      {% for lga_group in group.lgas %}
+                      <div class="dlv-fold-lga border rounded-2 mb-2 p-2" style="min-width: 48%;">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                          <strong>{{ lga_group.lga }}</strong>
+                          {% if lga_group.all_towns_covered %}
+                            <span class="badge bg-success text-white small">All {{ lga_group.total_count }} towns</span>
+                          {% else %}
+                            <span class="badge bg-info text-dark small">{{ lga_group.covered_count }} of {{ lga_group.total_count }} towns</span>
+                          {% endif %}
+                        </div>
+                        <div class="small text-muted">
+                          {% for town in lga_group.towns %}
+                            {% if town.id in vendor_covered_towns %}
+                              <span class="badge bg-light text-dark border m-1">{{ town.name }}</span>
+                            {% else %}
+                              <span class="badge bg-white text-muted border m-1">{{ town.name }}</span>
+                            {% endif %}
+                          {% endfor %}
+                        </div>
+                      </div>
+                      {% endfor %}
+                    </div>
+                  </div>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+          {% endif %}
+          {% if vendor_covered_towns %}
+          <div>
+            <dt>Specific towns served</dt>
+            <dd>{{ vendor_covered_towns|length }} town{{ vendor_covered_towns|length|pluralize }} selected for LGA-level delivery.</dd>
           </div>
           {% endif %}
           {% endif %}

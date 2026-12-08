@@ -220,6 +220,7 @@
     <!-- Conversations, as a contact list -->
     <div class="cl-table-wrap">
         <form class="cl-search" method="get" role="search">
+            {% if shop_slug %}<input type="hidden" name="shop" value="{{ shop_slug }}">{% endif %}
             <i class="bi bi-search" aria-hidden="true"></i>
             <label class="visually-hidden" for="chatSearch">Search conversations</label>
             <input id="chatSearch" type="search" name="q" value="{{ search_query }}"

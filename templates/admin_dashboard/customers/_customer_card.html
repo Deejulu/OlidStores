@@ -1,0 +1,67 @@
+<div class="customer-card">
+    <div class="customer-card-header">
+        <div class="card-user-info">
+<div class="user-avatar {% if forloop.counter|divisibleby:7 %}avatar-rose{% elif forloop.counter|divisibleby:6 %}avatar-amber{% elif forloop.counter|divisibleby:5 %}avatar-emerald{% elif forloop.counter|divisibleby:4 %}avatar-teal{% elif forloop.counter|divisibleby:3 %}avatar-cyan{% elif forloop.counter|divisibleby:2 %}avatar-violet{% else %}avatar-indigo{% endif %}" style="width:34px;height:34px;font-size:0.8rem;">
+            {% if u.first_name or u.last_name %}
+                {{ u.first_name|slice:":1" }}{{ u.last_name|slice:":1" }}
+            {% elif u.username %}
+                {{ u.username|slice:":1" }}
+            {% else %}
+                ?
+            {% endif %}
+        </div>
+            <div>
+                <div class="user-name" style="font-size: 0.95rem;">{{ u.username }}</div>
+            </div>
+        </div>
+        <div class="card-badges">
+            {% if u.is_active %}
+                <span class="status-badge badge-active">
+                    <i class="bi bi-check-circle-fill"></i> Active
+                </span>
+            {% else %}
+                <span class="status-badge badge-inactive">
+                    <i class="bi bi-pause-circle-fill"></i> Inactive
+                </span>
+            {% endif %}
+            {% if u.role == 'admin' %}
+                <span class="status-badge badge-admin">
+                    <i class="bi bi-shield-fill-check"></i> Admin
+                </span>
+            {% else %}
+                <span class="status-badge badge-customer">
+                    <i class="bi bi-person-fill"></i> Customer
+                </span>
+            {% endif %}
+        </div>
+    </div>
+    <div class="customer-card-row">
+        <span class="customer-card-label">Full Name</span>
+        <span class="customer-card-value">
+            {% if u.first_name or u.last_name %}
+                {{ u.first_name }} {{ u.last_name }}
+            {% else %}
+                <span class="not-provided">&mdash;</span>
+            {% endif %}
+        </span>
+    </div>
+    <div class="customer-card-row">
+        <span class="customer-card-label">Email</span>
+        <span class="customer-card-value">
+            {% if u.email %}
+                <a href="mailto:{{ u.email }}" class="email-link">{{ u.email }}</a>
+            {% else %}
+                <span class="not-provided">&mdash;</span>
+            {% endif %}
+        </span>
+    </div>
+    <div class="customer-card-row">
+        <span class="customer-card-label">Joined</span>
+        <span class="customer-card-value">{{ u.date_joined|date:"M d, Y" }}</span>
+    </div>
+    <div class="card-action">
+        <a href="{% url 'admin_dashboard:customer_detail' u.id %}" class="btn-view" style="width: 100%; justify-content: center;">
+            <i class="bi bi-eye"></i> View Details
+        </a>
+    </div>
+</div>

@@ -463,7 +463,7 @@
     these whenever the files change.
     {% endcomment %}
     <link rel="stylesheet" href="{% static 'css/header.css' %}?v=6">
-    <link rel="stylesheet" href="{% static 'css/pages.css' %}?v=8">
+    <link rel="stylesheet" href="{% static 'css/pages.css' %}?v=12">
     <link rel="stylesheet" href="{% static 'css/account.css' %}?v=7">
     {% comment %}
     Theme + contrast normalisation, loaded last so it wins over both the page
@@ -481,9 +481,7 @@
     <link rel="stylesheet" href="{% static 'css/shop.css' %}?v=3">
     <link rel="stylesheet" href="{% static 'css/slider.css' %}?v=1">
 {% block extra_css %}{% endblock %}
-    {% if not request.path|slice:":17" == "/admin-dashboard/" %}
-    <link rel="stylesheet" href="{% static 'css/chat-widget.css' %}?v=3">
-    {% endif %}
+    <link rel="stylesheet" href="{% static 'css/chat-widget.css' %}?v=7">
 </head>
 <body class="d-flex flex-column min-vh-100">
 
@@ -1244,8 +1242,6 @@
     </footer>
 
     <!-- ===== FLOATING LIVE CHAT WIDGET ===== -->
-    {% if not request.path|slice:":17" == "/admin-dashboard/" %}
-    
 
     <!-- Teaser bubble — auto-pops after 3 s if no active conversation -->
     <div class="fc-teaser" id="fcTeaser" role="status" aria-live="polite">
@@ -1258,13 +1254,15 @@
 
     <!-- FAB button is now embedded in the header nav bar -->
 
-    <div class="fc-panel" id="fcPanel" role="dialog" aria-modal="true" aria-label="Support chat" aria-hidden="true">
+    <div class="fc-panel" id="fcPanel" role="dialog" aria-modal="true" aria-label="Support chat" aria-hidden="true"
+         data-audience="{% if user.is_authenticated %}{% if user.is_staff or user.is_superuser or user.role == 'admin' %}admin{% elif has_vendor_membership %}vendor{% else %}customer{% endif %}{% else %}guest{% endif %}"
+         data-user-id="{{ user.pk|default:'' }}">
         {% csrf_token %}
         <!-- Header -->
         <div class="fc-panel-header">
             <div class="fc-avatar"><i class="bi bi-headset"></i></div>
             <div class="fc-header-info">
-                <div class="fc-header-title">{{ site_name|default:"Support" }} Chat</div>
+                <div class="fc-header-title" id="fcHeaderTitle">{{ site_name|default:"Support" }} Chat</div>
                 <div class="fc-header-sub" id="fcHeaderSub">
                     <span style="display:inline-block;width:7px;height:7px;background:#4ade80;border-radius:50%;margin-right:5px;vertical-align:middle;"></span>Typically replies instantly
                 </div>
@@ -1273,40 +1271,63 @@
             <button class="fc-close-btn" id="fcCloseBtn" type="button" aria-label="Close chat"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
         </div>
 
+        {% if user.is_authenticated and user.is_staff or user.is_authenticated and user.is_superuser or user.is_authenticated and user.role == 'admin' %}
+        <div class="fc-chat-mode-switcher" id="fcChatModeSwitcher" role="group" aria-label="Choose GEM context">
+            <span class="fc-chat-mode-label">GEM context</span>
+            <button type="button" class="fc-chat-mode-btn is-active" data-chat-mode="admin" aria-pressed="true">Admin</button>
+            {% if has_vendor_membership or own_vendor_store and own_vendor_store.status != 'active' %}
+            <button type="button" class="fc-chat-mode-btn" data-chat-mode="vendor" aria-pressed="false">Vendor</button>
+            {% endif %}
+            <button type="button" class="fc-chat-mode-btn" data-chat-mode="customer" aria-pressed="false">Customer</button>
+        </div>
+        {% endif %}
+
         {% if user.is_authenticated %}
+        <div class="fc-assistant-guidance-controls">
+            <button class="fc-assistant-guidance-toggle" id="fcAssistantGuidanceToggle"
+                    type="button" aria-controls="fcAssistantGuidance" aria-expanded="true">
+                Hide guide
+            </button>
+        </div>
         <section class="fc-assistant-guidance" id="fcAssistantGuidance"
                  data-context-url="{% url 'core:assistant_guidance' %}"
                  data-current-path="{{ request.path }}"
                  aria-live="polite">
             <p class="fc-assistant-loading">Checking for anything that needs your attention…</p>
         </section>
-        <script src="{% static 'js/chat-assistant-guidance.js' %}" defer></script>
+        <script src="{% static 'js/chat-assistant-guidance.js' %}?v=7" defer></script>
         {% endif %}
 
         <!-- ① New conversation form -->
         <div class="fc-start-screen" id="fcStartScreen">
-            <div class="fc-welcome-banner">
+            <div class="fc-welcome-banner" id="fcWelcomeBanner">
                 <strong>&#128075; Hi {% if user.is_authenticated %}{{ user.get_full_name|default:user.username }}{% else %}there{% endif %}! Welcome to {{ site_name|default:"our store" }}.</strong>
-                {% if user.is_authenticated and user.role == 'vendor' %}
-                {% if user.own_vendor_store %}
-                {% if user.own_vendor_store.status == 'draft' %}
-                Your shop is in draft. Head to your <a href="{% url 'stores_vendor:content' %}">Vendor Dashboard</a> to complete your shop details, delivery settings, and payout, then submit for approval. An admin will review your shop before it goes live.
-                {% elif user.own_vendor_store.status == 'submitted' %}
-                Your shop has been submitted and is awaiting admin approval. You can still update details from your <a href="{% url 'stores_vendor:content' %}">Vendor Dashboard</a> while you wait.
-                {% elif user.own_vendor_store.status == 'verification_failed' %}
-                Your shop verification needs attention. Visit your <a href="{% url 'stores_vendor:content' %}">Vendor Dashboard</a> to review the reason and resubmit.
-                {% elif user.own_vendor_store.status == 'active' %}
-                Your shop is live! Manage products, orders, messages, and payouts from your <a href="{% url 'stores_vendor:content' %}">Vendor Dashboard</a>.
+                {% if user.is_authenticated and user.is_staff or user.is_authenticated and user.is_superuser or user.is_authenticated and user.role == 'admin' %}
+                You are logged in as an administrator. Manage the platform from your <a href="{% url 'admin_dashboard:dashboard_home' %}">Admin Dashboard</a>, review vendors, handle orders, and keep the marketplace running smoothly.
+                {% elif user.is_authenticated and has_vendor_membership %}
+                {% if own_vendor_store %}
+                {% if own_vendor_store.status == 'draft' %}
+                Your shop is a draft. Review and submit your <a href="{% url 'stores_vendor:application' %}">shop application</a> for approval. Product, category, and content tools unlock after your shop is approved and active.
+                {% elif own_vendor_store.status == 'submitted' %}
+                Your shop is awaiting admin approval. Check your <a href="{% url 'stores_vendor:application' %}">application status</a>; product, category, and content tools unlock after activation.
+                {% elif own_vendor_store.status == 'approved' or own_vendor_store.status == 'payout_setup_pending' %}
+                Your shop is approved and needs payout verification before it can go live. <a href="{% url 'stores_vendor:payout' %}">Complete payout setup</a> to activate your shop.
+                {% elif own_vendor_store.status == 'verification_failed' %}
+                Your payout verification needs attention. <a href="{% url 'stores_vendor:application' %}">Review your application</a> and correct the requested details.
+                {% elif own_vendor_store.status == 'suspended' %}
+                Your shop is paused. <a href="{% url 'core:contact' %}">Contact support</a> for help with next steps.
+                {% elif own_vendor_store.status == 'active' %}
+                Your shop is live! Open your <a href="{% url 'stores_vendor:home' %}">Vendor Dashboard</a> to manage categories, products, shop content, orders, and payouts.
                 {% else %}
-                Manage your shop from your <a href="{% url 'stores_vendor:content' %}">Vendor Dashboard</a>.
+                Check your <a href="{% url 'stores_vendor:application' %}">shop application</a> for the next setup step.
                 {% endif %}
                 {% else %}
-                You don't have a shop yet. <a href="{% url 'users:signup' %}">Sign up as a vendor</a> to start selling.
+                Your vendor account is ready to get started. <a href="{% url 'stores_vendor:application' %}">Continue your shop application</a> and submit it for review.
                 {% endif %}
                 {% elif user.is_authenticated %}
-                You are logged in as a customer. Browse the <a href="{% url 'stores_platform:directory' %}">Marketplace</a> to discover shops, or visit your <a href="{% url 'users:profile' %}">Profile</a> to manage orders and wishlist. Need help? Just ask below.
+                You're signed in as a customer. Start by <a href="{% url 'stores_platform:directory' %}">finding a shop</a>, then browse products, add an item to your cart, and check out. Your <a href="{% url 'users:order_history' %}">orders</a> and <a href="{% url 'users:wishlist' %}">wishlist</a> are saved to your account. Ask GEM if you'd like a walkthrough.
                 {% else %}
-                How can we help you today? Send us a message and we&rsquo;ll reply right away &mdash; even outside business hours our bot has answers ready.
+                New to Olid Stores? Sign up as a customer to shop, or choose <strong>I want to sell</strong> during sign-up to start a vendor application. GEM can guide you through either journey.
                 {% endif %}
             </div>
             {% if not user.is_authenticated %}
@@ -1370,6 +1391,7 @@
 
         const STORAGE_KEY    = 'fc_conv_id_v2';
         const TEASER_KEY     = 'fc_teaser_dismissed';
+        const RESTORE_PANEL_KEY = 'fc_restore_panel_after_navigation';
         const CSRF = (document.querySelector('[name=csrfmiddlewaretoken]') || {}).value || '';
 
         let convId        = null;
@@ -1381,7 +1403,7 @@
         let isPolling    = false;   // guards against overlapping polls (dup bug)
         let sending      = false;   // guards against double-submit of a message
         const renderedMsgIds = new Set();  // dedup by message id (dup bug)
-        const renderedCustomerTexts = new Set();  // dedup optimistic customer echoes (dup bug)
+        const pendingCustomerMessages = [];
         let tmpMsgCounter = 0;
 
         const LAST_SEEN_KEY = 'fc_last_seen';
@@ -1422,36 +1444,130 @@
             });
         }
 
-        // ── Quick replies (common questions) ─────────────────
-        const QUICK_REPLIES = [
-            'Track my order',
-            'Payment failed',
-            'Return an item',
-            'Delivery time',
-            'Contact support',
-        ];
+        // ── Role-aware onboarding prompts and admin context ──
+        const audience = panel.dataset.audience || 'guest';
+        const modeSwitcher = document.getElementById('fcChatModeSwitcher');
+        const modeButtons = modeSwitcher
+            ? Array.from(modeSwitcher.querySelectorAll('[data-chat-mode]'))
+            : [];
+        const headerTitle = document.getElementById('fcHeaderTitle');
+        const welcomeBanner = document.getElementById('fcWelcomeBanner');
+        const guidanceRoot = document.getElementById('fcAssistantGuidance');
+        const modeStorageKey = panel.dataset.userId
+            ? 'olid_chat_mode_' + panel.dataset.userId
+            : '';
+        const allowedModes = modeButtons.map(function (button) {
+            return button.dataset.chatMode;
+        });
+        let chatMode = audience === 'guest' ? 'customer' : audience;
+        if (audience === 'admin' && modeButtons.length) {
+            const savedMode = localStorage.getItem(modeStorageKey);
+            chatMode = allowedModes.includes(savedMode) ? savedMode : 'admin';
+        }
 
-        function addQuickReplies() {
+        const QUICK_REPLIES = {
+            admin: [
+                'Where do I review vendor shops?',
+                'Where do I manage platform orders?',
+                'Where do I manage products and categories?',
+                'What can I do in Admin mode?',
+            ],
+            vendor: [
+                'Where can I continue my shop application?',
+                'How can I check whether payout setup is complete?',
+                'How do I create a category for my products?',
+                'Where do I change my shop name and contact information?',
+            ],
+            customer: [
+                'Where can I browse all the shops?',
+                'How do I add a product to my cart?',
+                'How is my delivery fee calculated?',
+                'How do I track a parcel after it has shipped?',
+            ],
+        };
+        const MODE_TITLES = {
+            admin: 'GEM · Admin Assistant',
+            vendor: 'GEM · Vendor Assistant',
+            customer: 'GEM · Shopping Assistant',
+        };
+        const MODE_WELCOME = {
+            admin: 'Get help navigating platform management, shops, orders, and support workflows.',
+            vendor: 'Get help with your own shop setup, products, orders, delivery settings, and payouts.',
+            customer: 'Browse shops, find products, manage your cart, and get help with orders, delivery, payments, and returns.',
+        };
+
+        function renderQuickReplies() {
             const existing = document.getElementById('fcQuickReplies');
-            if (existing) return;
+            if (existing) existing.remove();
             const wrap = document.createElement('div');
             wrap.className = 'fc-quick-replies';
             wrap.id = 'fcQuickReplies';
-            QUICK_REPLIES.forEach(function (q) {
-                const btn = document.createElement('button');
-                btn.className = 'fc-quick-btn';
-                btn.textContent = q;
-                btn.addEventListener('click', function () {
-                    const ta = document.getElementById('fcFirstMsg');
-                    if (ta) { ta.value = q; ta.focus(); }
+            (QUICK_REPLIES[chatMode] || QUICK_REPLIES.customer).forEach(function (question) {
+                const button = document.createElement('button');
+                button.className = 'fc-quick-btn';
+                button.textContent = question;
+                button.addEventListener('click', function () {
+                    const textarea = document.getElementById('fcFirstMsg');
+                    if (textarea) { textarea.value = question; textarea.focus(); }
                 });
-                wrap.appendChild(btn);
+                wrap.appendChild(button);
             });
-            // Insert before the send button
-            const sendBtn = document.getElementById('fcStartBtn');
-            if (sendBtn && sendBtn.parentNode) {
-                sendBtn.parentNode.insertBefore(wrap, sendBtn);
+            const sendButton = document.getElementById('fcStartBtn');
+            if (sendButton && sendButton.parentNode) {
+                sendButton.parentNode.insertBefore(wrap, sendButton);
             }
+        }
+
+        function addQuickReplies() {
+            if (!document.getElementById('fcQuickReplies')) renderQuickReplies();
+        }
+
+        function applyChatMode(mode, persist) {
+            chatMode = mode;
+            panel.dataset.chatMode = mode;
+            if (headerTitle && MODE_TITLES[mode]) headerTitle.textContent = MODE_TITLES[mode];
+            if (MODE_TITLES[mode]) panel.setAttribute('aria-label', MODE_TITLES[mode]);
+            if (modeSwitcher) {
+                modeButtons.forEach(function (button) {
+                    const active = button.dataset.chatMode === mode;
+                    button.classList.toggle('is-active', active);
+                    button.setAttribute('aria-pressed', String(active));
+                });
+            }
+            if (audience === 'admin' && welcomeBanner) {
+                const heading = document.createElement('strong');
+                heading.textContent = 'GEM · ' + mode.charAt(0).toUpperCase() + mode.slice(1) + ' mode';
+                welcomeBanner.replaceChildren(
+                    heading,
+                    document.createTextNode(MODE_WELCOME[mode] || MODE_WELCOME.customer),
+                );
+            }
+            if (guidanceRoot) guidanceRoot.dataset.mode = mode;
+            if (persist && modeStorageKey) localStorage.setItem(modeStorageKey, mode);
+            if (document.getElementById('fcQuickReplies')) renderQuickReplies();
+            if (panel.classList.contains('open')) {
+                document.dispatchEvent(new CustomEvent('fc-chat-mode-change', {
+                    detail: { mode: mode },
+                }));
+                if (convId) {
+                    const notice = document.createElement('div');
+                    notice.className = 'fc-context-notice';
+                    notice.textContent = 'GEM is now using ' + mode + ' context. New replies will use this perspective.';
+                    messagesBody.appendChild(notice);
+                    scrollBottom();
+                }
+            }
+        }
+
+        applyChatMode(chatMode, false);
+        if (modeSwitcher) {
+            modeSwitcher.addEventListener('click', function (event) {
+                const button = event.target.closest('[data-chat-mode]');
+                if (!button || !allowedModes.includes(button.dataset.chatMode)) return;
+                if (button.dataset.chatMode !== chatMode) {
+                    applyChatMode(button.dataset.chatMode, true);
+                }
+            });
         }
 
         // ── Toggle panel ─────────────────────────────────────
@@ -1516,7 +1632,8 @@
         });
         document.addEventListener('click', function (e) {
             if (!isPanelOpen) return;
-            if (panel.contains(e.target) || fab.contains(e.target)) return;
+            const eventPath = typeof e.composedPath === 'function' ? e.composedPath() : [];
+            if (eventPath.includes(panel) || panel.contains(e.target) || fab.contains(e.target)) return;
             if (teaser && teaser.contains(e.target)) return;
             closePanel();
         });
@@ -1549,9 +1666,9 @@
                     if (!data || !data.success) { resetToStart(); return; }
                     showMessagesScreen();
                     messagesBody.innerHTML = '';
-                     renderedMsgIds.clear();
-                     renderedCustomerTexts.clear();
-                     data.messages.forEach(appendMessage);
+                    renderedMsgIds.clear();
+                    pendingCustomerMessages.length = 0;
+                    data.messages.forEach(appendMessage);
                     if (data.messages.length) {
                         lastMsgAt = data.messages[data.messages.length - 1].created_at;
                     }
@@ -1579,7 +1696,7 @@
             showStartScreen();
             messagesBody.innerHTML = '';
             renderedMsgIds.clear();
-            renderedCustomerTexts.clear();
+            pendingCustomerMessages.length = 0;
             headerSub.innerHTML = '<span style="display:inline-block;width:7px;height:7px;background:#4ade80;border-radius:50%;margin-right:5px;vertical-align:middle;"></span>Typically replies instantly';
             addQuickReplies();
         }
@@ -1590,18 +1707,23 @@
             // Server messages carry a stable `id`; optimistic (client-only)
             // messages get a temporary id so they are also protected.
             if (m.id && renderedMsgIds.has(m.id)) return;
-            // Optimistic echoes: a customer message can be re-delivered by a
-            // poll (carrying a real id) after we already appended it locally.
-            // Skip the duplicate by matching the message text for customer msgs.
-            if (m.sender_type === 'customer' && m.message &&
-                renderedCustomerTexts.has(m.message)) return;
+            if (m.sender_type === 'customer' && m.id) {
+                const pendingIndex = pendingCustomerMessages.findIndex(
+                    pending => pending.message === m.message
+                );
+                if (pendingIndex !== -1) {
+                    pendingCustomerMessages.splice(pendingIndex, 1);
+                    renderedMsgIds.add(m.id);
+                    return;
+                }
+            }
             if (m.id) {
                 renderedMsgIds.add(m.id);
             } else if (!m.__tmp_id) {
                 m.__tmp_id = 'tmp_' + (++tmpMsgCounter);
             }
-            if (m.sender_type === 'customer' && m.message) {
-                renderedCustomerTexts.add(m.message);
+            if (m.sender_type === 'customer' && m.__optimistic) {
+                pendingCustomerMessages.push({ message: m.message });
             }
             const isCustomer = m.sender_type === 'customer';
             const wrapper = document.createElement('div');
@@ -1612,6 +1734,18 @@
             const bubble = document.createElement('div');
             bubble.className = 'fc-msg fc-msg-' + m.sender_type;
 
+            const modeLabels = {
+                admin: 'Admin context',
+                vendor: 'Vendor context',
+                customer: 'Customer context',
+            };
+            if (modeLabels[m.assistant_mode]) {
+                const modeLabel = document.createElement('div');
+                modeLabel.className = 'fc-msg-context';
+                modeLabel.textContent = modeLabels[m.assistant_mode];
+                bubble.appendChild(modeLabel);
+            }
+
             if (!isCustomer) {
                 const sn = document.createElement('div');
                 sn.className = 'fc-msg-sender';
@@ -1620,7 +1754,11 @@
             }
 
             const text = document.createElement('div');
-            text.textContent = m.message;
+            if (isCustomer) {
+                text.textContent = m.message;
+            } else {
+                appendAssistantText(text, m.message);
+            }
             bubble.appendChild(text);
 
             const meta = document.createElement('div');
@@ -1630,6 +1768,22 @@
 
             wrapper.appendChild(bubble);
             messagesBody.appendChild(wrapper);
+        }
+
+        function appendAssistantText(container, message) {
+            message = typeof message === 'string' ? message : '';
+            const linkPattern = /\[([^\]]+)\]\((\/(?!\/)[^)\s]*)\)/g;
+            let lastIndex = 0;
+            let match;
+            while ((match = linkPattern.exec(message)) !== null) {
+                container.appendChild(document.createTextNode(message.slice(lastIndex, match.index)));
+                const link = document.createElement('a');
+                link.href = match[2];
+                link.textContent = match[1];
+                container.appendChild(link);
+                lastIndex = linkPattern.lastIndex;
+            }
+            container.appendChild(document.createTextNode(message.slice(lastIndex)));
         }
 
         function formatTime(iso) {
@@ -1675,7 +1829,11 @@
 
             fetch('/chat/start/', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrf,
+                    'X-Chat-Mode': chatMode,
+                },
                 body: JSON.stringify({ name, subject: 'Support Request', message: msg }),
             })
             .then(r => r.json())
@@ -1691,10 +1849,14 @@
                 localStorage.setItem(STORAGE_KEY, convId);
                 showMessagesScreen();
                 messagesBody.innerHTML = '';
+                renderedMsgIds.clear();
+                pendingCustomerMessages.length = 0;
                 appendMessage({
                     sender_type: 'customer',
                     sender_name: data.display_name,
+                    assistant_mode: chatMode,
                     message: msg,
+                    id: data.message_id,
                     created_at: new Date().toISOString(),
                 });
                 // Use server timestamp so the first poll catches welcome + auto-reply
@@ -1737,14 +1899,20 @@
             appendMessage({
                 sender_type: 'customer',
                 sender_name: 'You',
+                assistant_mode: chatMode,
                 message: text,
+                __optimistic: true,
                 created_at: new Date().toISOString(),
             });
             scrollBottom();
 
             fetch('/chat/send/', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': (document.querySelector('[name=csrfmiddlewaretoken]') || {}).value || CSRF },
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': (document.querySelector('[name=csrfmiddlewaretoken]') || {}).value || CSRF,
+                    'X-Chat-Mode': chatMode,
+                },
                 body: JSON.stringify({ conversation_id: convId, message: text }),
             })
             .then(r => r.json())
@@ -1754,9 +1922,18 @@
                     lastMsgAt = data.created_at;
                     // Reconcile the optimistic user bubble with its real server id so
                     // any poll that re-delivers this message is de-duplicated by id.
+                    const pendingIndex = pendingCustomerMessages.findIndex(
+                        pending => pending.message === text
+                    );
+                    if (pendingIndex !== -1) pendingCustomerMessages.splice(pendingIndex, 1);
                     if (data.message_id) renderedMsgIds.add(data.message_id);
                     // Poll quickly to pick up any bot auto-reply
                     setTimeout(pollMessages, 800);
+                } else {
+                    const pendingIndex = pendingCustomerMessages.findIndex(
+                        pending => pending.message === text
+                    );
+                    if (pendingIndex !== -1) pendingCustomerMessages.splice(pendingIndex, 1);
                 }
             })
             .catch(function () { replySendBtn.disabled = false; });
@@ -1781,7 +1958,7 @@
                 showStartScreen();
                 messagesBody.innerHTML = '';
                 renderedMsgIds.clear();
-                renderedCustomerTexts.clear();
+                pendingCustomerMessages.length = 0;
                 headerSub.innerHTML = '<span style="display:inline-block;width:7px;height:7px;background:#4ade80;border-radius:50%;margin-right:5px;vertical-align:middle;"></span>Typically replies instantly';
             }
         }
@@ -1860,6 +2037,8 @@
             lastMsgAt = null;
             messagesBody.innerHTML = '';
             stopPolling();
+            renderedMsgIds.clear();
+            pendingCustomerMessages.length = 0;
             showStartScreen();
             headerSub.innerHTML = '<span style="display:inline-block;width:7px;height:7px;background:#4ade80;border-radius:50%;margin-right:5px;vertical-align:middle;"></span>Typically replies instantly';
             addQuickReplies();
@@ -1899,17 +2078,22 @@
                 .catch(function () { resetChat(); });
         })();
 
+        if (sessionStorage.getItem(RESTORE_PANEL_KEY) === '1') {
+            sessionStorage.removeItem(RESTORE_PANEL_KEY);
+            setTimeout(openPanel, 0);
+        }
+
         // ── Clear chat state on logout ─────────────────────────
         var logoutForm = document.getElementById('logoutForm');
         if (logoutForm) {
             logoutForm.addEventListener('submit', function() {
+                sessionStorage.removeItem(RESTORE_PANEL_KEY);
                 resetChat();
             });
         }
 
     })();
     </script>
-    {% endif %}
     <!-- ===== END FLOATING LIVE CHAT WIDGET ===== -->
 
     <!-- Clear live-chat state on logout. The chat widget's own listener lives

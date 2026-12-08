@@ -35,19 +35,25 @@ def _card_payload():
     to the model cannot leak into the page by accident.
     """
     def build():
-        return [
-            {
+        cards = []
+        for store in (
+            Store.objects
+            .filter(status=StoreStatus.ACTIVE, is_listed_in_directory=True)
+            .select_related('delivery_settings')
+            .order_by('name')
+        ):
+            settings = store.delivery_settings
+            cards.append({
                 'pk': store.pk,
                 'slug': store.slug,
                 'name': store.name,
                 'tagline': store.tagline,
                 'logo_url': store.logo.url if store.logo else '',
-            }
-            for store in Store.objects.filter(
-                status=StoreStatus.ACTIVE,
-                is_listed_in_directory=True,
-            ).order_by('name')
-        ]
+                'base_state': settings.base_state,
+                'base_lga': settings.base_lga,
+                'base_city': settings.base_city or '',
+            })
+        return cards
 
     return cache.get_or_set(CACHE_KEY, build, CACHE_TTL)
 
@@ -62,6 +68,7 @@ def shop_directory(request):
         raise Http404('Vendor features are not enabled.')
 
     query = (request.GET.get('q') or '').strip()
+    sort = (request.GET.get('sort') or 'name').lower()
 
     cards = _card_payload()
     if query:
@@ -71,6 +78,17 @@ def shop_directory(request):
             if needle in card['name'].lower()
             or (card['tagline'] and needle in card['tagline'].lower())
         ]
+
+    # Sort
+    reverse = sort.startswith('-')
+    sort_key = sort.lstrip('-')
+    if sort_key == 'state':
+        cards.sort(key=lambda c: (c['base_state'] or '', c['name']))
+    else:
+        cards.sort(key=lambda c: c['name'])
+
+    if reverse:
+        cards.reverse()
 
     page_number = request.GET.get('page') or 1
     paginator = Paginator(cards, PER_PAGE)
@@ -87,4 +105,5 @@ def shop_directory(request):
         'paginator': paginator,
         'query': query,
         'total_shops': paginator.count,
+        'sort': sort_key,
     })

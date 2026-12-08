@@ -21,6 +21,7 @@ admin_patterns = [
 	path('admin/stores/<slug:store_slug>/orders/<int:order_id>/', admin_views.store_order_detail, name='admin_store_order'),
 	path('admin/stores/<slug:store_slug>/payments/', admin_views.store_payments, name='admin_store_payments'),
 	path('admin/stores/<slug:store_slug>/payments/<str:reference>/', admin_views.store_payment_detail, name='admin_store_payment'),
+	path('admin/stores/<slug:store_slug>/record-payout/', admin_views.store_record_payout, name='admin_record_payout'),
 	path('admin/stores/<slug:store_slug>/payouts/', admin_views.store_payouts, name='admin_store_payouts'),
 	path('admin/stores/<slug:store_slug>/activity/', admin_views.store_activity, name='admin_store_activity'),
 	path('admin/stores/<slug:store_slug>/activity/<int:event_id>/', admin_views.store_activity_detail, name='admin_store_activity_detail'),

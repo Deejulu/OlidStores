@@ -75,8 +75,90 @@ class AssistantGuidanceTests(TestCase):
 		response = self.client.get('/')
 
 		self.assertContains(response, 'id="fcAssistantGuidance"')
+		self.assertContains(response, 'css/chat-widget.css?v=7')
 		self.assertContains(response, 'js/chat-assistant-guidance.js')
+		self.assertContains(response, 'js/chat-assistant-guidance.js?v=7')
 		self.assertContains(response, reverse('core:assistant_guidance'))
+		self.assertContains(response, 'data-audience="customer"')
+		self.assertContains(response, 'id="fcAssistantGuidanceToggle"')
+
+	def test_admin_dashboard_includes_the_role_aware_chat_widget(self):
+		admin = get_user_model().objects.create_superuser(
+			username='assistant-admin',
+			email='assistant-admin@example.com',
+			password='password',
+		)
+		self.client.force_login(admin)
+
+		response = self.client.get(reverse('admin_dashboard:dashboard_home'))
+
+		self.assertContains(response, 'id="fcFab"')
+		self.assertContains(response, 'id="fcPanel"')
+		self.assertContains(response, 'css/chat-widget.css?v=7')
+		self.assertContains(response, 'js/chat-assistant-guidance.js?v=7')
+		self.assertContains(response, 'data-audience="admin"')
+		self.assertContains(response, 'id="fcChatModeSwitcher"')
+		self.assertContains(response, 'data-chat-mode="customer"')
+		self.assertNotContains(response, 'data-chat-mode="vendor"')
+
+	def test_admin_can_switch_guidance_to_customer_or_own_vendor_mode(self):
+		admin = get_user_model().objects.create_superuser(
+			username='assistant-multirole-admin',
+			email='assistant-multirole-admin@example.com',
+			password='password',
+		)
+		self.client.force_login(admin)
+
+		default_guidance = self.client.get(
+			reverse('core:assistant_guidance'),
+		).json()
+		rejected_vendor_guidance = self.client.get(
+			reverse('core:assistant_guidance'),
+			{'mode': 'vendor'},
+		).json()
+		customer_guidance = self.client.get(
+			reverse('core:assistant_guidance'),
+			{'mode': 'customer'},
+		).json()
+
+		self.assertEqual(default_guidance['role'], 'admin')
+		self.assertEqual(rejected_vendor_guidance['role'], 'admin')
+		self.assertEqual(customer_guidance['role'], 'customer')
+		self.assertEqual(len(customer_guidance['tour_steps']), 8)
+
+		store = Store.objects.create(
+			name='Admin-owned assistant shop',
+			slug='admin-owned-assistant-shop',
+			owner=admin,
+			status=StoreStatus.DRAFT,
+		)
+		StoreMembership.objects.create(
+			user=admin,
+			store=store,
+			role=StoreMembershipRole.OWNER,
+		)
+		widget_response = self.client.get('/')
+
+		vendor_guidance = self.client.get(
+			reverse('core:assistant_guidance'),
+			{'mode': 'vendor'},
+		).json()
+
+		self.assertEqual(vendor_guidance['role'], 'vendor')
+		self.assertIn(
+			'Your shop application is still a draft',
+			[task['title'] for task in vendor_guidance['tasks']],
+		)
+		self.assertContains(widget_response, 'data-chat-mode="vendor"')
+
+	def test_vendor_chat_widget_uses_membership_role_and_shows_activation_guidance(self):
+		self.client.force_login(self.vendor)
+
+		response = self.client.get('/')
+
+		self.assertContains(response, 'data-audience="vendor"')
+		self.assertContains(response, 'Product, category, and content tools unlock')
+		self.assertContains(response, reverse('stores_vendor:application'))
 
 	def test_vendor_gets_own_application_and_scoped_order_reminders(self):
 		self.create_order(user=self.customer, store=self.store)
@@ -92,6 +174,46 @@ class AssistantGuidanceTests(TestCase):
 			guidance['tour_steps'][0]['url'],
 			reverse('stores_vendor:application'),
 		)
+		self.assertIn(
+			'Product and content tools unlock after activation',
+			[step['title'] for step in guidance['tour_steps']],
+		)
+
+	def test_submitted_vendor_tour_explains_review_and_locked_shop_tools(self):
+		Store.objects.filter(pk=self.store.pk).update(status=StoreStatus.SUBMITTED)
+
+		guidance = self.get_guidance(self.vendor)
+
+		self.assertEqual(guidance['role'], 'vendor')
+		self.assertIn(
+			'Your application is with the review team',
+			[step['title'] for step in guidance['tour_steps']],
+		)
+		self.assertIn(
+			'Product and content tools unlock after activation',
+			[step['title'] for step in guidance['tour_steps']],
+		)
+		self.assertTrue(all(
+			step['url'] == reverse('stores_vendor:application')
+			for step in guidance['tour_steps']
+		))
+
+	def test_approved_vendor_is_directed_to_payout_setup_before_dashboard_tools(self):
+		Store.objects.filter(pk=self.store.pk).update(status=StoreStatus.PAYOUT_SETUP_PENDING)
+
+		guidance = self.get_guidance(self.vendor)
+
+		self.assertEqual(
+			guidance['tasks'][0]['url'],
+			reverse('stores_vendor:payout'),
+		)
+		self.assertIn(
+			'Finish payout setup',
+			[step['title'] for step in guidance['tour_steps']],
+		)
+		self.assertIn('active', ' '.join(
+			step['detail'] for step in guidance['tour_steps']
+		))
 
 	def test_vendor_application_page_gets_vendor_guide_before_draft_is_saved(self):
 		self.client.force_login(self.customer)
@@ -147,6 +269,31 @@ class AssistantGuidanceTests(TestCase):
 		)
 		self.assertNotIn('Private update', str(guidance))
 
+	def test_customer_walkthrough_covers_the_full_shopping_journey(self):
+		guidance = self.get_guidance(self.customer)
+
+		self.assertEqual(len(guidance['tour_steps']), 8)
+		step_titles = [step['title'] for step in guidance['tour_steps']]
+		self.assertEqual(step_titles, [
+			'Get your account ready',
+			'Find shops and products',
+			'Check a product before choosing',
+			'Save items for later',
+			'Review your cart',
+			'Confirm delivery and payment',
+			'Follow your order',
+			'Know where to get help',
+		])
+		step_urls = [step['url'] for step in guidance['tour_steps']]
+		self.assertIn(reverse('users:addresses'), step_urls)
+		self.assertIn(reverse('stores_platform:directory'), step_urls)
+		self.assertIn(reverse('stores_platform:catalog'), step_urls)
+		self.assertIn(reverse('users:wishlist'), step_urls)
+		self.assertIn(reverse('orders:cart'), step_urls)
+		self.assertIn(reverse('orders:checkout'), step_urls)
+		self.assertIn(reverse('users:order_history'), step_urls)
+		self.assertIn(reverse('core:returns_policy'), step_urls)
+
 	def test_unrelated_vendor_orders_are_not_included(self):
 		self.create_order(user=self.customer, store=self.other_store)
 		self.client.force_login(self.vendor)
@@ -168,6 +315,10 @@ class AssistantGuidanceTests(TestCase):
 			guidance['tour_steps'][0]['url'],
 			reverse('stores_vendor:home'),
 		)
+		step_urls = [step['url'] for step in guidance['tour_steps']]
+		self.assertIn(reverse('stores_vendor:categories'), step_urls)
+		self.assertIn(reverse('stores_vendor:product_create'), step_urls)
+		self.assertIn(reverse('stores_vendor:content'), step_urls)
 
 	def test_vendor_also_gets_reminders_for_orders_they_bought(self):
 		self.create_order(user=self.vendor, store=self.other_store)

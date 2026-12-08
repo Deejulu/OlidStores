@@ -67,7 +67,27 @@ def resolve_base_coordinates(settings_obj=None):
         state__iexact=settings_obj.base_state,
         lga__iexact=settings_obj.base_lga,
     ).first()
-    if loc is None or loc.latitude is None:
+    if loc is None:
+        return None, None
+
+    base_town = (settings_obj.base_city or '').strip()
+    if base_town:
+        from .models import Town
+        town = Town.objects.filter(
+            city__state__iexact=settings_obj.base_state,
+            lga=loc,
+            name__iexact=base_town,
+            is_active=True,
+            is_reviewed=True,
+            needs_decision=False,
+        ).first()
+        if town and town.latitude is not None and town.longitude is not None:
+            settings_obj.base_latitude = town.latitude
+            settings_obj.base_longitude = town.longitude
+            settings_obj.save(update_fields=['base_latitude', 'base_longitude', 'updated_at'])
+            return town.latitude, town.longitude
+
+    if loc.latitude is None:
         return None, None
 
     settings_obj.base_latitude = loc.latitude

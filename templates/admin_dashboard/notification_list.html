@@ -92,6 +92,12 @@
 
     <!-- Filter tabs -->
     <div class="notification-filters mb-3" style="border-radius:12px;border:1px solid #e5e7eb;">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+            <span class="small text-muted">Toggle counts visibility</span>
+            <button type="button" id="toggleCountsBtn" class="btn btn-sm btn-outline-secondary" aria-pressed="false" title="Hide/show counts">
+                <i class="bi bi-eye" id="toggleCountsIcon"></i>
+            </button>
+        </div>
         <div class="filter-tabs" role="tablist">
             {% with current=active_filter %}
             <a class="filter-tab {% if current == 'all' %}active{% endif %}"
@@ -207,5 +213,26 @@
             <button type="submit" class="btn btn-primary"><i class="bi bi-send"></i> Send Notification</button>
         </form>
     </details>
+<script>
+    (function() {
+        const btn = document.getElementById('toggleCountsBtn');
+        const icon = document.getElementById('toggleCountsIcon');
+        if (!btn) return;
+        let hidden = localStorage.getItem('notifCountsHidden') === '1';
+        function apply() {
+            document.querySelectorAll('.filter-tabs .badge').forEach(b => {
+                b.style.display = hidden ? 'none' : '';
+            });
+            icon.className = hidden ? 'bi bi-eye-slash' : 'bi bi-eye';
+            btn.setAttribute('aria-pressed', hidden ? 'true' : 'false');
+        }
+        apply();
+        btn.addEventListener('click', () => {
+            hidden = !hidden;
+            localStorage.setItem('notifCountsHidden', hidden ? '1' : '0');
+            apply();
+        });
+    })();
+</script>
 </div>
 {% endblock %}

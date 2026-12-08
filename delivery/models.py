@@ -733,6 +733,37 @@ class StoreLocationBand(models.Model):
         return self.zone_source == self.SOURCE_MANUAL
 
 
+class StoreTownDelivery(models.Model):
+    """Towns and areas a specific shop can deliver to.
+
+    State coverage remains the platform's outer switch. Town coverage is an
+    optional tighter layer: if a shop has no rows, existing LGA-level delivery
+    remains valid; if it has rows, a customer may only choose one of those towns.
+    """
+    store = models.ForeignKey(
+        'stores.Store', on_delete=models.CASCADE, related_name='town_delivery',
+    )
+    town = models.ForeignKey(
+        Town, on_delete=models.CASCADE, related_name='store_coverage',
+    )
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['store', 'town'], name='unique_store_town_delivery',
+            ),
+        ]
+        indexes = [
+            models.Index(fields=['store', 'is_active'], name='storetown_store_active_idx'),
+        ]
+        ordering = ['town__city__sort_order', 'town__sort_order', 'town__name']
+
+    def __str__(self):
+        return f'{self.store}: {self.town.name}'
+
+
 class StoreDeliveryState(models.Model):
     """Whether a shop offers a state at checkout.
 

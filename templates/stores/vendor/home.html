@@ -18,14 +18,56 @@ still, because the vendor only discovers it by clicking.
 {% if store.shop_font_family and store.shop_font_family != 'inherit' %}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family={{ store.shop_font_family|urlencode }}:wght@400;600;700&display=swap">
 {% endif %}
+<style>
+.vendor-hero-video-bg {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	z-index: 0;
+	pointer-events: none;
+	opacity: 0;
+	transition: opacity .6s ease;
+}
+.vendor-hero-video-bg.is-visible { opacity: 1; }
+.vendor-hero-video-overlay {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	pointer-events: none;
+}
+/* Keep the admin-header content above the background video */
+.admin-header > *:not(video):not(.vendor-hero-video-overlay) {
+	position: relative;
+	z-index: 2;
+}
+</style>
 {% endblock %}
 
 {% block content %}
 {% include 'admin_dashboard/_admin_cards_style.html' %}
 <div class="admin-dashboard">
     <div class="container py-4">
-        <div class="admin-header">
-            {% comment %}
+        <div class="admin-header" style="
+			position: relative;
+			overflow: hidden;
+			{% if banner_background_video %}
+			background: #000 !important;
+			color: #fff !important;
+			{% endif %}
+		">
+			{% if banner_background_video %}
+			<video
+				autoplay muted loop playsinline preload="metadata"
+				class="vendor-hero-video-bg"
+				onloadedmetadata="this.classList.add('is-visible')"
+				data-fallback="true">
+				<source src="{{ banner_background_video.url }}" type="video/mp4">
+			</video>
+			<div class="vendor-hero-video-overlay"></div>
+			{% endif %}
+			{% comment %}
 Titled "My Dashboard", not "My Shop". This page is the tool panel: the cards
 that manage products, orders and payments. "My Shop" is the storefront - the
 second header link - and calling this one that sent the owner to their

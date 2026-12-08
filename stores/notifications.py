@@ -15,10 +15,29 @@ Nothing here touches money or writes to the ledger. It is read-only fan-out,
 plus an email delivery attempt per saved row so a vendor can act from anywhere.
 """
 
+from datetime import timedelta
+
 import logging
+
+from django.utils import timezone
 
 from .models import Store, StoreMembership
 from users.models_notification import Notification
+
+
+def cleanup_expired_notifications(hours=48):
+    """Delete low-value notifications older than ``hours``.
+
+    Product, promotion and general announcements expire automatically so the
+    inbox does not grow without bound. Order and chat notifications are kept
+    because they carry audit value. Called from the notification list views so
+    the cleanup happens lazily without a cron job.
+    """
+    cutoff = timezone.now() - timedelta(hours=hours)
+    Notification.objects.filter(
+        notification_type__in=('product', 'promotion', 'general'),
+        created_at__lt=cutoff,
+    ).delete()
 
 logger = logging.getLogger(__name__)
 

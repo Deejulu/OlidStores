@@ -238,6 +238,14 @@ class SignupForm(forms.Form):
             'min': '0',
         }),
     )
+    # Town / area within the base LGA — collected at signup so the shop
+    # page and the admin's review queue both have it ready.
+    base_city = forms.ChoiceField(
+        choices=[('', 'Select town (optional)')],
+        required=False,
+        label='Base town / area',
+        widget=forms.Select(attrs={'class': 'form-control form-control-lg'}),
+    )
     # Payout details, collected at signup so the admin has the complete
     # picture when reviewing the application.
     bank_name = forms.CharField(
@@ -336,6 +344,9 @@ class SignupForm(forms.Form):
         self.fields['base_lga'].choices = [('', 'Select L.G.A.')] + [
             (lga, lga) for lga in sorted(lgas)
         ]
+        # Base town choices start empty; they are populated by JS when the
+        # vendor selects a state / L.G.A. in the signup form.
+        self.fields['base_city'].choices = [('', 'Select town (optional)')]
 
         questions = SecurityQuestion.objects.all().order_by('question_key')
         choices = [('', '--- Select a question ---')] + [(q.id, q.question_text) for q in questions]

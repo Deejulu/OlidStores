@@ -39,7 +39,7 @@ from .models import (
 	StoreStatus,
 	StoreStatusEvent,
 )
-from .settings import commission_rate
+from .settings import commission_rate as _commission_rate
 
 logger = logging.getLogger(__name__)
 
@@ -81,7 +81,7 @@ def vendor_share_percent(rate=None):
 	and delivery breakdown. It is NOT used for checkout anymore: checkout
 	builds a dynamic split so delivery is never commissioned.
 	"""
-	rate = Decimal(rate if rate is not None else commission_rate())
+	rate = Decimal(rate if rate is not None else _commission_rate())
 	share = Decimal('100') - rate
 	return max(MIN_SHARE, min(MAX_SHARE, share))
 
@@ -96,7 +96,7 @@ def checkout_split_percent(goods_total, delivery_fee, rate=None):
 	as a percentage of the full charge. This is exact for this order, unlike
 	the static `vendor_share_percent` which has to guess.
 	"""
-	rate = Decimal(rate if rate is not None else commission_rate())
+	rate = Decimal(rate if rate is not None else _commission_rate())
 	total = Decimal(goods_total) + Decimal(delivery_fee)
 	if total <= 0:
 		return Decimal('0.00')
@@ -167,7 +167,7 @@ def ensure_split_group_for_checkout(store, goods_total, delivery_fee, commission
 	if not store.paystack_subaccount_code:
 		return ''
 
-	share = checkout_split_percent(goods_total, delivery_fee, commission_rate)
+	share = int(100 - _commission_rate())  # vendor's share, integer for Paystack (e.g. 90)
 	cache_key = f'paystack_split_{store.pk}_{goods_total}_{delivery_fee}_{share}'
 	cached = cache.get(cache_key)
 	if cached:
@@ -179,14 +179,13 @@ def ensure_split_group_for_checkout(store, goods_total, delivery_fee, commission
 			group_name=f'{store.name} checkout {timezone.now().strftime("%Y%m%d-%H%M%S")}',
 			group_type='percentage',
 			currency='NGN',
-			subaccounts=[{'subaccount': store.paystack_subaccount_code, 'share': float(share)}],
+			subaccounts=[{'subaccount': store.paystack_subaccount_code, 'share': share}],
 			bearer_type='all-proportional',
 		)
 	except Exception as exc:
 		logger.warning('checkout split group failed for store %s: %s', store.pk, exc)
 		return ''
-	data = (response or {}).get('data') or {}
-	code = data.get('split_code')
+	code = (response or {}).get('split_code')
 	if not code:
 		return ''
 	logger.info('checkout split %s built for store %s at %.2f%% (goods=%s delivery=%s)', code, store.pk, share, goods_total, delivery_fee)
@@ -216,7 +215,7 @@ def ensure_multi_vendor_split_group(vendor_splits):
 			return ''
 		if not store.paystack_subaccount_code:
 			return ''
-		share = checkout_split_percent(goods_total, delivery_fee)
+		share = int(round(checkout_split_percent(goods_total, delivery_fee)))
 		shares.append(share)
 		store_ids.append(store.pk)
 		subaccounts.append({'subaccount': store.paystack_subaccount_code, 'share': float(share)})
@@ -243,8 +242,7 @@ def ensure_multi_vendor_split_group(vendor_splits):
 	except Exception as exc:
 		logger.warning('multi-vendor split group failed: %s', exc)
 		return ''
-	data = (response or {}).get('data') or {}
-	code = data.get('split_code')
+	code = (response or {}).get('split_code')
 	if not code:
 		return ''
 	logger.info('multi-vendor split %s built for stores %s with shares %s', code, store_ids, rounded)
@@ -264,7 +262,7 @@ def is_split_stale(store):
 	built_at = getattr(store, 'paystack_split_commission_rate', None)
 	if built_at is None:
 		return True
-	return Decimal(built_at) != Decimal(commission_rate())
+	return Decimal(built_at) != Decimal(_commission_rate())
 
 
 def ensure_owner_membership(store):
@@ -327,7 +325,7 @@ def ensure_subaccount(store, client=None):
 			business_name=store.name,
 			settlement_bank=store.bank_code,
 			account_number=store.account_number,
-			percentage_charge=commission_rate(),
+			percentage_charge=_commission_rate(),
 			email=store.contact_email or store.owner.email,
 		)
 	except Exception as exc:
@@ -367,7 +365,7 @@ def ensure_split_group(store, client=None):
 	if not subaccount_code:
 		raise PayoutSetupError('No subaccount for this store yet.')
 
-	rate = Decimal(commission_rate())
+	rate = Decimal(_commission_rate())
 	share = vendor_share_percent(rate)
 
 	if store.paystack_split_code and not is_split_stale(store):

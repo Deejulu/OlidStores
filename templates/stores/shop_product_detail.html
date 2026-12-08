@@ -20,6 +20,31 @@
     background: #f8fafc; border: 1px solid #eef2f7; font-size: .9rem; color: #475569;
 }
 .shop-product-meta strong { color: #0f172a; }
+.stock-badge {
+    display: inline-flex; align-items: center; gap: .4rem;
+    background: #f0fdf4; color: #166534; font-size: .85rem; font-weight: 700;
+    padding: .35rem .85rem; border-radius: 99px; border: 1px solid #86efac;
+}
+.stock-badge--low { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+.visit-shop-btn {
+    display: inline-flex; align-items: center; gap: .5rem;
+    background: linear-gradient(135deg, var(--pg-accent, #8B7355), color-mix(in srgb, var(--pg-accent, #8B7355) 70%, #000));
+    color: #fff; font-weight: 700; font-size: .95rem;
+    padding: .6rem 1.4rem; border-radius: 12px; text-decoration: none; border: none;
+    box-shadow: 0 6px 18px rgba(139,115,85,.22);
+    transition: transform .2s, box-shadow .2s, background .2s;
+}
+.visit-shop-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(139,115,85,.3);
+    background: var(--pg-accent, #8B7355);
+    color: #fff;
+}
+[data-theme="dark"] .visit-shop-btn {
+    background: linear-gradient(135deg, var(--pg-accent, #8B7355), color-mix(in srgb, var(--pg-accent, #8B7355) 70%, #000));
+    color: #fff;
+}
+[data-theme="dark"] .visit-shop-btn:hover { background: var(--pg-accent, #8B7355); color: #fff; }
 .shop-returns-card {
     background: linear-gradient(135deg, #eff6ff, #dbeafe); border: 1px solid #bfdbfe;
     border-radius: 14px; padding: 1rem 1.25rem;
@@ -45,9 +70,13 @@
     background: linear-gradient(135deg, var(--pg-accent, #8B7355), color-mix(in srgb, var(--pg-accent, #8B7355) 70%, #000));
     border: none; box-shadow: 0 8px 24px -8px color-mix(in srgb, var(--pg-accent, #8B7355) 50%, transparent);
     transition: transform .2s, box-shadow .2s;
+    display: inline-flex; align-items: center; justify-content: center;
 }
 .shop-add-to-cart .btn-primary:hover { transform: translateY(-2px); }
+.shop-add-to-cart .btn-primary .bi { margin-right: .5rem; }
+.shop-add-to-cart__btn { width: 100%; }
 .shop-add-to-cart .form-select { border-radius: 12px; border: 1.5px solid #e2e8f0; }
+@media (min-width: 768px) { .shop-add-to-cart__btn { width: auto; } }
 .shop-related-card {
     background: #fff; border: 1px solid rgba(15, 23, 42, 0.06); border-radius: 14px;
     padding: 1rem; height: 100%; transition: transform .2s, box-shadow .2s, border-color .2s;
@@ -68,6 +97,26 @@
 [data-theme="dark"] .shop-contact-link { background: rgba(22,163,74,0.2); border-color: rgba(134,239,172,0.2); color: #86efac; }
 [data-theme="dark"] .shop-contact-link:hover { background: #16a34a; color: #fff; }
 @media (max-width: 768px) { .shop-product-price { font-size: 1.4rem; } }
+	@media (max-width: 768px) {
+		.visit-shop-btn {
+			padding: .5rem 1rem; font-size: .85rem;
+		}
+		.stock-badge { font-size: .75rem; padding: .25rem .6rem; }
+		.shop-product-title { font-size: clamp(1.3rem, 4vw, 1.8rem); }
+		.shop-product-price { font-size: 1.2rem; }
+		.shop-product-desc { font-size: .9rem; line-height: 1.5; }
+		.shop-product-meta { padding: .5rem 1rem; font-size: .8rem; }
+		.shop-add-to-cart .btn-primary { padding: .6rem 1rem; font-size: .85rem; }
+		.shop-about-card h2, .shop-contact-card h2 { font-size: 1.1rem; }
+	}
+
+	@media (max-width: 576px) {
+		.visit-shop-btn { width: 100%; justify-content: center; }
+		.stock-badge { display: block; margin-bottom: .5rem; }
+		.shop-product-meta { flex-direction: column; gap: .5rem; }
+		.shop-add-to-cart { margin-top: .5rem; }
+		.shop-about-card, .shop-contact-card { margin-top: 1rem; }
+	}
 </style>
 {% endblock %}
 
@@ -77,7 +126,7 @@
 	{% include 'includes/shop_contact_button.html' with variant='solid' %}
 	<nav aria-label="Breadcrumb" class="mb-3">
 		<ol class="breadcrumb">
-			<li class="breadcrumb-item"><a href="{% url 'stores:shop_home' shop.slug %}" style="font-family: {% if shop.shop_font_family and shop.shop_font_family != 'inherit' %}'{{ shop.shop_font_family }}', {% endif %}inherit; font-weight: {% if shop.shop_font_style == 'bold' %}700{% else %}600{% endif %};">{% if shop.logo %}<img src="{{ shop.logo.url }}" alt="" style="height:18px;vertical-align:middle;margin-right:.3rem;">{% endif %}{{ shop.name }}</a></li>
+			<li class="breadcrumb-item text-muted">{{ shop.name }}</li>
 			{% if product.category %}
 			<li class="breadcrumb-item">
 				<a href="{% url 'stores:shop_category' shop.slug product.category.slug %}">{{ product.category.name }}</a>
@@ -100,11 +149,28 @@
 			</div>
 		</div>
 		<div class="col-md-7">
+			<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+				<a href="{% url 'stores:shop_home' shop.slug %}" class="visit-shop-btn">
+					<i class="bi bi-shop" aria-hidden="true"></i>
+					Visit Shop
+				</a>
+				<a href="{% url 'stores:shop_contact' shop.slug %}" class="shop-contact-link" style="padding: .5rem 1rem; border-radius: 12px; font-size: .9rem;">
+					<i class="bi bi-chat-dots"></i> Contact Shop
+				</a>
+			</div>
 			<h1 class="shop-product-title mb-2">{{ product.name }}</h1>
 			<p class="shop-product-price mb-3">&#8358;{{ product.price }}</p>
 			{% if product.description %}<p class="shop-product-desc mb-3">{{ product.description }}</p>{% endif %}
 			<div class="shop-product-meta mb-3">
-				<span><strong>In stock:</strong> {{ product.stock }}</span>
+				<span>
+					{% if product.stock > 5 %}
+						<span class="stock-badge"><i class="bi bi-check-circle-fill"></i> In stock: {{ product.stock }}</span>
+					{% elif product.stock > 0 %}
+						<span class="stock-badge stock-badge--low"><i class="bi bi-exclamation-circle-fill"></i> Only {{ product.stock }} left</span>
+					{% else %}
+						<span class="stock-badge stock-badge--low"><i class="bi bi-x-circle-fill"></i> Out of stock</span>
+					{% endif %}
+				</span>
 				{% if product.size %}<span><strong>Size:</strong> {{ product.get_size_display }}</span>{% endif %}
 			</div>
 			<div class="shop-returns-card mb-3">
@@ -118,8 +184,8 @@
 				<input type="hidden" name="product_id" value="{{ product.pk }}">
 				{% if product.variants.exists %}
 					{% with in_stock=product.variants.all %}
-					<div class="mb-2">
-						<label class="form-label" for="variant_id">Choose an option</label>
+					<div class="mb-3">
+						<label class="form-label fw-medium" for="variant_id"><i class="bi bi-tag me-1"></i>Choose an option</label>
 						<select name="variant_id" id="variant_id" class="form-select" required>
 							<option value="">Select&hellip;</option>
 							{% for variant in in_stock %}
@@ -133,19 +199,51 @@
 					{% endwith %}
 				{% endif %}
 				<input type="hidden" name="quantity" value="1">
-				<button type="submit" class="btn btn-primary" {% if product.stock <= 1 %}disabled{% endif %}>
-					{% if product.stock <= 1 %}Unavailable{% else %}Add to cart{% endif %}
+				<button type="submit" class="btn btn-primary w-100 shop-add-to-cart__btn" {% if product.stock <= 0 %}disabled{% endif %}>
+					<i class="bi bi-cart-plus me-2"></i>
+					{% if product.stock <= 0 %}Out of Stock{% else %}Add to Cart{% endif %}
 				</button>
 			</form>
 
-			{% if shop.about %}<div class="shop-about-card mt-4"><h2>About {{ shop.name }}</h2><p class="mb-0">{{ shop.about }}</p></div>{% endif %}
+			{% if shop.about %}
+			<div class="shop-about-card mt-4">
+				<div class="d-flex align-items-center gap-2 mb-2">
+					<div class="bg-gradient px-3 py-2 rounded" style="background: linear-gradient(135deg, var(--pg-accent, #8B7355), color-mix(in srgb, var(--pg-accent, #8B7355) 70%, #000));">
+						<i class="bi bi-info-circle text-white"></i>
+					</div>
+					<h2 class="mb-0 fw-bold" style="color: #0f172a;">About {{ shop.name }}</h2>
+				</div>
+				<p class="mb-0" style="color: #475569; line-height: 1.7;">{{ shop.about }}</p>
+			</div>
+			{% endif %}
 			{% if shop.show_contact_email or shop.show_contact_phone or shop.show_social_links %}
 			<div class="shop-contact-card mt-3">
-				<h2><i class="bi bi-chat-dots me-1"></i>Contact {{ shop.name }}</h2>
-				{% if shop.show_contact_email %}<p class="mb-1"><a href="mailto:{{ shop.contact_email }}" class="shop-contact-link">{{ shop.contact_email }}</a></p>{% endif %}
-				{% if shop.show_contact_phone %}<p class="mb-1"><a href="tel:{{ shop.contact_phone }}" class="shop-contact-link">{{ shop.contact_phone }}</a></p>{% endif %}
+				<div class="d-flex align-items-center gap-2 mb-3">
+					<div class="bg-gradient px-3 py-2 rounded" style="background: linear-gradient(135deg, #16a34a, #15803d);">
+						<i class="bi bi-chat-dots text-white"></i>
+					</div>
+					<h2 class="mb-0 fw-bold" style="color: #166534;">Contact {{ shop.name }}</h2>
+				</div>
+				{% if shop.show_contact_email %}
+				<p class="mb-2">
+					<a href="mailto:{{ shop.contact_email }}" class="shop-contact-link">
+						<i class="bi bi-envelope"></i> {{ shop.contact_email }}
+					</a>
+				</p>
+				{% endif %}
+				{% if shop.show_contact_phone %}
+				<p class="mb-2">
+					<a href="tel:{{ shop.contact_phone }}" class="shop-contact-link">
+						<i class="bi bi-telephone"></i> {{ shop.contact_phone }}
+					</a>
+				</p>
+				{% endif %}
 				{% for network, url in shop.social_links.items %}
-					<p class="mb-1"><a href="{{ url }}" rel="noopener nofollow" target="_blank" class="shop-contact-link">{{ network|title }}</a></p>
+				<p class="mb-2">
+					<a href="{{ url }}" rel="noopener nofollow" target="_blank" class="shop-contact-link">
+						<i class="bi bi-link-45deg"></i> {{ network|title }}
+					</a>
+				</p>
 				{% endfor %}
 			</div>
 			{% endif %}

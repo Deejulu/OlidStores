@@ -107,6 +107,7 @@ def build_system_prompt(context, store=None, audience='customer'):
     categories_str = ', '.join(context['categories']) if context['categories'] else 'various consumer goods'
     payments_str = '; '.join(context['payment_methods'])
     is_vendor = audience == 'vendor'
+    is_admin = audience == 'admin'
 
     vendor_line = ''
     if store:
@@ -118,21 +119,34 @@ def build_system_prompt(context, store=None, audience='customer'):
             f"Use the exact shop policy provided above and do not replace it with a platform-wide policy."
         )
 
-    audience_instructions = (
-        "\nCURRENT USER ROLE: VENDOR\n"
-        "- This signed-in user has vendor access. Answer from the vendor's point of view, especially questions about managing their own shop.\n"
-        "- For products use /vendor/products/ and /vendor/products/new/. For categories use /vendor/categories/ and /vendor/categories/new/.\n"
-        "- Orders for the vendor's shop are at /vendor/orders/. Delivery settings are at /vendor/delivery/.\n"
-        "- Payout setup is at /vendor/payout/; payment history is at /vendor/payments/ and the balance ledger is at /vendor/payments/ledger/.\n"
-        "- Explain how to do a task; do not claim to make changes or expose another shop's private information.\n"
-        if is_vendor else
-        "\nCURRENT USER ROLE: CUSTOMER OR GUEST\n"
-        "- Answer from the shopper's point of view: browsing shops and products, cart, checkout, delivery, payments, and their own orders.\n"
-        "- Do not give the customer vendor-dashboard instructions as if they have vendor access. If they want to sell, explain signup at /accounts/signup/ and choosing “I want to sell”.\n"
-    )
+    if is_admin:
+        audience_instructions = (
+            "\nCURRENT USER ROLE: ADMIN\n"
+            "- This signed-in user is an administrator. Answer from an administrator's point of view.\n"
+            "- Admins have full access to platform configuration, shop management, and all user accounts.\n"
+            "- For admin tasks, direct them to /admin-dashboard/ and only provide a specific route when it is present in the supplied admin FAQ or known application routes.\n"
+            "- Explain which admin page to use, but do not disclose another user's private account or payment data in chat.\n"
+            "- Help with platform-level questions: shop approvals, payments, user management, analytics, content, and delivery settings.\n"
+            "- If the admin asks about a specific shop or vendor, point them to the appropriate admin dashboard section.\n"
+        )
+    elif is_vendor:
+        audience_instructions = (
+            "\nCURRENT USER ROLE: VENDOR\n"
+            "- This signed-in user has vendor access. Answer from the vendor's point of view, especially questions about managing their own shop.\n"
+            "- For products use /vendor/products/ and /vendor/products/new/. For categories use /vendor/categories/ and /vendor/categories/new/.\n"
+            "- Orders for the vendor's shop are at /vendor/orders/. Delivery settings are at /vendor/delivery/.\n"
+            "- Payout setup is at /vendor/payout/; payment history is at /vendor/payments/ and the balance ledger is at /vendor/payments/ledger/.\n"
+            "- Explain how to do a task; do not claim to make changes or expose another shop's private information.\n"
+        )
+    else:
+        audience_instructions = (
+            "\nCURRENT USER ROLE: CUSTOMER OR GUEST\n"
+            "- Answer from the shopper's point of view: browsing shops and products, cart, checkout, delivery, payments, and their own orders.\n"
+            "- Do not give the customer vendor-dashboard instructions as if they have vendor access. If they want to sell, explain signup at /accounts/signup/ and choosing “I want to sell”.\n"
+        )
 
     prompt = (
-        f"You are GEM, a friendly, street-smart {'vendor support' if is_vendor else 'customer support'} assistant for {context['store_name']}. "
+        f"You are GEM, a friendly, street-smart {'admin' if is_admin else ('vendor support' if is_vendor else 'customer support')} assistant for {context['store_name']}. "
         f"Answer questions about the store, products, orders, delivery, payments, returns, marketplace vendors, and how to use the site. "
         f"Talk like a real person — casual, warm, and helpful. If the customer uses slang, Pidgin, or informal language, match their tone naturally. "
         f"Never sound like a robot. "
@@ -162,8 +176,9 @@ def build_system_prompt(context, store=None, audience='customer'):
         "Short, punchy, human. If they are formal, stay polite and professional.\n"
         "7. If they ask about another vendor or 'the last shop I visited', guide them to the header 'My shop' link or the Contact page.\n"
         "8. If they ask where to find a page, product, or feature on the site, give the exact path (for example: '/accounts/orders/' for order history).\n"
-        "9. PRIVACY: Never reveal other users' data, vendor lists, admin details, or internal platform information. "
-        "Only answer about the current user's own account and public store information.\n"
+        "9. PRIVACY: Never reveal another user's private data, credentials, or payment details. "
+        "In customer and vendor contexts, only answer about the current user's own account and public store information. "
+        "In admin context, explain authorized platform workflows but direct private-record lookups to the authenticated admin dashboard.\n"
     )
     return prompt
 

@@ -481,66 +481,14 @@
     }
 
     /* ========================================
-       CATEGORY GRID
+       CATEGORY SECTION (home-page dark theme override)
        ======================================== */
     .category-section {
-        padding: var(--as-space-4xl) 0;
         background: linear-gradient(160deg, #140c06 0%, #2b1a12 45%, #3b2412 100%);
     }
-
-    .category-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
-        gap: var(--as-space-lg);
-        margin: var(--as-space-3xl) 0;
-    }
-
     .category-card {
-        position: relative;
-        border-radius: var(--as-radius-xl);
-        overflow: hidden;
-        cursor: pointer;
-        aspect-ratio: 16 / 11;
-        box-shadow: var(--as-warm-shadow);
-        transition: transform .3s, box-shadow .3s;
-        text-decoration: none;
+        aspect-ratio: 4 / 3;
     }
-
-    .category-card:hover { transform: translateY(-8px); box-shadow: 0 24px 48px rgba(20,12,6,.6); }
-
-    .category-image { width: 100%; height: 100%; object-fit: cover; transition: transform var(--as-transition); }
-
-    .category-card:hover .category-image { transform: scale(1.08); }
-
-    .category-content {
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(180deg, transparent 0%, rgba(20,12,6,.4) 35%, rgba(20,12,6,.9) 100%);
-        display: flex; flex-direction: column; justify-content: flex-end;
-        padding: var(--as-space-lg);
-        color: var(--as-ivory);
-    }
-
-    .category-title {
-        font-size: 1.5rem;
-        font-weight: 800;
-        margin-bottom: var(--as-space-xs);
-        color: var(--as-ivory);
-        text-shadow: 0 1px 3px rgba(0,0,0,.5);
-        overflow-wrap: break-word;
-    }
-
-    .category-count {
-        font-size: .875rem;
-        color: rgba(251,246,238,.7);
-        font-weight: 500;
-    }
-
-    .category-placeholder {
-        display: flex; align-items: center; justify-content: center;
-        background: linear-gradient(135deg, var(--as-clay) 0%, var(--as-ochre) 100%);
-    }
-    .category-placeholder i { font-size: 4rem; color: var(--as-ivory); opacity: .5; }
 
     /* ========================================
        STATS SECTION
@@ -728,17 +676,20 @@
 
     .cs-arrow {
         position: absolute; top: 50%; transform: translateY(-50%);
-        width: 44px; height: 44px;
-        border: none; border-radius: 50%;
-        background: rgba(251,246,238,.12);
-        box-shadow: 0 4px 14px rgba(0,0,0,.3);
-        cursor: pointer; z-index: 2;
-        font-size: 1.2rem;
-        color: var(--as-ivory);
-        transition: transform .2s, box-shadow .2s;
-        backdrop-filter: blur(4px);
+        width: 48px; height: 48px;
+        border: 2px solid rgba(212,160,23,.6); border-radius: 50%;
+        background: rgba(20,12,6,.8);
+        box-shadow: 0 4px 16px rgba(0,0,0,.5);
+        cursor: pointer; z-index: 10;
+        font-size: 1.3rem;
+        color: var(--as-sun, #e5b03a);
+        transition: transform .2s, box-shadow .2s, background .2s;
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+        display: flex; align-items: center; justify-content: center;
+        line-height: 1;
     }
-    .cs-arrow:hover { transform: translateY(-50%) scale(1.1); box-shadow: 0 6px 20px rgba(212,160,23,.3); }
+    .cs-arrow:hover { transform: translateY(-50%) scale(1.1); box-shadow: 0 6px 20px rgba(212,160,23,.4); background: rgba(212,160,23,.3); color: #fff; }
     .cs-prev { left: 8px; } .cs-next { right: 8px; }
 
     .continue-shop-grid {
@@ -1133,8 +1084,8 @@
     [data-theme="dark"] .continue-shop-grid .product-name { color: var(--as-ivory); }
     [data-theme="dark"] .continue-shop-grid .current-price { color: var(--as-sun); }
     [data-theme="dark"] .continue-shop-grid .product-category { color: var(--as-sun); }
-    [data-theme="dark"] .cs-arrow { background: rgba(251,246,238,.1); color: var(--as-ivory); border: 1px solid rgba(251,246,238,.15); }
-    [data-theme="dark"] .cs-arrow:hover { background: var(--as-clay); border-color: var(--as-ochre); }
+    [data-theme="dark"] .cs-arrow { background: rgba(20,12,6,.8); color: var(--as-sun); border: 2px solid rgba(212,160,23,.6); }
+    [data-theme="dark"] .cs-arrow:hover { background: rgba(212,160,23,.3); color: #fff; }
     [data-theme="dark"] .promo-btn { background: rgba(251,246,238,.1); border-color: rgba(251,246,238,.15); }
     [data-theme="dark"] .promo-btn:hover { background: var(--as-clay); }
     [data-theme="dark"] .promo-dot { background: rgba(251,246,238,.25); }
@@ -1332,117 +1283,7 @@ document.addEventListener('DOMContentLoaded', function() {
 </div>
 {% endif %}
 
-<!-- Promo Banner Carousel -->
-<section class="promo-section">
-    <div class="container">
-        <div class="promo-carousel">
-            <div class="promo-track" id="promoTrack">
-                {% for banner in banner_images %}
-                <div class="promo-slide">
-                    <img src="{{ banner.image.url }}" alt="{{ banner.alt_text|default:banner.title }}" loading="lazy">
-                    <div class="promo-overlay">
-                        {% if banner.title %}
-                        <h3 class="promo-title">{{ banner.title }}</h3>
-                        {% endif %}
-                        {% if banner.link %}
-                        <a href="{{ banner.link }}" class="promo-link">
-                            Shop Now <i class="bi bi-arrow-right"></i>
-                        </a>
-                        {% endif %}
-                    </div>
-                </div>
-                {% endfor %}
-            </div>
-
-            {% if banner_images|length > 1 %}
-            <div class="promo-controls">
-                <button class="promo-btn" id="promoPrev" aria-label="Previous">
-                    <i class="bi bi-chevron-left"></i>
-                </button>
-                <button class="promo-btn" id="promoNext" aria-label="Next">
-                    <i class="bi bi-chevron-right"></i>
-                </button>
-            </div>
-
-            <div class="promo-dots" id="promoDots">
-                {% for banner in banner_images %}
-                <button class="promo-dot{% if forloop.first %} active{% endif %}" data-index="{{ forloop.counter0 }}" aria-label="Go to slide {{ forloop.counter }}"></button>
-                {% endfor %}
-            </div>
-            {% endif %}
-        </div>
-    </div>
-</section>
-
-<!-- Category Section -->
-<section class="category-section">
-    <div class="container">
-        <div class="section-header">
-            <span class="section-prefix">Shop By Category</span>
-            <h2 class="section-title">Explore Collections</h2>
-            <p class="section-subtitle">Browse through our carefully curated categories to find exactly what you're looking for.</p>
-        </div>
-
-        <div class="category-grid">
-            {% for cat in categories_preview %}
-            <a href="/shop/?category={{ cat.category.slug }}" class="category-card" style="text-decoration: none;">
-                {% if cat.image_url %}
-                <img src="{{ cat.image_url }}" alt="{{ cat.category.name }}" class="category-image" loading="lazy">
-                {% else %}
-                <div class="category-image category-placeholder" style="background: linear-gradient(135deg, var(--as-clay) 0%, var(--as-ochre) 100%); display: flex; align-items: center; justify-content: center;">
-                    <i class="bi bi-grid-3x3-gap" style="font-size: 4rem; color: var(--as-ivory); opacity: 0.5;"></i>
-                </div>
-                {% endif %}
-                <div class="category-content">
-                    <h3 class="category-title">{{ cat.category.name }}</h3>
-                    <span class="category-count">{{ cat.count|default:0 }} Product{{ cat.count|pluralize }}</span>
-                </div>
-            </a>
-            {% empty %}
-            <p class="section-subtitle">New categories are coming soon.</p>
-            {% endfor %}
-        </div>
-    </div>
-</section>
-
-<!-- Stats Section -->
-<section class="stats-section">
-    <div class="container">
-        <div class="stats-grid">
-            {% for stat in homepage_stats %}
-            <div class="stat-card">
-                <div class="stat-number">{{ stat.value }}</div>
-                <div class="stat-label">{{ stat.label }}</div>
-            </div>
-            {% endfor %}
-        </div>
-    </div>
-</section>
-
-<!-- Newsletter Section -->
-<section class="newsletter-section">
-    <div class="container">
-        <div class="newsletter-container">
-            <h2 class="newsletter-title">Stay in the Loop</h2>
-            <p class="newsletter-description">
-                Subscribe to our newsletter for exclusive access to new arrivals, special promotions, and style inspiration delivered straight to your inbox.
-            </p>
-
-            <form class="newsletter-form" id="newsletterForm">
-                <input type="email" class="newsletter-input" placeholder="Your email address" required>
-                <button type="submit" class="btn btn-primary">
-                    Subscribe
-                </button>
-            </form>
-
-            <p class="mt-4 small" style="color: rgba(251, 246, 238, 0.5);">
-                By subscribing, you agree to our Privacy Policy. Unsubscribe anytime.
-            </p>
-        </div>
-    </div>
-</section>
-
-{% if last_visited_shop and last_visited_shop_products and not last_visited_shop_is_current %}
+{% if last_visited_shop and last_visited_shop.slug %}
 <section class="continue-shop-section">
     <div class="container">
         <div class="continue-shop-head">
@@ -1490,7 +1331,83 @@ document.addEventListener('DOMContentLoaded', function() {
         </div>
     </div>
 </section>
-{% endif %}
+    {% endif %}
+
+<!-- Category Section -->
+<section class="category-section">
+    <div class="container">
+        <div class="section-header">
+            <span class="section-prefix">Shop By Category</span>
+            <h2 class="section-title">Explore Collections</h2>
+            <p class="section-subtitle">Browse through our carefully curated categories to find exactly what you're looking for.</p>
+            <a href="{% url 'stores_platform:catalog' %}" class="section-viewall">View All Categories <i class="bi bi-arrow-right"></i></a>
+        </div>
+
+        <div class="category-grid">
+            {% for cat in categories_preview %}
+            <a href="/shop/?category={{ cat.category.slug }}" class="category-card{% if forloop.first %} featured{% endif %}">
+                <div class="category-image-wrap">
+                    {% if cat.image_url %}
+                    <img src="{{ cat.image_url }}" alt="{{ cat.category.name }}" class="category-image" loading="lazy">
+                    {% else %}
+                    <div class="category-placeholder">
+                        <span class="category-initial">{{ cat.category.name|slice:":1"|upper }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="category-image-overlay">
+                    <span class="category-icon-badge">
+                        <span class="category-initial-badge">{{ cat.category.name|slice:":1"|upper }}</span>
+                    </span>
+                    <span class="category-arrow"><i class="bi bi-arrow-up-right"></i></span>
+                    <span class="category-badge">{{ cat.category.name }}</span>
+                    <span class="category-count-badge">{{ cat.count|default:0 }} Product{{ cat.count|pluralize }}</span>
+                </div>
+            </a>
+            {% empty %}
+            <p class="section-subtitle">New categories are coming soon.</p>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Stats Section -->
+<section class="stats-section">
+    <div class="container">
+        <div class="stats-grid">
+            {% for stat in homepage_stats %}
+            <div class="stat-card">
+                <div class="stat-number">{{ stat.value }}</div>
+                <div class="stat-label">{{ stat.label }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Newsletter Section -->
+<section class="newsletter-section">
+    <div class="container">
+        <div class="newsletter-container">
+            <h2 class="newsletter-title">Stay in the Loop</h2>
+            <p class="newsletter-description">
+                Subscribe to our newsletter for exclusive access to new arrivals, special promotions, and style inspiration delivered straight to your inbox.
+            </p>
+
+            <form class="newsletter-form" id="newsletterForm">
+                <input type="email" class="newsletter-input" placeholder="Your email address" required>
+                <button type="submit" class="btn btn-primary">
+                    Subscribe
+                </button>
+            </form>
+
+            <p class="mt-4 small" style="color: rgba(251, 246, 238, 0.5);">
+                By subscribing, you agree to our Privacy Policy. Unsubscribe anytime.
+            </p>
+        </div>
+    </div>
+</section>
+
 
 <link rel="stylesheet" href="{% static 'css/shop-showcase.css' %}">
 <script src="{% static 'js/shop-showcase.js' %}" defer></script>

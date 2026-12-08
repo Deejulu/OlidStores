@@ -64,6 +64,10 @@
         background:linear-gradient(135deg, {{ theme_colors.primary }}, {{ theme_colors.primary_dark }});
         color:#fff;align-self:flex-end;border-bottom-right-radius:4px;
     }
+    .cd-msg-context {
+        margin-bottom:.2rem;font-size:.62rem;font-weight:800;
+        letter-spacing:.04em;text-transform:uppercase;opacity:.72;
+    }
     .cd-msg-wrap-customer { display:flex;flex-direction:column;align-items:flex-start; }
     .cd-msg-wrap-admin    { display:flex;flex-direction:column;align-items:flex-end; }
     .cd-msg-sender { font-size:.7rem;font-weight:700;color:#6b7280;margin-bottom:.15rem; }
@@ -206,6 +210,9 @@
                         {% if msg.sender_type == 'customer' %}{{ msg.sender_name|default:"Customer" }}{% else %}Support Team{% endif %}
                     </div>
                     <div class="cd-msg cd-msg-{{ msg.sender_type }}">
+                        {% if msg.assistant_mode %}
+                        <div class="cd-msg-context">{{ msg.get_assistant_mode_display }} context</div>
+                        {% endif %}
                         {{ msg.message }}
                         <div class="cd-msg-meta">{{ msg.created_at|date:"M d, H:i" }}</div>
                     </div>
@@ -386,6 +393,14 @@
 
         const bubble = document.createElement('div');
         bubble.className = 'cd-msg cd-msg-' + m.sender_type;
+
+        const modeLabels = {admin: 'Admin context', vendor: 'Vendor context', customer: 'Customer context'};
+        if (modeLabels[m.assistant_mode]) {
+            const context = document.createElement('div');
+            context.className = 'cd-msg-context';
+            context.textContent = modeLabels[m.assistant_mode];
+            bubble.appendChild(context);
+        }
 
         const txt = document.createElement('div');
         txt.textContent = m.message;

@@ -237,6 +237,12 @@ class ShopCatalogView(ShopScopedMixin, ListView):
 		# shop. On a vendor page that would silently drop the shopper out of the
 		# vendor they were browsing, so the view supplies its own URL.
 		context['shop_home_url'] = reverse('stores:shop_home', args=[self.store.slug])
+
+		# Banner background video for hero section (same global banner the admin sets)
+		from core.views import _get_sitecontent
+		banner = _get_sitecontent('homepage_banner')
+		context['banner_background_video'] = banner.background_video if banner else None
+
 		return context
 
 	def render_to_response(self, context, **response_kwargs):
@@ -400,7 +406,6 @@ class ShopContactView(ShopScopedMixin, TemplateView):
 	The ``show_*`` flags are respected exactly as they are on the product page: a
 	vendor who unticked "publish my email" does not get it published here either.
 	"""
-
 	template_name = 'stores/shop_contact.html'
 
 	def get_context_data(self, **kwargs):
@@ -414,6 +419,7 @@ class ShopContactView(ShopScopedMixin, TemplateView):
 			# as they were entered rather than against a fixed list that would
 			# quietly drop the ones it does not know about.
 			'socials': (store.social_links or {}) if store.show_social_links else {},
+			'delivery_settings': store.delivery_settings,
 		})
 		return context
 

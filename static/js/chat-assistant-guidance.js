@@ -4,15 +4,34 @@
     var root = document.getElementById('fcAssistantGuidance');
     if (!root) return;
 
-    var contextUrl = root.dataset.contextUrl + '?page=' + encodeURIComponent(root.dataset.currentPath);
     var apiData = null;
     var tourIndex = 0;
     var showingTour = false;
     var expandedTasks = false;
     var loading = false;
+    var guideCollapsed = false;
+    var refreshPending = false;
+    var guideToggle = document.getElementById('fcAssistantGuidanceToggle');
 
     function keyFor(prefix) {
         return 'olid_assistant_' + prefix + '_' + apiData.user_id + '_' + apiData.role;
+    }
+
+    function updateGuideToggle() {
+        if (!guideToggle) return;
+        guideToggle.setAttribute('aria-expanded', String(!guideCollapsed));
+        guideToggle.textContent = guideCollapsed ? 'Show guide' : 'Hide guide';
+    }
+
+    if (guideToggle) {
+        guideToggle.addEventListener('click', function () {
+            guideCollapsed = !guideCollapsed;
+            root.hidden = guideCollapsed;
+            if (apiData) {
+                localStorage.setItem(keyFor('guide_collapsed'), guideCollapsed ? '1' : '0');
+            }
+            updateGuideToggle();
+        });
     }
 
     function makeElement(tag, className, text) {
@@ -25,6 +44,9 @@
     function makeLink(url, label, className) {
         var link = makeElement('a', className, label);
         link.href = url;
+        link.addEventListener('click', function () {
+            sessionStorage.setItem('fc_restore_panel_after_navigation', '1');
+        });
         return link;
     }
 
@@ -37,11 +59,24 @@
 
     function renderHeading(countLabel) {
         var heading = makeElement('div', 'fc-assistant-heading');
-        heading.appendChild(makeElement('span', 'fc-assistant-mark', 'G'));
+        heading.appendChild(makeElement('span', 'fc-assistant-mark', 'O'));
 
         var copy = makeElement('div', 'fc-assistant-heading-copy');
-        copy.appendChild(makeElement('span', 'fc-assistant-eyebrow', 'GEM · YOUR GUIDE'));
-        copy.appendChild(makeElement('h3', 'fc-assistant-title', 'Your account updates'));
+        copy.appendChild(makeElement(
+            'span',
+            'fc-assistant-eyebrow',
+            apiData.role_label.toUpperCase() + ' · GETTING STARTED',
+        ));
+        var titles = {
+            customer: 'Your shopping guide',
+            vendor: 'Your shop guide',
+            admin: 'Your admin guide',
+        };
+        copy.appendChild(makeElement(
+            'h3',
+            'fc-assistant-title',
+            titles[apiData.role_label] || 'Your guide',
+        ));
         heading.appendChild(copy);
 
         if (countLabel) {
@@ -120,7 +155,7 @@
                     tourIndex = Number.isFinite(savedStep) ? Math.max(savedStep, 0) : 0;
                 }
                 showingTour = true;
-                sessionStorage.setItem(keyFor('tour_started'), '1');
+                sessionStorage.setItem(keyFor('tour_open'), '1');
                 sessionStorage.setItem(keyFor('tour_step'), String(tourIndex));
                 render();
             },
@@ -140,23 +175,37 @@
 
         var tour = makeElement('div', 'fc-assistant-tour-view');
         var progressTrack = makeElement('div', 'fc-assistant-progress-track');
+        progressTrack.setAttribute('role', 'progressbar');
+        progressTrack.setAttribute('aria-valuemin', '1');
+        progressTrack.setAttribute('aria-valuemax', String(steps.length));
+        progressTrack.setAttribute('aria-valuenow', String(tourIndex + 1));
+        progressTrack.setAttribute(
+            'aria-label',
+            'Step ' + (tourIndex + 1) + ' of ' + steps.length,
+        );
         var progress = makeElement('div', 'fc-assistant-progress-value');
         progress.style.width = ((tourIndex + 1) / steps.length * 100) + '%';
         progressTrack.appendChild(progress);
 
         var step = steps[tourIndex];
         var top = makeElement('div', 'fc-assistant-tour-top');
-        top.appendChild(makeElement('span', 'fc-assistant-tour-label', apiData.role_label + ' walkthrough'));
-        top.appendChild(makeElement('span', 'fc-assistant-tour-progress', (tourIndex + 1) + ' / ' + steps.length));
+        top.appendChild(makeElement('span', 'fc-assistant-tour-label', 'YOUR ' + apiData.role_label.toUpperCase() + ' WALKTHROUGH'));
         tour.appendChild(top);
         tour.appendChild(progressTrack);
-        tour.appendChild(makeElement('strong', 'fc-assistant-tour-title', step.title));
+        var stepHeading = makeElement('div', 'fc-assistant-step-heading');
+        stepHeading.appendChild(makeElement(
+            'span',
+            'fc-assistant-step-index',
+            String(tourIndex + 1).padStart(2, '0'),
+        ));
+        stepHeading.appendChild(makeElement('strong', 'fc-assistant-tour-title', step.title));
+        tour.appendChild(stepHeading);
         tour.appendChild(makeElement('p', 'fc-assistant-step-detail', step.detail));
 
         var actions = makeElement('div', 'fc-assistant-tour-actions');
-        actions.appendChild(makeButton('Back to updates', 'fc-assistant-secondary', function () {
+        actions.appendChild(makeButton('Tour overview', 'fc-assistant-secondary', function () {
             showingTour = false;
-            sessionStorage.removeItem(keyFor('tour_started'));
+            sessionStorage.removeItem(keyFor('tour_open'));
             render();
         }));
         actions.appendChild(makeLink(step.url, step.action, 'fc-assistant-task-link'));
@@ -175,7 +224,7 @@
             function () {
                 if (tourIndex === steps.length - 1) {
                     localStorage.setItem(keyFor('tour_complete'), '1');
-                    sessionStorage.removeItem(keyFor('tour_started'));
+                    sessionStorage.removeItem(keyFor('tour_open'));
                     sessionStorage.removeItem(keyFor('tour_step'));
                     showingTour = false;
                     tourIndex = 0;
@@ -192,15 +241,23 @@
 
     function render() {
         root.replaceChildren();
-        root.hidden = false;
+        root.hidden = guideCollapsed;
         if (showingTour) renderTour();
         else renderOverview();
     }
 
     function loadGuidance() {
-        if (loading) return;
+        if (loading) {
+            refreshPending = true;
+            return;
+        }
         loading = true;
-        fetch(contextUrl, {
+        var requestedMode = root.dataset.mode || 'customer';
+        var params = new URLSearchParams({
+            page: root.dataset.currentPath || '',
+            mode: requestedMode,
+        });
+        fetch(root.dataset.contextUrl + '?' + params.toString(), {
             headers: { 'Accept': 'application/json' },
             credentials: 'same-origin'
         })
@@ -209,13 +266,20 @@
                 return response.json();
             })
             .then(function (data) {
+                if (requestedMode !== (root.dataset.mode || 'customer')) return;
                 apiData = data;
+                var savedCollapseState = localStorage.getItem(keyFor('guide_collapsed'));
+                if (savedCollapseState !== null) {
+                    guideCollapsed = savedCollapseState === '1';
+                }
+                updateGuideToggle();
                 var savedStep = parseInt(sessionStorage.getItem(keyFor('tour_step')) || '0', 10);
                 tourIndex = Number.isFinite(savedStep) ? Math.max(savedStep, 0) : 0;
-                showingTour = sessionStorage.getItem(keyFor('tour_started')) === '1';
+                showingTour = sessionStorage.getItem(keyFor('tour_open')) === '1';
                 render();
             })
             .catch(function () {
+                if (requestedMode !== (root.dataset.mode || 'customer')) return;
                 root.replaceChildren();
                 root.appendChild(makeElement(
                     'p',
@@ -225,10 +289,15 @@
             })
             .finally(function () {
                 loading = false;
+                if (refreshPending) {
+                    refreshPending = false;
+                    loadGuidance();
+                }
             });
     }
 
     var panel = document.getElementById('fcPanel');
+    document.addEventListener('fc-chat-mode-change', loadGuidance);
     if (panel && window.MutationObserver) {
         new MutationObserver(function () {
             if (panel.classList.contains('open')) loadGuidance();

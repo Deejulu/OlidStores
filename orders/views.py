@@ -218,9 +218,9 @@ def checkout_view(request):
 			delivery_city = ''
 		if delivery_town == '__not_listed__':
 			delivery_town = ''
-		# A town without its city cannot be resolved, and a city that was left
-		# out means the town was never really chosen.
-		if delivery_town and not delivery_city:
+		# A town without its LGA cannot be resolved; city was removed from checkout
+		# so the town pairs with state + LGA instead.
+		if delivery_town and not delivery_lga:
 			delivery_town = ''
 
 		# Where the LGA came from, recorded on the order so it stays readable
@@ -465,9 +465,7 @@ def checkout_view(request):
 	'delivery_state': request.POST.get('delivery_state', '') if request.method == 'POST' else '',
 	'delivery_lga': request.POST.get('delivery_lga', '') if request.method == 'POST' else '',
 	'delivery_lgas': lgas_for_state(request.POST.get('delivery_state', ''), checkout_store) if request.method == 'POST' else [],
-		'delivery_cities': cities_for_state(request.POST.get('delivery_state', ''), None, checkout_store) if request.method == 'POST' else [],
-		'delivery_city': request.POST.get('delivery_city', '') if request.method == 'POST' else '',
-		'delivery_town': request.POST.get('delivery_town', '') if request.method == 'POST' else '',
+	'delivery_town': request.POST.get('delivery_town', '') if request.method == 'POST' else '',
 	'cart_size': largest_size_in_cart(items) if items else 'medium',
 		'delivery_base_price': checkout_delivery_settings(checkout_store)[0].base_price,
 		# The split code for this shop's charges. Empty unless payouts are wired,
@@ -576,6 +574,29 @@ def cart_view(request):
 			vendor_groups[store.pk]['items'].append(item)
 		for _sid, _g in vendor_groups.items():
 			_g['subtotal'] = sum((i.subtotal() for i in _g['items']), Decimal('0.00'))
+			store = _g['store']
+			# Delivery coverage info
+			s = store.delivery_settings
+			_g['base_state'] = s.base_state
+			_g['base_lga'] = s.base_lga
+			_g['base_city'] = s.base_city or ''
+			_g['extra_states'] = list(
+				store.delivery_states.filter(is_active=True).values_list('name', flat=True)
+			)
+			# Group covered towns hierarchically: {state: {lga: [town, ...]}}
+			_coverage = {}
+			for td in store.town_delivery.filter(is_active=True).select_related('town__lga'):
+				town = td.town
+				lga_name = town.lga.lga if town.lga else ''
+				state_name = town.lga.state if (town.lga and hasattr(town.lga, 'state')) else ''
+				# fall back to the LGA's state string
+				if not state_name and town.lga is not None:
+					state_name = getattr(town.lga, 'state', '') or ''
+				_coverage.setdefault(state_name, {}).setdefault(lga_name, []).append(town.name)
+			_g['extra_coverage'] = _coverage
+			_g['extra_towns'] = list(
+				store.town_delivery.filter(is_active=True).values_list('town__name', flat=True)
+			)
 
 	return render(request, 'orders/cart.html', {
 		'cart': cart,
@@ -583,6 +604,7 @@ def cart_view(request):
 		'total': total,
 		'vendor_groups': vendor_groups,
 		'is_multi_vendor': len(vendor_groups) > 1,
+		'single_group': next(iter(vendor_groups.values())) if len(vendor_groups) == 1 else None,
 	})
 
 def get_or_create_cart(request, store=None):
@@ -739,6 +761,17 @@ def add_to_cart(request):
 			cart_item.save()
 		else:
 			CartItem.objects.create(cart=cart, product=product, variant=variant, quantity=add_qty, price=price)
+		# Keep cart.store consistent with the items it actually holds: a single
+		# store when every item is from one shop, None for a mixed cart.
+		distinct_stores = set(cart.items.values_list('product__store_id', flat=True))
+		if len(distinct_stores) == 1:
+			new_store_id = distinct_stores.pop()
+			if cart.store_id != new_store_id:
+				cart.store_id = new_store_id
+				cart.save(update_fields=['store'])
+		elif cart.store_id is not None:
+			cart.store = None
+			cart.save(update_fields=['store'])
 		# Track add to cart activity
 		user = request.user
 		if user.is_authenticated:
@@ -902,44 +935,79 @@ def cart_update_view(request):
 	"""Handles increment/decrement/remove actions on cart items. Returns JSON for AJAX requests, otherwise redirects."""
 	if request.method == 'POST':
 		item_id = request.POST.get('item_id')
+		vendor_id = request.POST.get('vendor_id')
 		action = request.POST.get('action')
-		item = _owned_cart_item(request, item_id)
-		# Perform action
-		if action == 'increment':
-			item.quantity += 1
-			item.save()
-		elif action == 'decrement':
-			if item.quantity > 1:
-				item.quantity -= 1
-				item.save()
-		elif action == 'remove':
-			item.delete()
-		# If AJAX, return JSON with updated totals
-		is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.META.get('HTTP_X_REQUESTED_WITH') == 'XMLHttpRequest'
-		if is_ajax:
-			# recompute cart totals
+		# Handle vendor-level removal
+		if action == 'remove_vendor' and vendor_id:
 			cart = get_or_create_cart(request)
-			items = cart.items.all() if cart else []
-			total = sum(i.subtotal() for i in items) if items else 0
-			cart_count = sum(i.quantity for i in items) if items else 0
-			# If the item was removed, set quantity and subtotal to 0
-			if action == 'remove':
-				qty = 0
-				item_subtotal = 0
-			else:
-				qty = item.quantity if item and hasattr(item, 'quantity') else 0
-				item_subtotal = float(item.subtotal()) if item and hasattr(item, 'subtotal') else 0
-			response = {
-				'success': True,
-				'item_id': item_id,
-				'quantity': qty,
-				'item_subtotal': item_subtotal,
-				'cart_total': float(total),
-				'cart_count': cart_count,
-			}
-			return JsonResponse(response)
-		# Non-AJAX fallback
-		return redirect('orders:cart')
+			if cart:
+				items_removed = cart.items.filter(product__store_id=vendor_id).count()
+				cart.items.filter(product__store_id=vendor_id).delete()
+				# Recompute cart totals
+				items = cart.items.all()
+				total = sum(i.subtotal() for i in items) if items else 0
+				cart_count = sum(i.quantity for i in items) if items else 0
+				is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.META.get('HTTP_X_REQUESTED_WITH') == 'XMLHttpRequest'
+				if is_ajax:
+					return JsonResponse({
+						'success': True,
+						'action': 'remove_vendor',
+						'vendor_id': vendor_id,
+						'items_removed': items_removed,
+						'cart_total': float(total),
+						'cart_count': cart_count,
+					})
+				return redirect('orders:cart')
+		# Handle item-level actions
+		elif item_id:
+			item = _owned_cart_item(request, item_id)
+			# Perform action
+			if action == 'increment':
+				item.quantity += 1
+				item.save()
+			elif action == 'decrement':
+				if item.quantity > 1:
+					item.quantity -= 1
+					item.save()
+			elif action == 'remove':
+				item.delete()
+				# Recompute cart.store so it matches the remaining items.
+				cart = get_or_create_cart(request)
+				distinct_stores = set(cart.items.values_list('product__store_id', flat=True))
+				if len(distinct_stores) == 1:
+					new_store_id = distinct_stores.pop()
+					if cart.store_id != new_store_id:
+						cart.store_id = new_store_id
+						cart.save(update_fields=['store'])
+				elif cart.store_id is not None:
+					cart.store = None
+					cart.save(update_fields=['store'])
+			# If AJAX, return JSON with updated totals
+			is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.META.get('HTTP_X_REQUESTED_WITH') == 'XMLHttpRequest'
+			if is_ajax:
+				# recompute cart totals
+				cart = get_or_create_cart(request)
+				items = cart.items.all() if cart else []
+				total = sum(i.subtotal() for i in items) if items else 0
+				cart_count = sum(i.quantity for i in items) if items else 0
+				# If the item was removed, set quantity and subtotal to 0
+				if action == 'remove':
+					qty = 0
+					item_subtotal = 0
+				else:
+					qty = item.quantity if item and hasattr(item, 'quantity') else 0
+					item_subtotal = float(item.subtotal()) if item and hasattr(item, 'subtotal') else 0
+				response = {
+					'success': True,
+					'item_id': item_id,
+					'quantity': qty,
+					'item_subtotal': item_subtotal,
+					'cart_total': float(total),
+					'cart_count': cart_count,
+				}
+				return JsonResponse(response)
+			# Non-AJAX fallback
+			return redirect('orders:cart')
 	return redirect('orders:cart')
 
 

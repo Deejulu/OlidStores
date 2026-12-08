@@ -12,6 +12,7 @@ def notify_new_product(sender, instance, created, **kwargs):
         for user in users:
             Notification.objects.create(
                 user=user,
+                store=instance.store,
                 title="New Product Added!",
                 message=f"Check out our new product: {instance.name}",
                 is_important=True

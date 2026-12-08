@@ -618,15 +618,17 @@
     .orders-table th:nth-child(3),
     .orders-table td:nth-child(3) { width: 20%; }   /* Customer */
     .orders-table th:nth-child(4),
-    .orders-table td:nth-child(4) { width: 28%; }   /* Items */
+    .orders-table td:nth-child(4) { width: 15%; }   /* Vendor */
     .orders-table th:nth-child(5),
-    .orders-table td:nth-child(5) { width: 12%; }   /* Amount */
+    .orders-table td:nth-child(5) { width: 26%; }   /* Items */
     .orders-table th:nth-child(6),
-    .orders-table td:nth-child(6) { width: 110px; } /* Status */
+    .orders-table td:nth-child(6) { width: 11%; }   /* Amount */
     .orders-table th:nth-child(7),
-    .orders-table td:nth-child(7) { width: 130px; } /* Date */
+    .orders-table td:nth-child(7) { width: 100px; } /* Status */
     .orders-table th:nth-child(8),
-    .orders-table td:nth-child(8) { width: 90px; }  /* Action */
+    .orders-table td:nth-child(8) { width: 120px; } /* Date */
+    .orders-table th:nth-child(9),
+    .orders-table td:nth-child(9) { width: 90px; }  /* Action */
 
     .order-amount-cell { text-align: right; }
     .order-status-cell { text-align: center; }
@@ -730,6 +732,34 @@
         color: var(--color-text-secondary);
         font-weight: var(--font-weight-semibold);
         line-height: 1.4;
+    }
+
+    /* Vendor Cell */
+    .vendor-cell {
+        text-align: left;
+    }
+    .vendor-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-3xs);
+        padding: 0.28rem 0.65rem;
+        border-radius: var(--radius-xs);
+        font-size: 0.72rem;
+        font-weight: var(--font-weight-bold);
+        background: var(--color-surface-1);
+        color: var(--color-text-primary);
+        border: 1px solid var(--color-border-subtle);
+        white-space: nowrap;
+    }
+
+    [data-theme="dark"] .vendor-badge {
+        background: var(--color-ink-800);
+        border-color: var(--color-ink-700);
+        color: var(--color-text-primary);
+    }
+
+    .vendor-badge i {
+        font-size: 0.65rem;
     }
 
     /* Order Amount */
@@ -989,6 +1019,14 @@
         color: var(--color-text-secondary);
         font-weight: var(--font-weight-semibold);
         line-height: 1.4;
+    }
+
+    .order-card-vendor {
+        font-size: 0.72rem;
+        font-weight: var(--font-weight-bold);
+        color: var(--color-accent);
+        margin-top: var(--space-3xs);
+        letter-spacing: 0.02em;
     }
 
     .order-card-status-row {

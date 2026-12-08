@@ -59,8 +59,54 @@
     
     @media (max-width: 768px) {
         .payments-page .container {
-            padding: 0;
-            overflow-x: hidden;
+            padding: 1rem;
+        }
+
+        .stats-grid {
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+
+        .stat-card {
+            padding: 1.5rem 1.25rem;
+        }
+
+        .stat-value {
+            font-size: 1.75rem;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+        }
+
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            font-size: 1.25rem;
+            margin-bottom: 1rem;
+        }
+
+        .filters-form {
+            grid-template-columns: 1fr;
+            gap: 0.5rem;
+        }
+
+        .filter-group {
+            flex-direction: column;
+        }
+
+        .filter-input {
+            font-size: 0.9rem;
+            padding: 0.6rem 0.8rem;
+        }
+
+        .btn-filter {
+            padding: 0.6rem 0.8rem;
+            font-size: 0.85rem;
+        }
+
+        .tx-count {
+            font-size: 0.9rem;
         }
     }
 
@@ -2108,6 +2154,153 @@
         .transactions-card { min-height: 420px; }
         .filters-card { min-height: 360px; }
     }
+
+    /* ── Professional polish enhancements ── */
+
+    /* Stat cards: cleaner hierarchy, more compact on larger screens */
+    .stat-card {
+        padding: 1.5rem 1.25rem;
+        border-width: 1px;
+        border-color: #f3f4f6;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.04);
+    }
+
+    .stat-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 24px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.04);
+        border-color: transparent;
+    }
+
+    .stat-card .stat-value {
+        font-size: 2rem;
+        font-weight: 800;
+        letter-spacing: -0.5px;
+    }
+
+    .stat-card .stat-label {
+        font-size: 0.8rem;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+    }
+
+    .stat-icon {
+        width: 56px;
+        height: 56px;
+        border-radius: 14px;
+        font-size: 1.3rem;
+        margin-bottom: 1rem;
+    }
+
+    /* Filters: more compact, modern look */
+    .filters-card {
+        padding: 1.25rem;
+        margin-bottom: 1.25rem;
+        border-width: 1px;
+    }
+
+    .filters-form {
+        gap: 0.75rem;
+    }
+
+    .filter-label {
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        color: #64748b !important;
+        text-transform: uppercase;
+    }
+
+    .filter-input {
+        padding: 0.65rem 0.9rem;
+        font-size: 0.9rem;
+        border-color: #e2e8f0;
+        background: #f8fafc !important;
+        color: #1e293b !important;
+    }
+
+    .filter-input:focus {
+        border-color: var(--theme-primary, #10b981);
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+        background: white !important;
+    }
+
+    .btn-filter {
+        padding: 0.7rem 1.5rem;
+        font-size: 0.875rem;
+        font-weight: 700;
+        box-shadow: 0 3px 10px rgba(16, 185, 129, 0.2);
+    }
+
+    /* Table: cleaner header and row styling */
+    .transactions-table thead th {
+        font-size: 0.7rem;
+        letter-spacing: 0.5px;
+        background: #f8fafc;
+        color: #64748b !important;
+        padding: 0.85rem 1rem;
+        font-weight: 700;
+    }
+
+    .transactions-table tbody td {
+        font-size: 0.875rem;
+        color: #1e293b !important;
+        padding: 0.85rem 1rem;
+        border-color: #f1f5f9;
+    }
+
+    .transactions-table tbody tr:hover {
+        background: #f8fafc;
+    }
+
+    .tx-count {
+        font-size: 0.875rem;
+        color: #64748b;
+    }
+
+    /* Empty state: centered, gentle */
+    .empty-state {
+        text-align: center;
+        padding: 4rem 1rem;
+        color: #64748b;
+    }
+
+    .empty-icon {
+        width: 56px;
+        height: 56px;
+        margin: 0 auto 1rem;
+        background: #f1f5f9;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        color: #94a3b8;
+    }
+
+    .empty-title {
+        font-size: 1rem;
+        font-weight: 600;
+        color: #1e293b;
+        margin-bottom: 0.5rem;
+    }
+
+    /* Mobile: compact everything */
+    @media (max-width: 768px) {
+        .stat-card { padding: 1.25rem 1rem; }
+        .stat-value { font-size: 1.75rem; }
+        .filters-card { padding: 1rem; }
+        .filter-input { font-size: 0.85rem; padding: 0.6rem 0.8rem; }
+        .btn-filter { padding: 0.6rem 1rem; font-size: 0.8rem; }
+        .transactions-table thead th { font-size: 0.65rem; padding: 0.6rem 0.5rem; }
+        .transactions-table tbody td { font-size: 0.8rem; padding: 0.6rem 0.5rem; }
+        .tx-count { font-size: 0.8rem; }
+    }
+
+    @media (max-width: 480px) {
+        .stats-grid { grid-template-columns: 1fr; gap: 0.75rem; }
+        .stat-card { padding: 1.2rem 1rem; flex-direction: column; align-items: center; text-align: center; }
+        .stat-icon { margin-bottom: 0.75rem; }
+    }
 </style>
 
 <div class="payments-page">
@@ -2153,6 +2346,13 @@
                 <span>Filters</span>
                 {% if status_filter or search_query %}<span class="filter-active-dot"></span>{% endif %}
             </button>
+            {% if unreconciled %}
+            <button class="tab-button" data-tab="unreconciled">
+                <i class="bi bi-exclamation-circle"></i>
+                <span>Unreconciled</span>
+                <span class="tab-badge">{{ unreconciled_count }}</span>
+            </button>
+            {% endif %}
         </div>
 
         <!-- Persistent Store Balance link (always visible) -->
@@ -2163,14 +2363,6 @@
             </a>
         </div>
         {% endif %}
-            {% if unreconciled %}
-            <button class="tab-button" data-tab="unreconciled">
-                <i class="bi bi-exclamation-circle"></i>
-                <span>Unreconciled</span>
-                <span class="tab-badge">{{ unreconciled_count }}</span>
-            </button>
-            {% endif %}
-        </div>
 
         <!-- Stats Grid -->
         <div class="dashboard-grid">
@@ -2213,6 +2405,7 @@
         <div id="filters" class="tab-content">
             <div class="filters-card">
                 <form method="get" class="filters-form">
+                    {% if shop_slug %}<input type="hidden" name="shop" value="{{ shop_slug }}">{% endif %}
                     <div class="filter-group">
                         <label class="filter-label">Search Reference/Order</label>
                         <input type="text" name="search" value="{{ search_query }}" placeholder="Enter reference or order ID" class="filter-input">
@@ -2262,6 +2455,7 @@
             </div>
             <div class="tx-search-bar">
                 <form method="get" id="txSearchForm">
+                    {% if shop_slug %}<input type="hidden" name="shop" value="{{ shop_slug }}">{% endif %}
                     {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
                     {% if date_filter %}<input type="hidden" name="date_range" value="{{ date_filter }}">{% endif %}
                     <div class="tx-search-wrapper" id="txSearchWrapper">
@@ -2284,7 +2478,7 @@
                     their own payments screen, not to the platform-wide one they
                     cannot open.
                     {% endcomment %}
-                    <a href="{% if vendor_mode %}{% url 'stores_vendor:payments' %}{% else %}{% url 'admin_dashboard:payments_dashboard' %}{% endif %}{% if status_filter %}?status={{ status_filter }}{% endif %}{% if date_filter %}&date_range={{ date_filter }}{% endif %}" class="tx-search-clear"><i class="bi bi-x-lg"></i></a>
+                    <a href="{% if vendor_mode %}{% url 'stores_vendor:payments' %}{% else %}{% url 'admin_dashboard:payments_dashboard' %}{% endif %}{% if shop_slug %}?shop={{ shop_slug }}{% endif %}{% if status_filter %}{% if shop_slug %}&{% else %}?{% endif %}status={{ status_filter }}{% endif %}{% if date_filter %}{% if shop_slug or status_filter %}&{% else %}?{% endif %}date_range={{ date_filter }}{% endif %}" class="tx-search-clear"><i class="bi bi-x-lg"></i></a>
                     {% endif %}
                 </form>
             </div>
@@ -2294,14 +2488,7 @@
                 <table class="transactions-table">
                     <thead>
                         <tr>
-                            <th>Customer Name</th>
-                            <th>Reference</th>
-                            <th>Order</th>
-                            <th>Amount</th>
-                            <th>Your Share</th>
-                            <th>Method</th>
-                            <th>Status</th>
-                            <th>Date</th>
+                            <th>Customer Name</th><th>Reference</th><th>Store</th><th>Order</th><th>Amount</th><th>Your Share</th><th>Method</th><th>Status</th><th>Date</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -2316,7 +2503,7 @@
                                 <div style="font-size: 0.85rem; color: #6b7280;">{{ tx.order.email }}</div>
                                 {% endif %}
                             </td>
-                            <td><span class="tx-reference">{{ tx.reference }}</span></td>
+                            <td><span class="tx-reference">{{ tx.reference }}</span></td><td>{{ tx.store.name|default:"N/A" }}</td>
                             <td>
                                 {% if tx.order %}
                                 <a href="{% url 'admin_dashboard:order_detail' tx.order.id %}" class="tx-order-link" onclick="event.stopPropagation();">#{{ tx.order.id }}</a>
@@ -2363,6 +2550,10 @@
                                         </span>
                                     </div>
                                     <div class="tx-card-body">
+                                        <div class="tx-card-row">
+                                            <span class="tx-card-label">Store</span>
+                                            <span class="tx-card-value">{{ tx.store.name|default:"N/A" }}</span>
+                                        </div>
                                         <div class="tx-card-row">
                                             <span class="tx-card-label">Reference</span>
                                             <span class="tx-card-value tx-reference-value">{{ tx.reference }}</span>
@@ -2601,25 +2792,28 @@
         const rows = document.querySelectorAll('.transactions-table tr.desktop-row');
         
         // Header row
-        csv.push(['Customer Name', 'Email', 'Reference', 'Order ID', 'Amount', 'Currency', 'Method', 'Status', 'Date'].join(','));
+        csv.push(['Customer Name', 'Store', 'Reference', 'Order ID', 'Amount', 'Currency', 'Method', 'Status', 'Date'].join(','));
         
         // Data rows
         rows.forEach(row => {
             const cols = [];
             const customerName = row.querySelector('td:nth-child(1) div:first-child')?.textContent.trim() || '';
-            const customerEmail = row.querySelector('td:nth-child(1) div:nth-child(2)')?.textContent.trim() || '';
-            const reference = row.querySelector('td:nth-child(2)')?.textContent.trim() || '';
-            const order = row.querySelector('td:nth-child(3)')?.textContent.trim() || '';
-            const amount = row.querySelector('td:nth-child(4)')?.textContent.trim() || '';
-            const method = row.querySelector('td:nth-child(5)')?.textContent.trim() || '';
-            const status = row.querySelector('td:nth-child(6)')?.textContent.trim() || '';
-            const date = row.querySelector('td:nth-child(7)')?.textContent.trim() || '';
+            const storeName = row.querySelector('td:nth-child(3)')?.textContent.trim() || '';
+            const reference = row.querySelector('td:nth-child(4)')?.textContent.trim() || '';
+            const order = row.querySelector('td:nth-child(5)')?.textContent.trim() || '';
+            const amount = row.querySelector('td:nth-child(6)')?.textContent.trim() || '';
+            const yourShare = row.querySelector('td:nth-child(7)')?.textContent.trim() || '';
+            const method = row.querySelector('td:nth-child(8)')?.textContent.trim() || '';
+            const status = row.querySelector('td:nth-child(9)')?.textContent.trim() || '';
+            const date = row.querySelector('td:nth-child(10)')?.textContent.trim() || '';
             
             cols.push(`"${customerName}"`);
-            cols.push(`"${customerEmail}"`);
+            cols.push(`"${storeName}"`);
+            cols.push(`"${storeName}"`);
             cols.push(`"${reference}"`);
             cols.push(`"${order}"`);
             cols.push(`"${amount}"`);
+            cols.push(`"${yourShare}"`);
             cols.push('"NGN"');
             cols.push(`"${method}"`);
             cols.push(`"${status}"`);

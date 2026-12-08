@@ -1461,9 +1461,31 @@ body .main-content .shop-container .shop-toolbar {
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 0.75rem;
-    margin-bottom: 1rem;
-    padding-bottom: 0.75rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 1rem;
     border-bottom: 1px solid var(--sh-hairline);
+}
+
+body .main-content .shop-container .toolbar-search .search-bar {
+    background: var(--sh-surface-raised);
+    border: 1px solid var(--sh-hairline);
+    border-radius: var(--pg-radius-pill, 999px);
+    padding: 0 0.5rem;
+    transition: border-color var(--sh-dur) var(--sh-ease), box-shadow var(--sh-dur) var(--sh-ease);
+}
+
+body .main-content .shop-container .toolbar-search .search-bar:focus-within {
+    border-color: var(--sh-accent);
+    box-shadow: 0 0 0 3px var(--sh-accent-tint);
+}
+
+body .main-content .shop-container .toolbar-search .search-icon {
+    color: var(--sh-muted);
+    transition: color var(--sh-dur) var(--sh-ease);
+}
+
+body .main-content .shop-container .toolbar-search .search-bar:focus-within .search-icon {
+    color: var(--sh-accent);
 }
 
 body .main-content .shop-container .shop-toolbar .toolbar-sort select {
@@ -1476,6 +1498,13 @@ body .main-content .shop-container .shop-toolbar .toolbar-sort select {
     border: 1px solid var(--sh-hairline-strong);
     border-radius: var(--pg-radius-pill, 999px);
     cursor: pointer;
+    transition: border-color var(--sh-dur) var(--sh-ease), box-shadow var(--sh-dur) var(--sh-ease);
+}
+
+body .main-content .shop-container .shop-toolbar .toolbar-sort select:focus {
+    outline: none;
+    border-color: var(--sh-accent);
+    box-shadow: 0 0 0 3px var(--sh-accent-tint);
 }
 
 body .main-content .shop-container .shop-toolbar .toolbar-results {
@@ -2708,3 +2737,408 @@ html[data-theme='dark'] body .main-content .shop-hero--storefront .shop-hero__me
 .shop-categories .btn { color: #f8fafc !important; border-color: rgba(255,255,255,.25) !important; background: rgba(255,255,255,.06) !important; }
 .shop-categories .btn.active, .shop-categories .btn:hover { color: #ffffff !important; background: var(--pg-accent, #8B7355) !important; border-color: var(--pg-accent, #8B7355) !important; }
 .shop-categories .btn .bi { color: inherit !important; }
+
+/* ==========================================================================
+   Shop page — modern product card refinements (storefront only)
+   Clean, subtle elevations with a gentle entrance and a soft hover glow.
+   ========================================================================== */
+body .main-content .shop-main .product-card {
+    animation: shop-card-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+    background: var(--sh-surface-raised);
+    border-color: var(--sh-hairline);
+    box-shadow: var(--sh-shadow-xs);
+}
+
+/* Stagger each card so the grid unfolds row by row instead of snapping in. */
+body .main-content .shop-main .products-grid .product-card:nth-child(odd)  { animation-delay: 0.05s; }
+body .main-content .shop-main .products-grid .product-card:nth-child(even) { animation-delay: 0.1s; }
+
+@keyframes shop-card-in {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Hover: lift gently with a softer shadow and a brighter hairline accent. */
+@media (hover: hover) {
+    body .main-content .shop-main .product-card:hover {
+        transform: translateY(-5px);
+        border-color: var(--sh-accent);
+        box-shadow: var(--sh-shadow-sm);
+    }
+}
+
+/* Image depth: a quiet radial vignette behind the image so products read as
+   dimensional even without a strong border. */
+body .main-content .shop-main .product-image-container {
+    background: radial-gradient(circle at center, rgba(255,255,255,0.03) 0%, transparent 70%) var(--sh-sunken);
+}
+
+body .main-content .shop-main .product-card:hover .product-image {
+    transform: scale(1.04);
+}
+
+/* Wishlist/action buttons: reveal with a micro pop rather than a slide. */
+body .main-content .shop-main .product-actions {
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity var(--sh-dur) var(--sh-ease),
+                transform var(--sh-dur) var(--sh-ease);
+}
+
+@media (hover: hover) {
+    body .main-content .shop-main .product-card:hover .product-actions {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+body .main-content .shop-main .action-btn {
+    box-shadow: var(--sh-shadow-xs);
+}
+
+body .main-content .shop-main .action-btn:hover,
+body .main-content .shop-main .action-btn:focus-visible {
+    transform: scale(1.08);
+    box-shadow: var(--sh-shadow);
+}
+
+/* Price: keep the current price loud, the old price quiet. */
+body .main-content .shop-main .product-price .current-price {
+    color: var(--sh-accent-deep);
+    font-weight: 700;
+}
+
+body .main-content .shop-main .product-price-old {
+    color: var(--sh-faint);
+}
+
+/* Add to cart: a solid, tactile primary pill. */
+body .main-content .shop-main .add-to-cart-btn {
+    box-shadow: var(--sh-shadow-sm);
+}
+
+@media (hover: hover) {
+    body .main-content .shop-main .add-to-cart-btn:hover {
+        transform: translateY(-1px);
+        box-shadow: var(--sh-shadow-sm);
+    }
+}
+
+/* Reduce motion: keep cards in their final state, no entrance animation. */
+@media (prefers-reduced-motion: reduce) {
+    body .main-content .shop-main .product-card {
+        animation: none;
+        opacity: 1;
+        transform: none;
+    }
+    body .main-content .shop-main .product-card:hover .product-image,
+    body .main-content .shop-main .product-card:hover .product-actions {
+        transform: none;
+    }
+}
+
+/* Touch-first: hover states that stick under a finger are worse than none. */
+@media (hover: none) {
+    body .main-content .shop-main .product-card:hover {
+        transform: none;
+        box-shadow: var(--sh-shadow-xs);
+    }
+    body .main-content .shop-main .product-card:hover .product-actions {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* ==========================================================================
+   Premium storefront refinements
+   A compact editorial hero, quiet trust strip, and catalogue-first layout.
+   ========================================================================= */
+body .main-content .shop-hero--storefront {
+    min-height: 0;
+    padding: clamp(2rem, 4.5vw, 3.25rem) 0 !important;
+    margin-bottom: 0 !important;
+}
+
+body .main-content .shop-hero--storefront .shop-hero__content {
+    max-width: 48rem;
+}
+
+body .main-content .shop-hero--storefront .shop-hero__title {
+    max-width: 14ch;
+    font-size: clamp(2.25rem, 5vw, 3.75rem) !important;
+    line-height: 1;
+}
+
+body .main-content .shop-hero--storefront .shop-hero__lead {
+    max-width: 38rem;
+    margin-top: 0.8rem;
+}
+
+body .main-content .shop-hero--storefront .shop-hero__meta {
+    margin-top: 1rem;
+}
+
+body .main-content .shop-trust-strip {
+    border-top: 1px solid rgba(212, 175, 55, 0.12);
+    border-bottom: 1px solid rgba(212, 175, 55, 0.12);
+    background: rgba(8, 6, 4, 0.72);
+}
+
+body .main-content .shop-trust-strip > .container {
+    min-height: 78px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: center;
+}
+
+body .main-content .shop-trust-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+    padding: 0.6rem clamp(0.5rem, 2vw, 1.5rem);
+}
+
+body .main-content .shop-trust-item + .shop-trust-item {
+    border-left: 1px solid rgba(212, 175, 55, 0.12);
+}
+
+body .main-content .shop-trust-item > i {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border: 1px solid rgba(212, 175, 55, 0.22);
+    border-radius: 50%;
+    color: #d4a017;
+    background: rgba(212, 160, 23, 0.08);
+}
+
+body .main-content .shop-trust-item div {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+body .main-content .shop-trust-item strong {
+    color: #fbf6ee;
+    font-size: 0.84rem;
+    line-height: 1.2;
+}
+
+body .main-content .shop-trust-item span {
+    margin-top: 0.18rem;
+    color: rgba(251, 246, 238, 0.58);
+    font-size: 0.72rem;
+    line-height: 1.25;
+}
+
+body .main-content .shop-slider-container {
+    display: none !important;
+}
+
+body .main-content .shop-container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding-top: 0;
+}
+
+body .main-content .shop-container > .shop-main {
+    min-width: 0;
+}
+
+body .main-content .shop-container .shop-toolbar {
+    margin: 0 0 1.25rem;
+    padding: 0.85rem 0;
+    border: 0;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.12);
+}
+
+body .main-content .shop-container .toolbar-search .search-bar {
+    min-height: 48px;
+    border-radius: 12px;
+}
+
+body .main-content .shop-container .toolbar-sort select {
+    min-height: 48px;
+    border-radius: 12px;
+}
+
+body .main-content .shop-main .products-grid {
+    gap: clamp(0.75rem, 1.5vw, 1.15rem);
+}
+
+body .main-content .shop-main .product-card {
+    border-radius: 14px;
+    background: rgba(36, 26, 18, 0.92);
+    border-color: rgba(232, 220, 200, 0.1);
+}
+
+body .main-content .shop-main .product-image-container {
+    aspect-ratio: 4 / 5;
+    background:
+        radial-gradient(circle at 50% 42%, rgba(212, 160, 23, 0.16), transparent 34%),
+        linear-gradient(145deg, #21170f, #17110d);
+}
+
+body .main-content .shop-main .product-image {
+    object-fit: cover;
+}
+
+body .main-content .shop-main .product-image-placeholder {
+    flex-direction: column;
+    gap: 0.55rem;
+    color: rgba(251, 246, 238, 0.82);
+    background:
+        radial-gradient(circle at 50% 38%, rgba(212, 160, 23, 0.22), transparent 28%),
+        linear-gradient(145deg, #21170f, #17110d);
+}
+
+body .main-content .shop-main .product-placeholder-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 58px;
+    height: 58px;
+    border: 1px solid rgba(212, 160, 23, 0.24);
+    border-radius: 50%;
+    color: #d4a017;
+    background: rgba(212, 160, 23, 0.08);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
+}
+
+body .main-content .shop-main .product-placeholder-mark i {
+    font-size: 1.45rem;
+}
+
+body .main-content .shop-main .product-placeholder-category {
+    max-width: 80%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: rgba(251, 246, 238, 0.55);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+}
+
+body .main-content .shop-main .product-content {
+    padding: 0.85rem 0.9rem 0.95rem;
+}
+
+body .main-content .shop-main .product-title {
+    min-height: 2.7em;
+    margin-bottom: 0.35rem;
+    color: #fbf6ee;
+}
+
+body .main-content .shop-main .product-category {
+    color: #cfc2b4;
+}
+
+body .main-content .shop-main .product-footer {
+    gap: 0.5rem;
+    margin-top: 0.65rem;
+}
+
+body .main-content .shop-main .product-price {
+    min-width: 0;
+}
+
+body .main-content .shop-main .add-to-cart-btn {
+    min-height: 38px;
+    border-radius: 9px;
+}
+
+@media (max-width: 991.98px) {
+    body .main-content .shop-container {
+        grid-template-columns: minmax(0, 1fr);
+        padding-top: 0;
+    }
+
+    body .main-content .shop-trust-strip > .container {
+        min-height: 68px;
+    }
+}
+
+@media (max-width: 575.98px) {
+    body .main-content .shop-hero--storefront {
+        padding: 1.5rem 0 1.65rem !important;
+    }
+
+    body .main-content .shop-hero--storefront .shop-hero__title {
+        font-size: clamp(1.85rem, 10vw, 2.5rem) !important;
+        max-width: 11ch;
+    }
+
+    body .main-content .shop-hero--storefront .shop-hero__lead {
+        font-size: 0.92rem;
+        line-height: 1.55;
+    }
+
+    body .main-content .shop-hero--storefront .shop-hero__meta-item {
+        display: none;
+    }
+
+    body .main-content .shop-hero--storefront .shop-hero__meta-item:first-child {
+        display: inline-flex;
+    }
+
+    body .main-content .shop-trust-strip {
+        display: none;
+    }
+
+    body .main-content .shop-container {
+        padding: 0.65rem 0 0;
+    }
+
+    body .main-content .shop-main .products-grid {
+        gap: 0.55rem;
+    }
+
+    body .main-content .shop-main .product-card {
+        border-radius: 11px;
+    }
+
+    body .main-content .shop-main .product-placeholder-mark {
+        width: 48px;
+        height: 48px;
+    }
+
+    body .main-content .shop-main .product-content {
+        padding: 0.6rem 0.55rem 0.65rem;
+    }
+
+    body .main-content .shop-main .product-title {
+        min-height: 2.5em;
+        font-size: 0.78rem;
+    }
+
+    body .main-content .shop-main .product-category,
+    body .main-content .shop-main .product-rating {
+        display: none;
+    }
+
+    body .main-content .shop-main .product-footer {
+        align-items: stretch;
+    }
+
+    body .main-content .shop-main .product-price {
+        font-size: 0.78rem;
+    }
+
+    body .main-content .shop-main .add-to-cart-btn {
+        width: 34px;
+        min-height: 34px;
+        height: 34px;
+        padding: 0;
+        border-radius: 8px;
+    }
+
+    body .main-content .shop-main .add-to-cart-btn span {
+        display: none;
+    }
+}

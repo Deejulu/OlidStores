@@ -8,6 +8,7 @@ from django.core.cache import cache
 import threading
 from products.models import Product
 from core.models import SiteContent
+from core.chat_roles import get_chat_role
 
 logger = logging.getLogger('core.chat')
 
@@ -429,6 +430,7 @@ def chat_start(request):
     customer_msg = ChatMessage.objects.create(
         conversation=conv,
         sender_type='customer',
+        assistant_mode=_chat_audience(request),
         sender_name=conv.display_name,
         message=message_text,
     )
@@ -449,7 +451,10 @@ def chat_start(request):
         'success': True,
         'conversation_id': conv.pk,
         'display_name': conv.display_name,
+        'message_id': customer_msg.pk,
         'message_created_at': customer_msg.created_at.isoformat(),
+        'tier': tier,
+        'handoff': tier == 'tier3',
     })
 
 
@@ -479,6 +484,7 @@ def chat_send(request):
     msg = ChatMessage.objects.create(
         conversation=conv,
         sender_type='customer',
+        assistant_mode=_chat_audience(request),
         sender_name=conv.display_name,
         message=message_text,
     )
@@ -494,6 +500,8 @@ def chat_send(request):
         'success': True,
         'message_id': msg.pk,
         'created_at': msg.created_at.isoformat(),
+        'tier': tier,
+        'handoff': tier == 'tier3',
     })
 
 
@@ -1218,7 +1226,71 @@ def _ensure_default_auto_replies():
     ]
 
     for rule in defaults:
+        rule['audience'] = 'all' if rule['category'] == 'general' else 'customer'
         ChatAutoReply.objects.update_or_create(question=rule['question'], defaults=rule)
+
+
+def _vendor_onboarding_store(user):
+    if not user or not getattr(user, 'is_authenticated', False):
+        return None
+
+    from stores.models import Store, StoreStatus
+
+    return (
+        Store.objects
+        .filter(owner=user)
+        .exclude(status=StoreStatus.ACTIVE)
+        .order_by('-created_at', '-pk')
+        .first()
+    )
+
+
+def _vendor_onboarding_reply(store):
+    from django.urls import reverse
+    from stores.models import StoreStatus
+
+    application_url = reverse('stores_vendor:application')
+    if store.status == StoreStatus.DRAFT:
+        return (
+            f"Your shop, {store.name}, is still a draft and has not been submitted "
+            "for review. Complete the required details, then submit the application "
+            f"so the team can review it. [Continue your shop application]({application_url})"
+        )
+    if store.status == StoreStatus.SUBMITTED:
+        return (
+            f"Your shop, {store.name}, has been submitted and is waiting for review. "
+            f"[Check your application status]({application_url})"
+        )
+    if store.status == StoreStatus.VERIFICATION_FAILED:
+        return (
+            f"Your shop, {store.name}, needs corrected payout details before it can "
+            "continue. [Review your payout setup]("
+            f"{reverse('stores_vendor:payout')})"
+        )
+    if store.status in (StoreStatus.APPROVED, StoreStatus.PAYOUT_SETUP_PENDING):
+        return (
+            f"Your shop, {store.name}, still needs payout setup before it can go live. "
+            f"[Complete payout setup]({reverse('stores_vendor:payout')})"
+        )
+    if store.status == StoreStatus.SUSPENDED:
+        return (
+            f"Your shop, {store.name}, is suspended. Contact support from the "
+            "[support page](/contact/) to ask about the next steps."
+        )
+    return f"Your shop, {store.name}, is currently {store.get_status_display()}."
+
+
+def _create_gem_reply(conv, request, message):
+    from core.models import ChatMessage
+
+    return ChatMessage.objects.create(
+        conversation=conv,
+        sender_type='admin',
+        sender_name='GEM',
+        assistant_mode=_chat_audience(request),
+        message=message,
+        is_read=True,
+    )
 
 
 def _send_welcome_message(conv, request=None):
@@ -1226,7 +1298,28 @@ def _send_welcome_message(conv, request=None):
     from core.models import ChatMessage
 
     name = conv.display_name
-    if _chat_audience(request) == 'vendor':
+    audience = _chat_audience(request)
+    applicant_store = _vendor_onboarding_store(getattr(request, 'user', None))
+    if audience == 'admin':
+        mode_hint = (
+            'Vendor or Customer'
+            if _admin_has_vendor_access(getattr(request, 'user', None))
+            else 'Customer'
+        )
+        greeting = (
+            f"Hey {name}! 👋 I'm GEM, your Olid Stores admin assistant. "
+            "I can help you navigate platform management and review admin workflows."
+        )
+        tips = (
+            "\n\nAsk me about:\n"
+            "• Reviewing shops, orders, and customer accounts\n"
+            "• Managing products, categories, and platform content\n"
+            "• Payments, delivery settings, and analytics\n"
+            "• Support conversations and platform workflows\n\n"
+            f"Use the Admin Dashboard to open platform tools. You can switch to {mode_hint} "
+            "mode above to get help from that perspective."
+        )
+    elif audience == 'vendor':
         greeting = (
             f"Hey {name}! 👋 I'm GEM, your Olid Stores vendor assistant. "
             "I can help you manage your shop and find the right vendor tools."
@@ -1234,11 +1327,18 @@ def _send_welcome_message(conv, request=None):
         tips = (
             "\n\nAsk me about:\n"
             "• Adding products and organising categories\n"
-            "• Managing shop orders and fulfilment\n"
+            "• Your order count and orders needing action\n"
+            "• Product totals and which items are low on stock\n"
+            "• Customer payment records\n"
+            "• Shop applications, product visibility, and shop policies\n"
+            "• Shop branding and delivery coverage\n"
             "• Setting delivery prices and shop details\n"
             "• Payout setup, payment history, and approval\n\n"
-            "Your Vendor Dashboard is at /vendor/. What would you like help with?"
+            "You can also ask general shopping, checkout, payment, and returns questions.\n\n"
+            "Your Vendor Dashboard is at [Vendor Dashboard](/vendor/). What would you like help with?"
         )
+        if applicant_store:
+            tips += "\n\n" + _vendor_onboarding_reply(applicant_store)
     else:
         greeting = (
             f"Hey {name}! 👋 I'm GEM, your Olid Stores assistant. "
@@ -1250,11 +1350,13 @@ def _send_welcome_message(conv, request=None):
             "• Adding items to your cart and checking out\n"
             "• Tracking your orders and delivery\n"
             "• Payments, returns, and account help\n\n"
-            "A human agent will also check your message and follow up if needed. What's up?"
+            "If I can't answer confidently, I'll let you know and send your question "
+            "to the support team for review. What's up?"
         )
     ChatMessage.objects.create(
         conversation=conv,
         sender_type='admin',
+        assistant_mode=audience,
         sender_name='GEM',
         message=greeting + tips,
         is_read=True,
@@ -1293,6 +1395,8 @@ _ACCOUNT_PAYMENT_STATUS_PATTERNS = [
     r'\bwhen\s+is\s+(my\s+)?payment\b', r'\bwhen\s+is\s+(my\s+)?refund\b',
     r'\brefund\s+status\b', r'\bwhen\s+will\s+(the\s+)?refund\b',
     r'\bpayment\s+processed\b',
+    r'\bpayment\b.{0,30}\bwent\s+through\b',
+    r'\bstatus\s+of\s+(?:my\s+)?refund\b',
     r'\bis\s+(my\s+)?payment\s+(done|confirmed|successful|complete)\b',
 ]
 _ACCOUNT_PAYMENT_HISTORY_PATTERNS = [
@@ -1515,39 +1619,39 @@ def _handle_general_query(customer_text, request):
 
     # Shipping / delivery areas
     if any(k in t for k in ['deliver to', 'delivery area', 'ship to', 'do you ship', 'my area', 'my state', 'my city', 'my location']):
-        return ("We deliver across Nigeria. Delivery cost depends on your location and the distance "
-                "from the vendor's base. You can see the exact delivery fee at checkout before you pay.")
+        return ("Delivery coverage and cost depend on the shop and destination. Select the shop, "
+                "then enter your state and LGA at checkout to confirm availability and see the quote. "
+                "If your location is not offered, contact the shop before ordering.")
 
     # Order tracking
     if any(k in t for k in ['track', 'tracking', 'where is my order', 'order status', 'order update']):
-        return ("To track your order, go to your account and click 'My Orders' to see the latest status. "
-                "You will also receive a tracking number by email once your order ships. "
-                "If you are not logged in, sign in first to view your orders.")
+        return ("Sign in and open [My orders](/accounts/orders/) to review the latest status and "
+                "any tracking details available for your order.")
 
     # Cancel / change order
     if any(k in t for k in ['cancel', 'modify order', 'edit order', 'change order']):
-        return ("To cancel or modify an order, please contact us as soon as possible with your order number. "
-                "Orders that have not yet shipped can usually be updated. Use this chat or the Contact page.")
+        return ("Open [My orders](/accounts/orders/) and use Cancel or another change action if it is "
+                "available for that order. If no action is shown, contact support with your order number.")
 
     # Refunds
     if any(k in t for k in ['refund status', 'when refund', 'refund time', 'money back']):
-        return ("Refunds are processed within 3-7 business days to your original payment method. "
-                "Please share your order number so we can check the status for you.")
+        return ("Refund timing depends on the payment method and current policy. Review the "
+                "[Returns policy](/returns/) or contact support with your order number.")
 
     # Discounts / coupons
     if any(k in t for k in ['discount', 'coupon', 'promo', 'voucher', 'code', 'offer']):
-        return ("We run occasional promotions and discount codes. Check the homepage and our social media "
-                "for current offers. Enter any promo code at checkout to apply it.")
+        return ("If a promotion or coupon is available, its terms will be shown on the offer or "
+                "at checkout. Review those details before placing your order.")
 
     # Product availability / stock
     if any(k in t for k in ['in stock', 'available', 'out of stock', 'when back', 'restock']):
-        return ("Stock levels are shown on each product page. If an item is out of stock, you can "
-                "contact the vendor via the shop's contact page to ask when it will be available again.")
+        return ("Check the availability shown on the product page. If the item is unavailable, "
+                "contact the shop to ask whether it may become available again.")
 
     # Size / measurements
     if any(k in t for k in ['size', 'measurement', 'fit', 'sizing']):
-        return ("Product sizes are listed on each product page. For clothing, measurements are usually "
-                "provided in the description. If unsure, contact the vendor before ordering.")
+        return ("Check the product page for the options and measurements that vendor provides. "
+                "If you are unsure about a fit or option, contact the shop before ordering.")
 
     # Wholesale / bulk
     if any(k in t for k in ['wholesale', 'bulk', 'large order', 'resell', 'reseller']):
@@ -1556,8 +1660,8 @@ def _handle_general_query(customer_text, request):
 
     # Business hours
     if any(k in t for k in ['business hours', 'opening hours', 'open time', 'when open', 'working hours']):
-        return ("Our support team is available Monday to Friday, 8am to 6pm, and Saturday 9am to 3pm. "
-                "This chat bot is available 24/7 for instant answers.")
+        return ("I don't have confirmed support hours to share. Leave your question here or use "
+                "[Contact](/contact/) and the team can follow up.")
 
     # Greetings / small talk
     import re as _re2
@@ -1578,17 +1682,14 @@ def _handle_general_query(customer_text, request):
 
     # Account creation
     if any(k in t for k in ['create account', 'create an account', 'sign up', 'signup', 'register', 'open account', 'new account', 'how to join', 'join olid']):
-        return ("To create an account, click 'Sign Up' at the top of the page. "
-                "Choose whether you want to buy or sell, then fill in your details "
-                "(name, email, phone, password, and security questions). "
-                "If you are a vendor, you will also set your shop name, delivery base, "
-                "and payout details. Your account is created immediately after signup.")
+        return ("Create an account at [Sign up](/accounts/signup/) and follow the form. "
+                "Checkout requires you to be signed in.")
 
     # Password reset / forgot password
     if any(k in t for k in ['forgot password', 'reset password', 'lost password', 'change password', 'recover account', 'forgot my password']):
-        return ("To reset your password, click 'Sign In' then 'Forgot Password' and follow "
-                "the steps. You will answer your security questions to verify your identity. "
-                "If you are already logged in, you can change your password from your Profile page.")
+        return ("Start account recovery at [Password reset](/accounts/password-reset/) and follow "
+                "the identity-check steps shown there. If you are signed in, use "
+                "[Change password](/accounts/password/change/).")
 
     # How to use the site / navigation
     if any(k in t for k in ['how to use', 'how do i use', 'navigate', 'where is', 'where can i find', 'how to find']):
@@ -1599,9 +1700,8 @@ def _handle_general_query(customer_text, request):
 
     # Login
     if any(k in t for k in ['log in', 'login', 'sign in', 'signin', 'how to access', 'access my account']):
-        return ("To log in, click 'Sign In' at the top right and enter your username or email "
-                "and password. If you forgot your password, use 'Forgot Password' to reset it "
-                "via your security questions.")
+        return ("Open [Sign in](/accounts/login/) and enter your account details. If you cannot "
+                "remember your password, start recovery at [Password reset](/accounts/password-reset/).")
 
     # Become a vendor
     if any(k in t for k in ['become a vendor', 'sell on', 'sell with', 'open a shop', 'vendor account', 'start selling', 'register as vendor', 'join as vendor']):
@@ -1612,10 +1712,9 @@ def _handle_general_query(customer_text, request):
 
     # How the site works
     if any(k in t for k in ['how does this work', 'how does this site work', 'how does the site work', 'what is olid', 'about olid', 'what is this site', 'how it works', 'explain']):
-        return ("Olid Stores is a marketplace where vendors sell products and customers buy them. "
-                "Browse products by category or shop, add to cart, and checkout with Paystack, "
-                "bank transfer, or pay on delivery. Vendors manage their own shop, products, "
-                "orders, and payouts. Support is available via this chat and the Contact page.")
+        return ("Olid Stores is a marketplace where shops list products for customers. Browse the "
+                "[Shops](/stores/shops/) or [Catalog](/stores/catalog/), add items to your [Cart](/cart/), "
+                "then review the delivery and payment options actually shown at checkout.")
 
     # Privacy guard — never leak private data
     if any(k in t for k in ['admin password', 'other user', 'other vendor', 'vendor list', 'all vendors', 'customer list', 'user data', 'private info', 'confidential']):
@@ -1625,36 +1724,54 @@ def _handle_general_query(customer_text, request):
 
     # Contact / support
     if any(k in t for k in ['contact', 'support', 'help desk', 'customer service', 'reach you']):
-        return ("You can reach us via the Contact page, email, phone, or WhatsApp (listed there). "
-                "You can also use this chat to ask questions — a human agent will follow up if needed.")
+        return ("You can leave your question in this chat or use the [Contact page](/contact/) "
+                "to reach the support team.")
 
     # Delivery info
     if any(k in t for k in ['delivery', 'shipping', 'how long', 'delivery time', 'when will my order']):
-        return ("Standard delivery takes 3-5 business days within Lagos and 5-7 days for other states. "
-                "You will receive a tracking number by email once your order ships. "
-                "Express delivery is also available at checkout. Free delivery applies above a threshold.")
+        return ("Delivery timing and charges depend on the shop and destination. Check the estimate "
+                "and quote shown at checkout, then use [My orders](/accounts/orders/) for order updates.")
 
     # Returns
     if any(k in t for k in ['return', 'refund', 'exchange', 'damaged']):
-        return ("We accept returns within 7 days for unused items in original packaging. "
-                "Some personal-care items may be non-returnable for hygiene reasons. "
-                "Contact support with your order number to start a return or refund.")
+        return ("Return and refund eligibility depends on the current policy and the order. Review "
+                "the [Returns policy](/returns/) and contact support with your order number for help.")
 
     # Payments
     if any(k in t for k in ['payment', 'pay', 'paystack', 'bank transfer', 'cash on delivery']):
-        return ("We accept Paystack (Visa, Mastercard, Verve), bank transfer, and Pay on Delivery "
-                "(in select areas). Choose your preferred method at checkout.")
+        return ("Payment options can vary by order. Choose only from the methods shown at checkout, "
+                "and never share your PIN, password, or one-time code in chat.")
 
     return None
 
 
 def _chat_audience(request):
-    """Return vendor only when the signed-in user has vendor membership."""
+    """Return the signed-in user's selected, authorized chat context."""
     user = getattr(request, 'user', None)
-    if not getattr(user, 'is_authenticated', False):
+    role = get_chat_role(user)
+    if role is None:
         return 'customer'
+    if role == 'admin':
+        headers = getattr(request, 'headers', {})
+        requested_mode = (
+            getattr(request, 'chat_assistant_mode', None)
+            or headers.get('X-Chat-Mode', '')
+        ).strip().lower()
+        if requested_mode == 'customer':
+            return 'customer'
+        if requested_mode == 'vendor' and _admin_has_vendor_access(user):
+            return 'vendor'
+        return 'admin'
+    if role == 'customer' and _vendor_onboarding_store(user):
+        return 'vendor'
+    return role
+
+
+def _admin_has_vendor_access(user):
     memberships = getattr(user, 'store_memberships', None)
-    return 'vendor' if memberships is not None and memberships.exists() else 'customer'
+    if memberships is not None and memberships.exists():
+        return True
+    return _vendor_onboarding_store(user) is not None
 
 
 def _chat_store_context(request, conversation, audience):
@@ -1666,7 +1783,7 @@ def _chat_store_context(request, conversation, audience):
     user = getattr(request, 'user', None)
     memberships = getattr(user, 'store_memberships', None)
     if memberships is None:
-        return conversation_store
+        return _vendor_onboarding_store(user)
 
     selected_store = getattr(request, 'store', None)
     if selected_store and memberships.filter(store=selected_store).exists():
@@ -1675,17 +1792,361 @@ def _chat_store_context(request, conversation, audience):
         return conversation_store
 
     membership = memberships.select_related('store').first()
-    return membership.store if membership else None
+    return membership.store if membership else _vendor_onboarding_store(user)
+
+
+def _handle_vendor_faq_query(customer_text, request):
+    """Answer curated vendor how-to questions only for vendor accounts."""
+    user = getattr(request, 'user', None)
+    if not (user and getattr(user, 'is_authenticated', False)):
+        return None
+    if _chat_audience(request) != 'vendor':
+        return None
+
+    from core.vendor_faq import answer_vendor_faq
+
+    return answer_vendor_faq(customer_text)
+
+
+def _handle_admin_faq_query(customer_text, request):
+    user = getattr(request, 'user', None)
+    if not (user and getattr(user, 'is_authenticated', False)):
+        return None
+    if get_chat_role(user) != 'admin' or _chat_audience(request) != 'admin':
+        return None
+
+    from core.admin_faq import answer_admin_faq
+
+    return answer_admin_faq(customer_text)
+
+
+def _handle_vendor_account_query(customer_text, request):
+    """Answer vendor inventory, order, payment, and onboarding questions from their own shop data."""
+    import re
+
+    user = getattr(request, 'user', None)
+    if not (user and getattr(user, 'is_authenticated', False)):
+        return None
+
+    text = (customer_text or '').lower().strip()
+    if not text or _chat_audience(request) != 'vendor':
+        return None
+
+    memberships = list(
+        user.store_memberships
+        .select_related('store')
+        .order_by('store_id')
+    )
+    stores = [membership.store for membership in memberships]
+    onboarding_store = _vendor_onboarding_store(user)
+
+    onboarding_question = any(phrase in text for phrase in (
+        'application', 'approval', 'approved', 'submit', 'submitted',
+        'shop status', 'shop active', 'go live',
+    ))
+    order_question = (
+        bool(re.search(r'\borders?\b', text))
+        and any(phrase in text for phrase in (
+            'any', 'have', 'my', 'customer', 'shop', 'pending', 'waiting',
+            'to do', 'need', 'received', 'how many', 'count', 'process',
+            'fulfil', 'fulfill',
+        ))
+        and not any(phrase in text for phrase in (
+            'where can i see', 'where are', 'find my', 'go to',
+        ))
+    )
+    payment_question = bool(re.search(r'\b(?:payments?|paid|money|earnings)\b', text)) and (
+        bool(re.search(
+            r'\b(?:any|have|received|made|recorded|successful|pending|how much)\b'
+            r'.{0,40}\b(?:payments?|paid|money|earnings)\b',
+            text,
+        ))
+        or bool(re.search(
+            r'\b(?:customers?|buyers?)\b.{0,40}\b(?:made|make|paid|pay|payments?)\b',
+            text,
+        ))
+        or bool(re.search(
+            r'\b(?:payments?|paid|money)\b.{0,40}\b(?:from customers?|received|made)\b',
+            text,
+        ))
+        or 'payment status' in text
+        or 'payment history' in text
+    )
+    low_stock_question = bool(re.search(
+        r'\b(?:low stock|out of stock|running low|stock running low)\b',
+        text,
+    ))
+    product_count_question = (
+        bool(re.search(r'\b(?:products?|items?)\b', text))
+        and bool(re.search(r'\b(?:how many|count|number of|do i have|have i got)\b', text))
+    )
+    wants_vendor_data = (
+        order_question or payment_question or low_stock_question or product_count_question
+    )
+
+    if onboarding_store and (onboarding_question or (wants_vendor_data and not stores)):
+        return _vendor_onboarding_reply(onboarding_store)
+
+    if onboarding_question:
+        if stores:
+            return '\n\n'.join(
+                _vendor_onboarding_reply(store)
+                for store in stores
+                if store.status != 'active'
+            ) or '\n'.join(
+                f"Your shop, {store.name}, is {store.get_status_display()}."
+                for store in stores
+            )
+        return None
+
+    if not stores or not wants_vendor_data:
+        return None
+
+    from django.db.models import F, Sum
+    from orders.models import Order, PaymentTransaction
+    from products.models import Product
+    from django.urls import reverse
+
+    store_ids = [store.pk for store in stores]
+    replies = []
+
+    if order_question:
+        orders = Order.objects.filter(store_id__in=store_ids)
+        actionable = orders.filter(status__in=('Pending', 'Processing'))
+        total_orders = orders.count()
+        action_count = actionable.count()
+        if action_count:
+            lines = [
+                f"Your shop has {total_orders} customer order(s); "
+                f"{action_count} need attention (Pending or Processing):"
+            ]
+            for order in actionable.select_related('store').order_by('-created_at')[:5]:
+                number = order.number or str(order.pk)
+                lines.append(
+                    f"• Order #{number} from {order.full_name} — {order.status}, "
+                    f"₦{order.total:,.2f} ({order.store.name})"
+                )
+            if action_count > 5:
+                lines.append(f"There are {action_count - 5} more orders needing attention.")
+        elif total_orders:
+            lines = [
+                f"Your shop has {total_orders} customer order(s), and none are currently "
+                "waiting for action."
+            ]
+        else:
+            lines = ["Your shop has no customer orders yet."]
+        lines.append(f"[Review your shop orders]({reverse('stores_vendor:orders')})")
+        replies.append('\n'.join(lines))
+
+    if payment_question:
+        transactions = PaymentTransaction.objects.filter(store_id__in=store_ids)
+        successful = transactions.filter(status='success')
+        currency_totals = successful.values('currency').annotate(
+            amount=Sum('amount'),
+        ).order_by('currency')
+        total_successful = successful.count()
+        if total_successful:
+            amounts = ', '.join(
+                f"{row['currency']} {row['amount']:,.2f}"
+                for row in currency_totals
+                if row['amount'] is not None
+            )
+            amount_text = f", totalling {amounts}" if amounts else ''
+            payment_reply = (
+                f"I can see {total_successful} successful payment transaction(s) "
+                f"recorded for your shop{amount_text}."
+            )
+        else:
+            payment_reply = "I don't see any successful payment transactions recorded for your shop yet."
+        pending_count = transactions.exclude(status='success').count()
+        if pending_count:
+            payment_reply += f" There are also {pending_count} transaction(s) not marked successful."
+        payment_reply += (
+            f"\n[Open your payment history]({reverse('stores_vendor:payments')})"
+        )
+        replies.append(payment_reply)
+
+    if product_count_question:
+        products = Product.objects.filter(store_id__in=store_ids)
+        replies.append(
+            f"Your shop has {products.count()} product(s). "
+            f"[View your products]({reverse('stores_vendor:products')})"
+        )
+
+    if low_stock_question:
+        low_stock = (
+            Product.objects
+            .filter(store_id__in=store_ids, stock__lte=F('reorder_level'))
+            .select_related('store')
+            .order_by('store__name', 'name')
+        )
+        low_stock_count = low_stock.count()
+        if low_stock_count:
+            lines = [
+                f"{low_stock_count} product(s) are at or below their reorder level "
+                "(including out-of-stock products):"
+            ]
+            for product in low_stock[:8]:
+                lines.append(
+                    f"• {product.name} ({product.store.name}): {product.stock} left "
+                    f"(reorder level {product.reorder_level})"
+                )
+            if low_stock_count > 8:
+                lines.append(f"{low_stock_count - 8} more products are low.")
+        else:
+            lines = ["None of your products are currently at or below their reorder level."]
+        lines.append(f"[Manage your products]({reverse('stores_vendor:products')})")
+        replies.append('\n'.join(lines))
+
+    return '\n\n'.join(replies) if replies else None
+
+
+def _handle_customer_faq_query(customer_text):
+    """Answer general shopping questions without intercepting live account lookups."""
+    if _classify_account_intent(customer_text) is not None:
+        return None
+
+    from core.customer_faq import answer_customer_faq
+
+    return answer_customer_faq(customer_text)
+
+
+def _handle_vendor_payout_setup_query(customer_text, request):
+    """Explain vendor payout setup to non-vendors without exposing vendor guidance."""
+    import re
+
+    audience = _chat_audience(request)
+    if audience == 'vendor':
+        return None
+
+    text = (customer_text or '').lower()
+    asks_about_setup = re.search(
+        r'\b(?:setup|set up|configured|complete|completion|status|ready)\b',
+        text,
+    )
+    if 'payout' not in text or not asks_about_setup:
+        return None
+
+    user = getattr(request, 'user', None)
+    if get_chat_role(user) == 'admin' and audience == 'admin':
+        if _admin_has_vendor_access(user):
+            return (
+                'Payout setup instructions are specific to your shop. Switch to Vendor '
+                'mode above to get vendor guidance for your account.'
+            )
+        return (
+            'Payout setup is linked to a vendor shop, and this admin account is not '
+            'linked to one. You can review platform shops from '
+            '[Shop Management](/admin-dashboard/management/).'
+        )
+
+    return (
+        "Payout setup is for vendors receiving earnings from their shop sales, not for "
+        "customer payments. If you mean a refund for an order, ask me about your refund "
+        "status while signed in, or contact [support](/contact/)."
+    )
 
 
 def _handle_role_help_query(customer_text, request):
-    """Answer common vendor-console questions without customer FAQ matching."""
+    """Answer role, account-status, and vendor-console questions."""
     import re
 
     text = (customer_text or '').lower()
     if not text:
         return None
 
+    role_question = any(phrase in text for phrase in (
+        'who am i',
+        'what role am i',
+        'what is my role',
+        'my user role',
+        'account role',
+        'am i a customer',
+        'am i a vendor',
+        'am i an admin',
+        'am i admin',
+    ))
+    status_question = bool(re.search(
+        r'\b(?:account|admin|administrator|vendor|customer|shop)\b.*\b'
+        r'(?:active|inactive|status|enabled|disabled)\b'
+        r'|\b(?:active|inactive|status|enabled|disabled)\b.*\b'
+        r'(?:account|admin|administrator|vendor|customer|shop)\b'
+        r'|\bam i active\b',
+        text,
+    ))
+    if role_question or status_question:
+        user = getattr(request, 'user', None)
+        if not (user and getattr(user, 'is_authenticated', False)):
+            return "You're browsing as a guest right now. Sign in and ask again so I can identify your role or account status."
+
+        audience = _chat_audience(request)
+        account_role = get_chat_role(user) or 'customer'
+        display_name = user.get_full_name().strip() or user.get_username()
+        account_status = 'active' if user.is_active else 'inactive'
+
+        requested_role = None
+        if re.search(r'\b(?:admin|administrator)\b', text):
+            requested_role = 'admin'
+        elif re.search(r'\bvendor\b', text):
+            requested_role = 'vendor'
+        elif re.search(r'\bcustomer\b', text):
+            requested_role = 'customer'
+
+        if requested_role == 'vendor' or (audience == 'vendor' and (
+            'shop' in text or 'vendor' in text
+        )):
+            memberships = user.store_memberships.select_related('store').order_by('store__name')
+            stores = [membership.store for membership in memberships]
+            if stores:
+                shop_statuses = ', '.join(
+                    f'{store.name}: {store.get_status_display()}'
+                    for store in stores
+                )
+                vendor_status = f' Your shop status is {shop_statuses}.'
+            else:
+                vendor_status = ''
+            onboarding_store = _vendor_onboarding_store(user)
+            if onboarding_store and not stores:
+                role_status = (
+                    " You're a vendor applicant; dashboard access is not enabled yet. "
+                    f"{_vendor_onboarding_reply(onboarding_store)}"
+                )
+            elif stores:
+                role_status = f' Vendor access is linked to this account.{vendor_status}'
+            else:
+                role_status = ' No vendor shop membership is linked to this account.'
+        elif requested_role == 'admin':
+            role_status = (
+                ' Admin access is enabled for this account.'
+                if account_role == 'admin'
+                else f' This account currently has {account_role} access, not admin access.'
+            )
+        elif requested_role == 'customer':
+            role_status = ' Customer shopping is available for this account.'
+        elif audience == 'vendor' and not user.store_memberships.exists():
+            onboarding_store = _vendor_onboarding_store(user)
+            role_status = (
+                f" You're a vendor applicant. {_vendor_onboarding_reply(onboarding_store)}"
+                if onboarding_store else ''
+            )
+        else:
+            role_status = ''
+
+        if role_question:
+            mode_status = (
+                f' The assistant is currently in {audience} mode.'
+                if account_role == 'admin' and audience != account_role else ''
+            )
+            return (
+                f"You're signed in as {display_name}. Your account role is {account_role}. "
+                f"Your Olid Stores account is {account_status}.{role_status}{mode_status}"
+            )
+        return (
+            f"Your Olid Stores account is {account_status}. Your account role is {account_role}."
+            f"{role_status}"
+        )
+
+    # Role and account-specific handlers remain fallbacks for non-FAQ intents.
     audience = _chat_audience(request)
     category_question = (
         re.search(r'\bcategor(?:y|ies)\b', text)
@@ -1821,12 +2282,18 @@ def _handle_account_query(conv, customer_text, request):
     try:
         user = getattr(request, 'user', None)
         if not (user and user.is_authenticated):
-            guest_reply = _handle_general_query(customer_text, request)
-            if guest_reply is not None:
-                return guest_reply
-            return _ACCOUNT_LOGIN_PROMPT
+            if intent is not None:
+                return _ACCOUNT_LOGIN_PROMPT
+            return _handle_general_query(customer_text, request)
         # Admin/staff get platform-level answers first.
-        if getattr(user, 'is_staff', False) or getattr(user, 'is_superuser', False) or getattr(user, 'role', '') == 'admin':
+        if (
+            _chat_audience(request) == 'admin'
+            and (
+                getattr(user, 'is_staff', False)
+                or getattr(user, 'is_superuser', False)
+                or getattr(user, 'role', '') == 'admin'
+            )
+        ):
             admin_reply = _handle_admin_query(user, customer_text)
             if admin_reply is not None:
                 return admin_reply
@@ -1848,25 +2315,51 @@ def _try_auto_reply(conv, customer_text, request=None):
     3-tier response system:
       Tier 1 — instant replies (account-specific real data + keyword rule match)
       Tier 2 — AI-powered fallback via Anthropic (grounded, scoped)
-      Tier 3 — human handoff (no bot reply; admin sees it in inbox)
+      Tier 3 — tell the user their question is in the human support inbox
 
-    Returns the tier that answered, or None if Tier 3 (silent handoff).
+    Returns the tier that handled the message.
     """
-    from core.models import ChatAutoReply, ChatMessage
+    from core.models import ChatAutoReply
     from core.ai_reply import get_ai_reply
     import re
     from difflib import SequenceMatcher
 
+    vendor_faq_reply = _handle_vendor_faq_query(customer_text, request)
+    if vendor_faq_reply is not None:
+        _create_gem_reply(conv, request, vendor_faq_reply)
+        logger.info('chat_tier=1 vendor_faq conv=%s', conv.pk)
+        return 'tier1'
+
+    admin_faq_reply = _handle_admin_faq_query(customer_text, request)
+    if admin_faq_reply is not None:
+        _create_gem_reply(conv, request, admin_faq_reply)
+        logger.info('chat_tier=1 admin_faq conv=%s', conv.pk)
+        return 'tier1'
+
+    vendor_reply = _handle_vendor_account_query(customer_text, request)
+    if vendor_reply is not None:
+        _create_gem_reply(conv, request, vendor_reply)
+        logger.info('chat_tier=1 vendor_account conv=%s', conv.pk)
+        return 'tier1'
+
+    payout_setup_reply = _handle_vendor_payout_setup_query(customer_text, request)
+    if payout_setup_reply is not None:
+        _create_gem_reply(conv, request, payout_setup_reply)
+        logger.info('chat_tier=1 vendor_payout_boundary conv=%s audience=%s',
+                    conv.pk, _chat_audience(request))
+        return 'tier1'
+
+    customer_faq_reply = _handle_customer_faq_query(customer_text)
+    if customer_faq_reply is not None:
+        _create_gem_reply(conv, request, customer_faq_reply)
+        logger.info('chat_tier=1 customer_faq conv=%s audience=%s',
+                    conv.pk, _chat_audience(request))
+        return 'tier1'
+
     # Role-specific navigation must win over generic customer FAQ keywords.
     role_reply = _handle_role_help_query(customer_text, request)
     if role_reply is not None:
-        ChatMessage.objects.create(
-            conversation=conv,
-            sender_type='admin',
-            sender_name='GEM',
-            message=role_reply,
-            is_read=True,
-        )
+        _create_gem_reply(conv, request, role_reply)
         logger.info('chat_tier=1 role_help conv=%s audience=%s',
                     conv.pk, _chat_audience(request))
         return 'tier1'
@@ -1874,82 +2367,110 @@ def _try_auto_reply(conv, customer_text, request=None):
     # Tier 1 (a) — account-specific intents with real, user-scoped data
     account_reply = _handle_account_query(conv, customer_text, request)
     if account_reply is not None:
-        ChatMessage.objects.create(
-            conversation=conv,
-            sender_type='admin',
-            sender_name='GEM',
-            message=account_reply,
-            is_read=True,
-        )
+        _create_gem_reply(conv, request, account_reply)
         logger.info('chat_tier=1 account conv=%s intent=%s',
                     conv.pk, _classify_account_intent(customer_text))
         return 'tier1'
 
     def tokenize(text):
-        return set(re.findall(r'\b[a-z]+\b', text.lower()))
+        return re.findall(r'\b[a-z]+\b', text.lower())
 
-    def score_keyword(cust_lower, cust_tokens, kw):
-        kw_lower = kw.lower().strip()
+    def appears_in_order(phrase_words, message_words):
+        position = 0
+        for word in phrase_words:
+            while position < len(message_words) and message_words[position] != word:
+                position += 1
+            if position == len(message_words):
+                return False
+            position += 1
+        return True
+
+    def score_keyword(cust_normalized, cust_tokens, kw):
+        kw_lower = re.sub(r'\s+', ' ', kw.lower()).strip()
         if not kw_lower:
             return 0
 
         # Level 1 — exact phrase present in message
-        if kw_lower in cust_lower:
+        normalized_keyword = re.sub(r'[^a-z0-9]+', ' ', kw_lower).strip()
+        if f' {normalized_keyword} ' in f' {cust_normalized} ':
             return len(kw_lower.split()) * 4
 
         kw_tokens = re.findall(r'\b[a-z]+\b', kw_lower)
         if not kw_tokens:
             return 0
 
-        # Level 2 — direct word overlap
-        direct_hits = sum(1 for w in kw_tokens if w in cust_tokens)
-        direct_ratio = direct_hits / len(kw_tokens)
-        if direct_ratio >= 1.0:
-            return len(kw_tokens) * 3
-        if direct_ratio >= 0.6:
-            return direct_hits * 2
+        stop_words = {
+            'a', 'an', 'and', 'are', 'as', 'at', 'can', 'do', 'does', 'for',
+            'from', 'how', 'i', 'in', 'is', 'it', 'me', 'my', 'of', 'on',
+            'or', 'the', 'to', 'what', 'when', 'where', 'which', 'who',
+            'will', 'with', 'you', 'your',
+        }
+        content_tokens = [word for word in kw_tokens if word not in stop_words]
+        if not content_tokens:
+            content_tokens = kw_tokens
 
-        # Level 3 — fuzzy word similarity (handles typos, "r"/"are", "u"/"you", etc.)
+        # Require the meaningful parts of a phrase to match before replying.
+        direct_hits = sum(1 for word in content_tokens if word in cust_tokens)
+        direct_ratio = direct_hits / len(content_tokens)
+        if direct_ratio >= 1.0:
+            return len(content_tokens) * 3 if appears_in_order(content_tokens, cust_tokens) else 0
+        if len(content_tokens) >= 3 and direct_ratio >= 0.8:
+            matched_tokens = [word for word in content_tokens if word in cust_tokens]
+            return direct_hits * 2 if appears_in_order(matched_tokens, cust_tokens) else 0
+
+        # Allow a small typo only when most of a specific phrase still matches.
         fuzzy_hits = 0
-        for kw_word in kw_tokens:
-            best_sim = max(
-                (SequenceMatcher(None, kw_word, cw).ratio()
-                 for cw in cust_tokens if abs(len(cw) - len(kw_word)) <= 3),
-                default=0,
+        fuzzy_positions = []
+        for kw_word in content_tokens:
+            if len(kw_word) < 4:
+                continue
+            best_match = max(
+                (
+                    (SequenceMatcher(None, kw_word, word).ratio(), index)
+                    for index, word in enumerate(cust_tokens)
+                    if len(word) >= 4 and abs(len(word) - len(kw_word)) <= 2
+                ),
+                default=(0, -1),
             )
-            if best_sim >= 0.78:
+            if best_match[0] >= 0.9:
                 fuzzy_hits += 1
-        if len(kw_tokens) > 0 and fuzzy_hits / len(kw_tokens) >= 0.6:
-            return fuzzy_hits
+                fuzzy_positions.append(best_match[1])
+        if (
+            fuzzy_hits / len(content_tokens) >= 0.8
+            and fuzzy_positions == sorted(fuzzy_positions)
+        ):
+            return fuzzy_hits * 2
 
         return 0
 
     customer_lower = customer_text.lower().strip()
     if not customer_lower:
         return 'tier3'
+    customer_normalized = re.sub(r'[^a-z0-9]+', ' ', customer_lower).strip()
     customer_tokens = tokenize(customer_lower)
 
     _ensure_default_auto_replies()
-    rules = ChatAutoReply.objects.filter(is_active=True).order_by('-priority')
+    audience = _chat_audience(request)
+    rules = ChatAutoReply.objects.filter(
+        is_active=True,
+        audience__in=('all', audience),
+    ).order_by('-priority')
 
     best_rule = None
     best_score = 0.0
 
     for rule in rules:
-        total = sum(score_keyword(customer_lower, customer_tokens, kw) for kw in rule.keyword_list())
+        total = sum(
+            score_keyword(customer_normalized, customer_tokens, kw)
+            for kw in rule.keyword_list()
+        )
         weighted = total + rule.priority * 0.01
         if weighted > best_score:
             best_score = weighted
             best_rule = rule
 
     if best_rule and best_score >= 2.0:
-        ChatMessage.objects.create(
-            conversation=conv,
-            sender_type='admin',
-            sender_name='GEM',
-            message=best_rule.response,
-            is_read=True,
-        )
+        _create_gem_reply(conv, request, best_rule.response)
         logger.info(
             'chat_tier=1 conv=%s rule="%s" score=%.1f',
             conv.pk, best_rule.question, best_score
@@ -1968,16 +2489,18 @@ def _try_auto_reply(conv, customer_text, request=None):
         tier, conv.pk, log_info.get('reason', ''), log_info.get('ai_count', 0)
     )
     if tier == 'tier2' and ai_reply:
-        ChatMessage.objects.create(
-            conversation=conv,
-            sender_type='admin',
-            sender_name='GEM',
-            message=ai_reply,
-            is_read=True,
-        )
+        _create_gem_reply(conv, request, ai_reply)
         return 'tier2'
 
-    # Tier 3 — human handoff (silent)
+    _create_gem_reply(
+        conv,
+        request,
+        "I couldn't answer that confidently, so I've sent your question to the "
+        "Olid Stores support inbox for review. Please keep an eye on this chat "
+        "for a response from the team.",
+    )
+
+    # Tier 3 — visible human handoff
     return 'tier3'
 
 
@@ -2016,6 +2539,7 @@ def chat_poll(request, conv_id):
                     sender_type='admin', created_at__gt=last.created_at
                 ).exists()
                 if not admin_after:
+                    request.chat_assistant_mode = last.assistant_mode or None
                     _try_auto_reply(conv, last.message, request)
     except Exception:
         pass
@@ -2028,6 +2552,7 @@ def chat_poll(request, conv_id):
                 'id': m.pk,
                 'sender_type': m.sender_type,
                 'sender_name': m.sender_name,
+                'assistant_mode': m.assistant_mode,
                 'message': m.message,
                 'created_at': m.created_at.isoformat(),
             }
@@ -2057,6 +2582,7 @@ def chat_history(request, conv_id):
                 'id': m.pk,
                 'sender_type': m.sender_type,
                 'sender_name': m.sender_name,
+                'assistant_mode': m.assistant_mode,
                 'message': m.message,
                 'created_at': m.created_at.isoformat(),
             }

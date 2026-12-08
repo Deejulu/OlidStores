@@ -351,23 +351,22 @@ def available_states(store=None):
 	"""
 	The states the checkout dropdown offers: exactly what the owner ticked.
 
-	This used to intersect the owner's list with "states that have at least one
-	priceable destination for this shop". The intent was to avoid offering a
-	place the shop could not price, but the effect was a second, silent veto
-	over the owner's decision: the owner enabled three states and the dropdown
-	showed one, with nothing on either screen saying why. That reads as the
-	admin page failing to save, which is exactly how it was reported.
+	The tick-list on the Content Management page is the single source of truth:
+	a state is on the checkout dropdown because the platform owner ticked it
+	in DeliveryState, not because a shop happens to have coverage rows for
+	it. A shop's own StoreDeliveryState rows govern where the vendor can
+	deliver *to*, but they do not cap the dropdown.
 
-	So the dropdown shows what the owner ticked - no more, no less. A state that
-	is on but cannot be priced says so at the next step, when the customer
-	picks a place and no price comes back, rather than by not existing. A
-	missing state cannot be explained at all; an unpriceable one can.
+	A state that is on but cannot be priced says so at the next step, when the
+	customer picks a place and no price comes back, rather than by not existing.
 	"""
-	return active_state_names(store)
+	return sorted(active_state_names(store), key=lambda s: s.lower())
 
 
 def lgas_for_state(state, store=None):
 	_, store = _settings_for(store)
+	if state not in available_states(store):
+		return []
 	rows = (
 		StoreLocationBand.objects
 		.filter(store=store, location__state__iexact=state, location__is_active=True,
@@ -405,27 +404,26 @@ def resolve_location(state=None, lga=None, city=None, town=None, store=None):
 	lga_row = find_zone(state, lga) if (state and lga) else None
 
 	# A town without its city is meaningless, and cannot be matched anyway.
-	if town and not (state and city):
+	# Since the city field has been removed from checkout, a town may be
+	# chosen together with its state and LGA instead.
+	if town and not (state and lga):
 		return None, None, None, (
-			'A town can only be chosen together with its state and city.'
+			'A town can only be chosen together with its state and LGA.'
 		), None
 
 	if town:
-		# "Warri" is a real city in Delta, but "Warri" in Lagos is not: the
-		# city must belong to the state it was sent with, or the send is forged.
-		if city_row is None:
-			return None, None, None, (
-				f'{city} is not a known city in {state}.'
-			), None
+		# Towns are found via state + LGA (city was removed from checkout).
+		# Look up the town in the selected state+LGA combination.
 		town_row = (
 			Town.objects
-			.filter(city=city_row, name__iexact=town)
+			.filter(city__state__iexact=state, lga__lga__iexact=lga,
+					name__iexact=town)
 			.select_related('lga', 'city')
 			.first()
 		)
 		if town_row is None:
 			return None, None, None, (
-				f'{town} is not a town in {city}. Please pick one from the list.'
+				f'{town} is not a town in {lga}, {state}. Please pick one from the list.'
 			), None
 
 		# The LGA is the town's, always. A client-supplied LGA is ignored on
@@ -487,16 +485,21 @@ def _quote_distance(store, settings_obj, state, lga, city, town):
 	if base_lat is None or base_lon is None:
 		return None
 
-	if town and city:
-		city_row = find_city(state, city)
-		if city_row is not None:
-			town_row = Town.objects.filter(city=city_row, name__iexact=town).first()
-			if town_row is not None:
-				if town_row.latitude is not None and town_row.longitude is not None:
-					distance = haversine_km(base_lat, base_lon, town_row.latitude, town_row.longitude)
-					return Decimal(str(round(distance, 1)))
-				location = town_row.lga
-				return distance_between(base_lat, base_lon, location)
+	if town:
+		# Towns are looked up by state + LGA (city was removed from checkout).
+		town_row = (
+			Town.objects
+			.filter(city__state__iexact=state, lga__lga__iexact=lga,
+					name__iexact=town)
+			.select_related('lga')
+			.first()
+		)
+		if town_row is not None:
+			if town_row.latitude is not None and town_row.longitude is not None:
+				distance = haversine_km(base_lat, base_lon, town_row.latitude, town_row.longitude)
+				return Decimal(str(round(distance, 1)))
+			location = town_row.lga
+			return distance_between(base_lat, base_lon, location)
 
 	location_row = find_zone(state, lga) if lga else None
 	if location_row is None and city:
@@ -579,6 +582,46 @@ def calculate(items, state=None, lga=None, city=None, town=None,
 			reason='Select your state, then your LGA.',
 			lga=None,
 		)
+
+	from .models import StoreDeliveryState
+	coverage_state = (settings_obj.base_state or '').strip().lower()
+	selected_states = set(
+		StoreDeliveryState.objects.filter(
+			store=store, is_active=True
+		).values_list('name', flat=True)
+	)
+	if state.strip().lower() != coverage_state and state.strip().lower() not in {
+		name.lower() for name in selected_states
+	}:
+		return DeliveryQuote(
+			amount=None,
+			zone=None,
+			size=size,
+			size_multiplier=smult,
+			is_available=False,
+			lga=None,
+			reason=f'{store.name} does not deliver to {state}.',
+		)
+
+	if town:
+		from .models import StoreTownDelivery
+		city_row = find_city(state, city) if city else None
+		town_row = (
+			Town.objects.filter(city=city_row, name__iexact=town).first()
+			if city_row is not None else None
+		)
+		if town_row is not None:
+			coverage = StoreTownDelivery.objects.filter(store=store, is_active=True)
+			if coverage.exists() and not coverage.filter(town=town_row).exists():
+				return DeliveryQuote(
+					amount=None,
+					zone=None,
+					size=size,
+					size_multiplier=smult,
+					is_available=False,
+					lga=town_row.lga.lga,
+					reason=f'{store.name} does not deliver to {town_row.name}.',
+				)
 
 	band, source, label, error, resolved_lga = resolve_location(
 		state, lga, city, town=town, store=store

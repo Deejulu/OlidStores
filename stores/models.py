@@ -182,6 +182,14 @@ class Store(models.Model):
 		return self.status == StoreStatus.ACTIVE
 
 	@property
+	def active_delivery_state_names(self):
+		return list(self.delivery_states.filter(is_active=True).values_list('name', flat=True))
+
+	@property
+	def covered_towns_count(self):
+		return self.town_delivery.filter(is_active=True).count()
+
+	@property
 	def is_publicly_visible(self):
 		"""Whether this store may appear on public surfaces at all.
 

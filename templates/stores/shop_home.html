@@ -7,6 +7,31 @@
 {% if shop.shop_font_family and shop.shop_font_family != 'inherit' %}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family={{ shop.shop_font_family|urlencode }}:wght@400;600;700&display=swap">
 {% endif %}
+<style>
+.shop-hero-video-bg {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	z-index: 0;
+	pointer-events: none;
+	opacity: 0;
+	transition: opacity .6s ease;
+}
+.shop-hero-video-bg.is-visible { opacity: 1; }
+.shop-hero-video-overlay {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	pointer-events: none;
+}
+/* Keep the hero content above the background video */
+.shop-hero > *:not(video):not(.shop-hero-video-overlay) {
+	position: relative;
+	z-index: 2;
+}
+</style>
 {% endblock %}
 {% block content %}
 <script>window.__currentShop = '{{ shop.slug }}';</script>
@@ -21,6 +46,16 @@
         border: 1px solid #e5e7eb;
         box-shadow: 0 10px 40px rgba(15, 23, 42, 0.06);
     ">
+        {% if banner_background_video %}
+        <video
+            autoplay muted loop playsinline preload="metadata"
+            class="shop-hero-video-bg"
+            onloadedmetadata="this.classList.add('is-visible')"
+            data-fallback="true">
+            <source src="{{ banner_background_video.url }}" type="video/mp4">
+        </video>
+        <div class="shop-hero-video-overlay"></div>
+        {% endif %}
         <div style="position:absolute; inset:0; background: linear-gradient(120deg, rgba(99,102,241,0.08) 0%, rgba(255,255,255,0) 45%, rgba(244,114,182,0.06) 100%); pointer-events:none;"></div>
         <div style="position:absolute; top:0; left:0; right:0; height:4px; background: linear-gradient(90deg, #6366f1, #8b5cf6, #ec4899);"></div>
         <div class="d-flex align-items-center gap-4 flex-wrap" style="position:relative; z-index:1;">
@@ -49,6 +84,7 @@
   <input type="text" readonly value="{{ request.scheme }}://{{ request.get_host }}{% url 'stores:shop_home' shop.slug %}" class="form-control form-control-sm" id="shopUrlInput">
   <button class="btn btn-sm btn-outline-secondary" onclick="navigator.clipboard.writeText(document.getElementById('shopUrlInput').value);this.textContent='Copied!';setTimeout(()=>this.textContent='Copy',1500);">Copy</button>
 </div>
+	{% comment %}
 	One returns policy for the platform. See the note in shop_product_detail.html:
 	a per-shop policy meant the promise a customer read depended on which shop
 	they landed on.

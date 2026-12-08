@@ -513,6 +513,27 @@ opened this page.
 						</div>
 					{% endif %}
 				</section>
+
+				{% if delivery_settings %}
+				<section class="shop-contact-card">
+					<h2 class="shop-contact-card-title">
+						<i class="bi bi-geo-fill me-2"></i>
+						Delivery Location
+					</h2>
+					<div class="shop-contact-block">
+						<p class="shop-contact-block-sub small text-muted">
+							This shop delivers to
+						</p>
+						<p class="fw-bold mb-0">
+							{{ delivery_settings.base_state }},
+							{{ delivery_settings.base_lga }}{% if delivery_settings.base_city %}, {{ delivery_settings.base_city }}{% endif %}
+						</p>
+						<p class="shop-contact-block-sub small text-muted">
+							Delivery is calculated from the shop's location to the exact LGA distance.
+						</p>
+					</div>
+				</section>
+				{% endif %}
 			</div>
 
 			<aside class="shop-contact-aside">

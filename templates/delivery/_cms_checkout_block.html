@@ -15,6 +15,26 @@
 .dl-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(5,150,105,.3); }
 .dl-btn-ghost { background: #fff; color: #047857; border: 1.5px solid #a7f3d0; }
 .dl-band { font-size: .8rem; color: #065f46; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 7px; padding: .3rem .55rem; }
+
+/* Towns you deliver to: nested collapsible state -> LGA -> town list */
+.dl-fold-state{border:1px solid #e5e7eb;border-radius:10px;background:#fff;margin-bottom:.65rem;overflow:hidden}
+.dl-fold-state > summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:.75rem .85rem;font-weight:700;color:#065f46}
+.dl-fold-state > summary::-webkit-details-marker{display:none}
+.dl-fold-state > summary::after{content:"+";font-size:1rem;color:#059669}
+.dl-fold-state[open] > summary::after{content:"−"}
+.dl-fold-state-body{padding:.25rem .85rem .85rem;border-top:1px solid #a7f3d0}
+
+.dl-fold-lga{border:1px solid #e5e7eb;border-radius:8px;margin-top:.55rem;overflow:hidden}
+.dl-fold-lga > summary{list-style:none;cursor:pointer;padding:.55rem .65rem;font-size:.82rem;font-weight:700;color:#065f46;background:#f0fdf9;display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+.dl-fold-lga > summary::-webkit-details-marker{display:none}
+.dl-fold-lga > summary::after{content:"+";color:#059669}
+.dl-fold-lga[open] > summary::after{content:"−"}
+
+.dl-fold-lga-body{padding:.65rem}
+
+/* Notes and base town */
+.dl-note{font-size:.78rem;color:#065f46;background:#d1fae5;border:1.5px solid #a7f3d0;border-radius:9px;padding:.55rem .7rem;margin-top:.75rem}
+.dl-state-base{background:#d1fae5;color:#065f46;border-color:#a7f3d0}
 </style>
 
 <div class="dl-block" id="delivery-block">
@@ -40,7 +60,7 @@
             </div>
             <div>
                 <label class="dl-label" for="dl_base_lga">Base LGA</label>
-                <select name="base_lga" id="dl_base_lga" class="dl-input">
+                <select name="base_lga" id="dl_base_lga" class="dl-input" onchange="dlReloadTowns()">
                     {% for l in cms_base_lgas %}
                     <option value="{{ l }}" {% if l == delivery_settings.base_lga %}selected{% endif %}>{{ l }}</option>
                     {% endfor %}
@@ -49,22 +69,22 @@
             </div>
             <div>
                 <label class="dl-label" for="dl_base_city">Base town / area</label>
-                <input type="text" name="base_city" id="dl_base_city" class="dl-input"
-                       list="dl_city_options" value="{{ delivery_settings.base_city }}"
-                       placeholder="e.g. Ekpan">
-                <datalist id="dl_city_options">
-                    {% for c in cms_base_cities %}<option value="{{ c }}"></option>{% endfor %}
-                </datalist>
+                <select name="base_city" id="dl_base_city" class="dl-input" onchange="dlReloadTowns()">
+                    <option value="">Select base town (optional)</option>
+                    {% for c in cms_base_cities %}
+                    <option value="{{ c }}" {% if c == delivery_settings.base_city %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                </select>
             </div>
             <div>
                 <label class="dl-label" for="dl_base_price">Base price (Small item)</label>
                 <input type="number" name="base_price" id="dl_base_price" class="dl-input"
-                       step="50" min="0" value="{{ delivery_settings.base_price|floatformat:0 }}">
+                       step="1" min="0" value="{{ delivery_settings.base_price|floatformat:0 }}">
             </div>
             <div>
                 <label class="dl-label" for="dl_rounding">Round to nearest</label>
                 <input type="number" name="rounding_step" id="dl_rounding" class="dl-input"
-                       step="10" min="1" value="{{ delivery_settings.rounding_step|floatformat:0 }}">
+                       step="1" min="0" value="{{ delivery_settings.rounding_step|floatformat:0 }}">
             </div>
         </div>
 
@@ -107,6 +127,97 @@
             </a>
         </div>
     </form>
+
+    {# Additional delivery states - mirrors vendor's "Additional delivery states" section #}
+    <div style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid #a7f3d0;">
+        <h5 style="font-size: .95rem; font-weight: 700; color: #065f46; margin: 0 0 .35rem; display: flex; align-items: center; gap: .5rem;">
+            <i class="bi bi-signpost-split"></i> Additional delivery states
+        </h5>
+        <p class="dl-hint">
+            Your base state is always included. Select any other states you can deliver to.
+            This is optional. Customers can only receive a quote for states enabled for your shop.
+        </p>
+        <form method="post" action="{% url 'admin_dashboard:cms_delivery_settings' %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.path }}#checkout-section">
+            <input type="hidden" name="save_delivery_states" value="1">
+            <div class="dl-states">
+                {% for s in cms_states %}
+                {% if s in cms_active_states %}
+                <label class="dl-state">
+                    <input type="checkbox" name="delivery_states" value="{{ s }}"
+                           {% if s == delivery_settings.base_state %}checked disabled{% elif s in cms_delivery_states %}checked{% endif %}>
+                    <span>{{ s }}</span>
+                </label>
+                {% endif %}
+                {% endfor %}
+            </div>
+            <p class="dl-note">
+                <strong>{{ delivery_settings.base_state }}</strong> is included automatically as your base state.
+            </p>
+            <div class="mt-3">
+                <button type="submit" class="dl-btn">
+                    <i class="bi bi-check-circle"></i> Save delivery states
+                </button>
+            </div>
+        </form>
+    </div>
+
+    {# Towns you deliver to - mirrors vendor's "Towns you deliver to" section #}
+    <div style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid #a7f3d0;">
+        <h5 style="font-size: .95rem; font-weight: 700; color: #065f46; margin: 0 0 .35rem; display: flex; align-items: center; gap: .5rem;">
+            <i class="bi bi-map"></i> Towns you deliver to
+        </h5>
+        <p class="dl-hint">
+            Choose the towns this shop serves in your base state and your additional states.
+            If no town is selected, LGA-level delivery remains available.
+        </p>
+        <form method="post" action="{% url 'admin_dashboard:cms_delivery_settings' %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.path }}#checkout-section">
+            <input type="hidden" name="save_delivery_towns" value="1">
+            {% for state_group in cms_town_groups %}
+            <details class="dl-fold-state" {% if state_group.is_base %}open{% endif %}>
+                <summary>
+                    <span>{{ state_group.state }}</span>
+                    {% if state_group.is_base %}
+                    <span class="dl-band" style="display:inline-block;margin:0 0 0 .5rem;padding:.15rem .45rem;">Base state</span>
+                    {% endif %}
+                </summary>
+                <div class="dl-fold-state-body">
+                    {% if state_group.lgas %}
+                    {% for lga_group in state_group.lgas %}
+                    <details class="dl-fold-lga" {% if lga_group.is_base_lga %}open{% endif %}>
+                        <summary>
+                            <span>{{ lga_group.lga }}</span>
+                            <span>{{ lga_group.towns|length }} towns</span>
+                        </summary>
+                        <div class="dl-fold-lga-body">
+                            <div class="dl-states">
+                                {% for town in lga_group.towns %}
+                                <label class="dl-state {% if town.name == delivery_settings.base_city and lga_group.lga == delivery_settings.base_lga and state_group.state == delivery_settings.base_state %}dl-state-base{% endif %}">
+                                    <input type="checkbox" name="delivery_towns" value="{{ town.id }}"
+                                           {% if town.name == delivery_settings.base_city and lga_group.lga == delivery_settings.base_lga and state_group.state == delivery_settings.base_state %}checked disabled{% elif town.id in cms_covered_towns %}checked{% endif %}>
+                                    <span>{{ town.name }}{% if town.name == delivery_settings.base_city and lga_group.lga == delivery_settings.base_lga and state_group.state == delivery_settings.base_state %} <small class="text-muted">(base town)</small>{% endif %}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </details>
+                    {% endfor %}
+                    {% else %}
+                    <p class="dl-note">No reviewed towns are available in this state yet.</p>
+                    {% endif %}
+                </div>
+            </details>
+            {% endfor %}
+            <div class="mt-3">
+                <button type="submit" class="dl-btn">
+                    <i class="bi bi-check-circle"></i> Save covered towns
+                </button>
+            </div>
+        </form>
+    </div>
 </div>
 
 <script>
@@ -140,7 +251,41 @@ function dlReloadLgas() {
                 opt.textContent = item.lga;
                 sel.appendChild(opt);
             });
+            dlReloadTowns();
         })
         .catch(() => { sel.innerHTML = '<option>Could not load LGAs</option>'; });
 }
+
+// Reload the town list when the base LGA changes, without losing the form.
+function dlReloadTowns() {
+    const state = document.getElementById('dl_base_state').value;
+    const lga = document.getElementById('dl_base_lga').value;
+    const sel = document.getElementById('dl_base_city');
+    if (!state || !lga || !sel) return;
+    // Preserve the currently selected value before we wipe the options.
+    const savedValue = sel.value;
+    sel.innerHTML = '<option value="">Loading...</option>';
+    const params = new URLSearchParams({state, lga});
+    fetch('/delivery/towns/by-lga/?' + params.toString())
+        .then(r => r.json())
+        .then(data => {
+            const townOptions = ['Select base town (optional)'].concat(data.towns || []);
+            sel.innerHTML = '';
+            townOptions.forEach(name => {
+                const opt = document.createElement('option');
+                opt.value = (name === 'Select base town (optional)') ? '' : name;
+                opt.textContent = name;
+                sel.appendChild(opt);
+            });
+            // Restore the saved selection if it exists in the list.
+            if (savedValue && townOptions.includes(savedValue)) {
+                sel.value = savedValue;
+            }
+        })
+        .catch(() => { sel.innerHTML = '<option value="">Could not load towns</option>'; });
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    dlReloadTowns();
+});
 </script>

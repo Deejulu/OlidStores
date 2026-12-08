@@ -109,41 +109,36 @@ def warn_on_outside_selection(request, store, chosen_ids, inside_qs, label):
 
 
 def admin_role_required(view_func):
-	"""Superuser only. Every legacy admin dashboard page hangs off this gate.
+	"""Superuser or role='admin' gate for the admin dashboard.
 
-	LATENT PATH, NOT A LIVE BREACH. This used to accept `role == 'admin'` as an
-	alternative to `is_superuser`. Every account that holds role='admin' is
-	already a superuser, and no customer-facing form writes that field, so no
-	account could actually walk in on the strength of the role alone and this
-	change locks nobody out. What it removes is the path itself: the moment an
-	account were created or edited to role='admin' with is_superuser=False - one
-	tick on a staff screen, one import - the whole dashboard, including the
-	destructive bulk actions, would have opened to it. Superuser is the one flag
-	that is not a label.
+	Every legacy admin dashboard page hangs off this gate. Access requires
+	either is_superuser or role=='admin'; both are staff-facing accounts and
+	should reach the same control centre. role is checked alongside
+	is_superuser because `customer_dashboard` routes role='admin' users here,
+	so blocking them would send them to the home page.
 
-	The `role` field still decides what the templates show in the nav, which is
-	a display concern and not an authorisation one; see the note in the report
-	that the two should be reconciled.
+	The `role` field still decides what the templates show in the nav.
 	"""
 	@wraps(view_func)
 	@login_required
 	def _wrapped_view(request, *args, **kwargs):
-		if request.user.is_superuser:
-			response = view_func(request, *args, **kwargs)
-			if hasattr(response, 'headers'):
-				response['Cache-Control'] = 'no-store, no-cache, must-revalidate, private'
-				response['Pragma'] = 'no-cache'
-				response['Expires'] = '0'
-			return response
-		security_logger.warning(
-			'Unauthorized admin access attempt: user=%s, role=%s, is_superuser=%s, ip=%s, path=%s',
-			request.user.username if request.user.is_authenticated else 'anonymous',
-			getattr(request.user, 'role', 'none'),
-			getattr(request.user, 'is_superuser', False),
-			request.META.get('REMOTE_ADDR', 'unknown'),
-			request.path
-		)
-		return redirect('core:home')
+		is_admin = request.user.is_superuser or getattr(request.user, 'role', None) == 'admin'
+		if not is_admin:
+			security_logger.warning(
+				'Unauthorized admin access attempt: user=%s, role=%s, is_superuser=%s, ip=%s, path=%s',
+				request.user.username if request.user.is_authenticated else 'anonymous',
+				getattr(request.user, 'role', 'none'),
+				getattr(request.user, 'is_superuser', False),
+				request.META.get('REMOTE_ADDR', 'unknown'),
+				request.path
+			)
+			return redirect('core:home')
+		response = view_func(request, *args, **kwargs)
+		if hasattr(response, 'headers'):
+			response['Cache-Control'] = 'no-store, no-cache, must-revalidate, private'
+			response['Pragma'] = 'no-cache'
+			response['Expires'] = '0'
+		return response
 	return _wrapped_view
 
 
@@ -243,13 +238,15 @@ def notification_list(request):
 
     Aggregates items from:
       * Notification rows (admin-sent announcements)
-      * ChatMessage rows (unread customer chat)
+      * ChatMessage rows (unread customer cha
       * Feedback rows (unresolved customer feedback)
       * Order rows (pending/processing + stale/alerts)
 
     Each item has a 'type' key (notification/chat/feedback/order/alert) and
     a 'mark_read_url'. Filter via ?filter=<type>.
     """
+    from stores.notifications import cleanup_expired_notifications
+    cleanup_expired_notifications()
     from django.utils import timezone as dj_tz
     from datetime import timedelta
     from core.models import ChatMessage as _ChatMessage
@@ -1444,16 +1441,75 @@ def order_detail(request, pk):
 
 @admin_role_required
 def customer_list(request):
-    users = User.objects.all()
-    
+    """Admin view: list customer accounts grouped by vendor.
+
+    Accepts an optional ``?shop=<slug>`` query parameter to scope the list
+    to accounts that have placed an order with that store. When absent,
+    shows all platform accounts grouped into containers:
+      - Admins (role='admin') — platform admins
+      - Vendors — users associated with a store, grouped by store
+      - Customers — regular users grouped by the store they ordered from
+    """
+    from collections import OrderedDict
+    from django.shortcuts import get_object_or_404
+    from django.db.models import Q
+    from stores.models import Store
+    from orders.models import Order
+
+    shop_slug = (request.GET.get('shop') or '').strip()
+    store = get_object_or_404(Store, slug=shop_slug) if shop_slug else None
+
+    search_query = request.GET.get('search', '')
+
+    def _apply_search(queryset, query):
+        """Filter users by search query across username, email, first/last name."""
+        if not query:
+            return queryset
+        return queryset.filter(
+            Q(username__icontains=query) |
+            Q(email__icontains=query) |
+            Q(first_name__icontains=query) |
+            Q(last_name__icontains=query)
+        )
+
+    def _group_users(user_queryset):
+        """Group non-admin users by their associated store (most recent order)."""
+        vendor_groups = {}
+        unassigned = []
+        for user in user_queryset:
+            latest_order = Order.objects.filter(user=user).order_by('-created_at').first()
+            if latest_order and latest_order.store:
+                store_slug = latest_order.store.slug
+                vendor_groups.setdefault(store_slug, []).append(user)
+            else:
+                unassigned.append(user)
+        # Sort by store slug for consistent display
+        return OrderedDict(sorted(vendor_groups.items())), unassigned
+
+    if store is not None:
+        # Scoped mode: show flat list filtered to this store
+        users = _apply_search(User.objects.filter(order__store=store).distinct(), search_query)
+        admins = [u for u in users if u.role == 'admin']
+        vendor_groups = {}
+        unassigned = []
+        for u in users:
+            if u.role != 'admin':
+                unassigned.append(u)
+    else:
+        # Full platform view — group users into containers
+        all_users = User.objects.all()
+        admins = list(_apply_search(all_users.filter(role='admin'), search_query))
+        non_admins = list(_apply_search(all_users.exclude(role='admin'), search_query))
+        vendor_groups, unassigned = _group_users(non_admins)
+
     # Handle bulk actions
     if request.method == 'POST' and 'bulk_action' in request.POST:
         user_ids = request.POST.getlist('user_ids')
         action = request.POST.get('bulk_action')
-        
+
         if user_ids:
             selected_users = User.objects.filter(id__in=user_ids)
-            
+
             if action == 'suspend':
                 count = selected_users.update(is_active=False)
                 messages.success(request, f'Suspended {count} user(s).')
@@ -1466,21 +1522,33 @@ def customer_list(request):
                 count = selected_users.count()
                 selected_users.delete()
                 messages.success(request, f'Deleted {count} user(s).')
-        
-        return redirect('admin_dashboard:customer_list')
-    
-    # Filter users
-    search_query = request.GET.get('search', '')
-    if search_query:
-        from django.db.models import Q
-        users = users.filter(
-            Q(username__icontains=search_query) |
-            Q(email__icontains=search_query) |
-            Q(first_name__icontains=search_query) |
-            Q(last_name__icontains=search_query)
+
+        # Preserve ?shop= on redirect so the admin stays in the scoped view
+        redirect_url = reverse('admin_dashboard:customer_list')
+        if shop_slug:
+            sep = '&' if '?' in redirect_url else '?'
+            redirect_url = f'{redirect_url}{sep}shop={shop_slug}'
+        return redirect(redirect_url)
+
+    context = {
+        'users': users if store is not None else None,
+        'admins': admins,
+        'vendor_groups': vendor_groups,
+        'unassigned': unassigned,
+        'search_query': search_query,
+        'shop_slug': shop_slug,
+        'total_records': len(users) if store is not None else len(admins) + sum(len(g) for g in vendor_groups.values()) + len(unassigned),
+        'vendor_mode': False,
+        'store': store,
+    }
+    if shop_slug:
+        context['scope_note'] = (
+            'Accounts that have ordered from %s. Guest checkouts, which have '
+            'no account, are not listed here - see Orders. Nothing on this '
+            'page describes these customers anywhere except this shop.'
+            % store.name
         )
-    
-    return render(request, 'admin_dashboard/customers/customer_list.html', {'users': users, 'search_query': search_query})
+    return render(request, 'admin_dashboard/customers/customer_list.html', context)
 
 
 @admin_role_required
@@ -2866,11 +2934,23 @@ def pending_orders_view(request):
 
 @admin_role_required
 def payments_dashboard_view(request):
-	"""Dashboard for viewing all Paystack payment transactions"""
+	"""Dashboard for viewing Paystack payment transactions.
+
+	Accepts an optional ``?shop=<slug>`` query parameter to scope figures
+	to a single store. When absent, shows the platform-wide view.
+	"""
+	from django.shortcuts import get_object_or_404
+	from stores.models import Store
+
+	shop_slug = (request.GET.get('shop') or '').strip()
+	store = get_object_or_404(Store, slug=shop_slug) if shop_slug else None
+
+	context = _payments_context(request, store=store)
+	context['shop_slug'] = shop_slug
 	return render(
 		request,
 		'admin_dashboard/payments/payments_dashboard.html',
-		_payments_context(request),
+		context,
 	)
 
 
@@ -3016,11 +3096,20 @@ def payment_print_slip(request, reference):
 
 @admin_role_required
 def chat_conversation_list(request):
-    """Admin view: list all chat conversations."""
+    """Admin view: list chat conversations.
+
+    Accepts an optional ``?shop=<slug>`` query parameter to scope the inbox
+    to a single store. When absent, shows the platform-wide inbox.
+    """
     from core.models import ChatConversation
     from django.db.models import Count, Q
 
-    convs = ChatConversation.objects.prefetch_related('messages').all()
+    shop_slug = (request.GET.get('shop') or '').strip()
+    convs = ChatConversation.objects.prefetch_related('messages')
+    if shop_slug:
+        # Pin to one shop's threads before any filter is applied, so the
+        # search and status tabs cannot widen back to the whole platform.
+        convs = convs.filter(store__slug=shop_slug)
 
     status_filter = request.GET.get('status', '')
     if status_filter in ('open', 'closed'):
@@ -3040,10 +3129,24 @@ def chat_conversation_list(request):
             | Q(store__name__icontains=search_query)
         )
 
-    open_count   = ChatConversation.objects.filter(status='open').count()
-    closed_count = ChatConversation.objects.filter(status='closed').count()
-    # Total unread customer messages across all conversations
-    total_unread = sum(c.unread_admin_count for c in ChatConversation.objects.prefetch_related('messages'))
+    # The tab counts and unread total are computed off the same scoped base,
+    # so a shop-scoped inbox reports that shop's numbers, not platform totals.
+    count_base = ChatConversation.objects.all()
+    if shop_slug:
+        count_base = count_base.filter(store__slug=shop_slug)
+    open_count   = count_base.filter(status='open').count()
+    closed_count = count_base.filter(status='closed').count()
+    # Total unread customer messages across the scoped conversations
+    total_unread = sum(c.unread_admin_count for c in count_base.prefetch_related('messages'))
+
+    # The template's filter links point here. On the vendor's copy of this
+    # same template the view supplies their own inbox URL instead, so
+    # filtering never jumps to the other role's page. Keep the ?shop= scope
+    # on those links so switching tabs stays inside the same shop.
+    chat_list_url = reverse('admin_dashboard:chat_list')
+    if shop_slug:
+        sep = '&' if '?' in chat_list_url else '?'
+        chat_list_url = f'{chat_list_url}{sep}shop={shop_slug}'
 
     context = {
         'conversations': convs,
@@ -3052,21 +3155,22 @@ def chat_conversation_list(request):
         'open_count': open_count,
         'closed_count': closed_count,
         'total_unread': total_unread,
-        # The template's filter links point here. On the vendor's copy of this
-        # same template the view supplies their own inbox URL instead, so
-        # filtering never jumps to the other role's page.
-        'chat_list_url': reverse('admin_dashboard:chat_list'),
+        'chat_list_url': chat_list_url,
+        'shop_slug': shop_slug,
     }
     return render(request, 'admin_dashboard/chat_list.html', context)
 
 
-def _get_chat_suggestion(message_text):
+def _get_chat_suggestion(message_text, audience='customer'):
     """
     Return (response_text, question_label) for the best-matching active ChatAutoReply rule,
     or (None, None) if nothing matches well enough.
     """
     lower_text = message_text.lower()
-    rules = ChatAutoReply.objects.filter(is_active=True).order_by('-priority')
+    rules = ChatAutoReply.objects.filter(
+        is_active=True,
+        audience__in=('all', audience),
+    ).order_by('-priority')
     best_rule = None
     best_score = 0
     for rule in rules:
@@ -3117,7 +3221,9 @@ def chat_conversation_detail(request, pk):
     suggested_reply = None
     suggested_question = None
     if last_msg and last_msg.sender_type == 'customer':
-        suggested_reply, suggested_question = _get_chat_suggestion(last_msg.message)
+        suggested_reply, suggested_question = _get_chat_suggestion(
+            last_msg.message, last_msg.assistant_mode or 'customer'
+        )
 
     context = {
         'conversation': conv,
@@ -3154,7 +3260,9 @@ def chat_admin_poll(request, pk):
         last_customer = conv.messages.filter(sender_type='customer').last()
         last_overall  = conv.messages.last()
         if last_customer and last_overall and last_customer.pk == last_overall.pk:
-            suggested_reply, suggested_question = _get_chat_suggestion(last_customer.message)
+            suggested_reply, suggested_question = _get_chat_suggestion(
+                last_customer.message, last_customer.assistant_mode or 'customer'
+            )
 
     return JsonResponse({
         'success': True,
@@ -3166,6 +3274,7 @@ def chat_admin_poll(request, pk):
                 'id': m.pk,
                 'sender_type': m.sender_type,
                 'sender_name': m.sender_name,
+                'assistant_mode': m.assistant_mode,
                 'message': m.message,
                 'created_at': m.created_at.isoformat(),
             }
@@ -3300,6 +3409,7 @@ def _seed_auto_replies():
         },
     ]
     for s in samples:
+        s['audience'] = 'all' if s['category'] == 'general' else 'customer'
         ChatAutoReply.objects.get_or_create(question=s['question'], defaults=s)
 
 
@@ -3324,9 +3434,14 @@ def auto_reply_manage(request):
             pk   = request.POST.get('rule_id') if action == 'edit' else None
             rule = ChatAutoReply.objects.filter(pk=pk).first() if pk else ChatAutoReply()
             rule.category = request.POST.get('category', 'general')
+            audience = request.POST.get('audience', 'customer')
             rule.question = request.POST.get('question', '').strip()
             rule.keywords = request.POST.get('keywords', '').strip()
             rule.response = request.POST.get('response', '').strip()
+            if audience not in dict(ChatAutoReply.AUDIENCE_CHOICES):
+                messages.error(request, 'Choose a valid audience for this rule.')
+                return redirect('admin_dashboard:auto_reply_manage')
+            rule.audience = audience
             try:
                 rule.priority = int(request.POST.get('priority', 10))
             except (ValueError, TypeError):
@@ -3349,6 +3464,7 @@ def auto_reply_manage(request):
     context = {
         'rules': rules,
         'categories': ChatAutoReply.CATEGORY_CHOICES,
+        'audiences': ChatAutoReply.AUDIENCE_CHOICES,
     }
     return render(request, 'admin_dashboard/auto_reply_manage.html', context)
 

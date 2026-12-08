@@ -37,6 +37,14 @@
 		</div>
 	</div>
 
+	{% if entitlement.outstanding > 0 %}
+	<div class="d-flex gap-2 mb-4">
+		<a href="{% url 'stores_admin:admin_record_payout' store.slug %}" class="btn btn-success">
+			<i class="bi bi-cash-stack me-1"></i> Record payout
+		</a>
+	</div>
+	{% endif %}
+
 	<div class="alert alert-info mb-4">
 		<i class="bi bi-info-circle"></i>
 		<strong>Split status:</strong>

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load store_tags %}
 
 {% block title %}{{ store.name }} &middot; Activity{% endblock %}
 
@@ -24,7 +25,13 @@
 	<form method="get" class="row g-2 mb-3">
 		<div class="col-md-8">
 			<input type="search" name="type" value="{{ type }}" class="form-control"
-				   placeholder="Filter by action, e.g. admin_viewed_store">
+				   placeholder="Filter by action code (e.g. admin_viewed_store) or label"
+				   list="actionList">
+			<datalist id="actionList">
+				{% for a in activity_actions %}
+				<option value="{{ a.code }}" label="{{ a.label }}">
+				{% endfor %}
+			</datalist>
 		</div>
 		<div class="col-md-4">
 			<button type="submit" class="btn btn-primary w-100">Filter</button>
@@ -48,14 +55,17 @@
 						<td>
 							<a class="vd-row-title"
 							   href="{% url 'stores_admin:admin_store_activity_detail' store.slug event.pk %}">
-								{% if event.note %}{{ event.note }}{% else %}{{ event.get_to_status_display }}{% endif %}
+								<div class="fw-semibold">{{ event.note|activity_action_label }}</div>
+								{% if event.note|activity_action_label != event.note %}
+								<div class="vd-row-sub text-muted" style="font-size:0.8rem;">{{ event.note }}</div>
+								{% endif %}
 							</a>
 						</td>
 						<td class="vd-row-sub">
 							{% if event.from_status and event.from_status != event.to_status %}
 								{{ event.get_from_status_display }} &rarr; {{ event.get_to_status_display }}
 							{% else %}
-								{{ event.get_to_status_display }}
+								<span class="text-muted">No status change (read)</span>
 							{% endif %}
 						</td>
 						<td class="vd-row-sub">{{ event.actor.username|default:"system" }}</td>

@@ -222,7 +222,20 @@ a.v-tile:hover::before {
 .vendors-page .badge.bg-success { background: #15803d !important; }
 .vendors-page .badge.bg-danger { background: #b91c1c !important; }
 .vendors-page .badge.bg-warning { background: #b45309 !important; color: #fff !important; }
+.vendors-page .badge.bg-info { background: #0ea5e9 !important; color: #fff !important; }
 .vendors-page .badge.bg-light { background: var(--v-tint-strong) !important; color: var(--accent-dark, #6b5a44) !important; border: 1px solid var(--v-line); }
+
+/* Approval row: account + payout side by side */
+.vendors-page .v-approval-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	align-items: center;
+}
+.vendors-page .v-approval-row .v-chip {
+	margin-left: 0;
+	margin-right: 0.5rem;
+}
 
 /* Filter form */
 .vendors-page .filter-form {

@@ -53,6 +53,7 @@
     .ar-cat-products{ background:#fef3c7;color:#92400e; }
     .ar-cat-account { background:#ede9fe;color:#5b21b6; }
     .ar-cat-general { background:#f3f4f6;color:#374151; }
+    .ar-audience { background:#eef2ff;color:#4338ca;font-size:.7rem;font-weight:700;padding:.25rem .7rem;border-radius:99px; }
 
     .ar-question { font-weight:800;font-size:.95rem;color:#111827;flex:1; }
     .ar-priority  { font-size:.78rem;color:#6b7280;font-weight:600;margin-left:auto;white-space:nowrap; }
@@ -147,7 +148,7 @@
         <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
             <div>
                 <h1>&#129302; Auto-Reply Rules</h1>
-                <p>FAQ keyword-matching bot — manage automated responses sent to customers</p>
+                <p>Manage automated responses and choose which assistant context can use each rule.</p>
             </div>
             <div>
                 <a href="{% url 'admin_dashboard:chat_list' %}" class="ar-btn" style="background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.4);color:#fff;">
@@ -207,6 +208,7 @@
     <div class="ar-card {% if not rule.is_active %}ar-inactive{% endif %}" data-cat="{{ rule.category }}" data-rule="{{ rule.pk }}">
         <div class="ar-card-head">
             <span class="ar-cat-badge ar-cat-{{ rule.category }}">{{ rule.get_category_display }}</span>
+            <span class="ar-audience">{{ rule.get_audience_display }}</span>
             <span class="ar-question">{{ rule.question }}</span>
             <span class="ar-priority">Priority: {{ rule.priority }}</span>
             {% if not rule.is_active %}
@@ -223,7 +225,7 @@
         </div>
         <div class="ar-card-foot">
             <button class="ar-btn ar-btn-edit"
-                    onclick="openEditModal({{ rule.pk }},'{{ rule.category|escapejs }}','{{ rule.question|escapejs }}','{{ rule.keywords|escapejs }}','{{ rule.response|escapejs }}',{{ rule.priority }})">
+                    onclick="openEditModal({{ rule.pk }},'{{ rule.category|escapejs }}','{{ rule.audience|escapejs }}','{{ rule.question|escapejs }}','{{ rule.keywords|escapejs }}','{{ rule.response|escapejs }}',{{ rule.priority }})">
                 &#9998; Edit
             </button>
             <!-- Toggle active/inactive -->
@@ -270,7 +272,7 @@
         <input type="hidden" name="rule_id" id="form-rule-id" value="">
         <div class="ar-modal-body">
             <div class="row g-3">
-                <div class="col-md-7">
+                <div class="col-md-4">
                     <div class="ar-form-group">
                         <label class="ar-form-label">Category</label>
                         <select name="category" id="form-category" class="ar-form-control">
@@ -280,7 +282,18 @@
                         </select>
                     </div>
                 </div>
-                <div class="col-md-5">
+                <div class="col-md-4">
+                    <div class="ar-form-group">
+                        <label class="ar-form-label">Assistant context</label>
+                        <select name="audience" id="form-audience" class="ar-form-control">
+                            {% for val, label in audiences %}
+                            <option value="{{ val }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="ar-form-hint">Only use “All audiences” when this response is safe and relevant for everyone.</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
                     <div class="ar-form-group">
                         <label class="ar-form-label">Priority</label>
                         <input type="number" name="priority" id="form-priority" class="ar-form-control" value="10" min="1" max="100">
@@ -300,14 +313,14 @@
                         <label class="ar-form-label">Trigger Keywords</label>
                         <input type="text" name="keywords" id="form-keywords" class="ar-form-control"
                                placeholder="track,where is my order,order status,where my order" required>
-                        <div class="ar-form-hint">Comma-separated — if <em>any</em> keyword appears in the customer message, this rule fires</div>
+                        <div class="ar-form-hint">Comma-separated phrases. Prefer specific wording; the matcher ignores filler words but keeps the key phrase order.</div>
                     </div>
                 </div>
                 <div class="col-12">
                     <div class="ar-form-group">
                         <label class="ar-form-label">Bot Response</label>
                         <textarea name="response" id="form-response" class="ar-form-control"
-                                  placeholder="The message the bot will send to the customer…" required></textarea>
+                                  placeholder="The message GEM will send in the selected context…" required></textarea>
                         <div class="ar-form-hint">Keep it friendly and helpful. You can use plain text — no HTML.</div>
                     </div>
                 </div>
@@ -361,6 +374,7 @@ function openAddModal() {
     document.getElementById('form-action').value = 'add';
     document.getElementById('form-rule-id').value = '';
     document.getElementById('form-category').value = 'general';
+    document.getElementById('form-audience').value = 'customer';
     document.getElementById('form-question').value = '';
     document.getElementById('form-keywords').value = '';
     document.getElementById('form-response').value = '';
@@ -368,11 +382,12 @@ function openAddModal() {
     modal.classList.add('show');
 }
 
-function openEditModal(pk, cat, question, keywords, response, priority) {
+function openEditModal(pk, cat, audience, question, keywords, response, priority) {
     document.getElementById('modal-title').textContent = 'Edit Auto-Reply Rule';
     document.getElementById('form-action').value = 'edit';
     document.getElementById('form-rule-id').value = pk;
     document.getElementById('form-category').value = cat;
+    document.getElementById('form-audience').value = audience;
     document.getElementById('form-question').value = question;
     document.getElementById('form-keywords').value = keywords;
     document.getElementById('form-response').value = response;

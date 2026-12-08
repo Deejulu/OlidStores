@@ -106,24 +106,46 @@ def build_cards(role, store=None):
 
 
 def _admin_urls(card, key, store):
-	"""Where each card goes for the super admin running their own shop."""
+	"""Where each card goes for the super admin running their own shop.
+
+	When the admin is on their Personal Shop page, list views that honour
+	the ``?shop=<slug>`` query parameter (product_list, order_list, etc.)
+	are pointed at with that filter attached, so the Products tab shows
+	only this admin's own shop products instead of every shop's.
+	"""
 	admin = 'admin_dashboard:'
 	vendor = 'stores_vendor:'
 
+	def _scope(url):
+		"""Append ?shop=<slug> to a list view when a store is in play."""
+		if store is None or not url:
+			return url
+		sep = '&' if '?' in url else '?'
+		return f'{url}{sep}shop={store.slug}'
+
 	if key == 'products':
-		card['url'] = reverse(admin + 'product_list')
+		card['url'] = _scope(reverse(admin + 'product_list'))
 	elif key == 'categories':
 		card['url'] = reverse(admin + 'category_list')
 	elif key == 'orders':
-		card['url'] = reverse(admin + 'order_list')
+		card['url'] = _scope(reverse(admin + 'order_list'))
 	elif key == 'payments':
-		card['url'] = reverse(admin + 'payments_dashboard')
+		# Payments, Customers and Chat now honour ?shop=<slug>, so the
+		# admin's Personal Shop page shows their own shop's figures instead
+		# of platform totals - matching Products and Orders.
+		card['url'] = _scope(reverse(admin + 'payments_dashboard'))
 	elif key == 'customers':
-		card['url'] = reverse(admin + 'customer_list')
+		card['url'] = _scope(reverse(admin + 'customer_list'))
 	elif key == 'analytics':
-		card['url'] = reverse(admin + 'analytics_dashboard')
+		# Admin's own shop: point at the shop-scoped analytics route so the
+		# figures are pinned to this shop, not platform totals. The ?shop=
+		# query param won't scope analytics — it reads store_slug from URL.
+		if store is not None:
+			card['url'] = reverse(admin + 'analytics_store', args=[store.slug])
+		else:
+			card['url'] = reverse(admin + 'analytics_dashboard')
 	elif key == 'chat':
-		card['url'] = reverse(admin + 'chat_list')
+		card['url'] = _scope(reverse(admin + 'chat_list'))
 	elif key == 'feedback':
 		card['url'] = reverse(admin + 'feedback_list')
 	elif key == 'shop_details':

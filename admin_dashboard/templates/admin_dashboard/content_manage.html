@@ -1848,6 +1848,7 @@
        Deliberately OUTSIDE the content-form above: HTML forbids nesting forms,
        so a form inside it would be dropped by the browser and its Save button
        would post the CMS form to the wrong endpoint instead. #}
+    {% include "delivery/_cms_checkout_block.html" %}
 </div>
 {% endblock %}
 

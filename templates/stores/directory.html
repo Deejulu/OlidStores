@@ -19,6 +19,10 @@
 		<div class="input-group">
 			<input type="search" name="q" value="{{ query }}" class="form-control"
 				   placeholder="Search shops" aria-label="Search shops">
+			<select name="sort" class="form-select ms-2" style="width: auto;">
+				<option value="name" {% if sort == 'name' %}selected{% endif %}>Sort by name</option>
+				<option value="state" {% if sort == 'state' %}selected{% endif %}>Sort by state</option>
+			</select>
 			<button class="btn btn-outline-secondary" type="submit">Search</button>
 			{% if query %}
 				<a href="{% url 'stores_platform:directory' %}" class="btn btn-outline-secondary">Clear</a>
@@ -41,7 +45,11 @@
 					{% endif %}
 					<div class="card-body">
 						<h2 class="h6 card-title mb-1">{{ shop.name }}</h2>
-						{% if shop.tagline %}<p class="small text-muted mb-0">{{ shop.tagline }}</p>{% endif %}
+						{% if shop.tagline %}<p class="small text-muted mb-2">{{ shop.tagline }}</p>{% endif %}
+						<div class="shop-location small text-muted">
+							<i class="bi bi-geo-alt-fill me-1"></i>
+							{% if shop.base_state %}{{ shop.base_state }}{% if shop.base_lga %}, {{ shop.base_lga }}{% endif %}{% if shop.base_city %} — {{ shop.base_city }}{% endif %}{% else %}Location not set{% endif %}
+						</div>
 					</div>
 				</a>
 			</div>

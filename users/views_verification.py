@@ -13,9 +13,10 @@ from django.conf import settings
 from django.utils import timezone
 from django.contrib.auth.hashers import make_password
 
-from .models import CustomUser, SecurityQuestion, SecurityAnswer
+from .models import CustomUser, SecurityQuestion, SecurityAnswer, OTPVerification
 from .forms import SignupForm, OTPVerifyForm
 from .username_utils import generate_unique_username_with_id
+from .otp_utils import send_email_otp, send_sms_otp
 
 
 def _create_user_while_hashing_answers(security_answer_inputs, **user_fields):
@@ -109,7 +110,7 @@ def signup(request):
                 delivery_settings = StoreDeliverySettings.for_store(store, _skip_recalc=True)
                 delivery_settings.base_state = form.cleaned_data['base_state']
                 delivery_settings.base_lga = form.cleaned_data['base_lga']
-                delivery_settings.base_city = ''
+                delivery_settings.base_city = (form.cleaned_data.get('base_city') or '').strip()
                 delivery_settings.base_price = form.cleaned_data['base_price']
                 delivery_settings.save()
                 reassign_bands_from_base(store)
@@ -457,8 +458,13 @@ def account_recovery(request):
                 security_answers = SecurityAnswer.objects.filter(user=user).select_related('question')
 
                 if not security_answers.exists():
-                    messages.error(request, "Account recovery is not set up for this account.")
-                    return redirect('users:account_recovery')
+                    # No security questions - offer email-based recovery if email exists
+                    if user.email:
+                        messages.info(request, "This account doesn't have security questions. We'll send a recovery code to your email.")
+                        return redirect('users:email_recovery', username=user.username)
+                    else:
+                        messages.error(request, "Account recovery is not set up for this account. Please contact support.")
+                        return redirect('users:account_recovery')
 
                 all_correct = True
                 for i, sa in enumerate(security_answers):
@@ -473,15 +479,10 @@ def account_recovery(request):
                         break
 
                 if all_correct:
-                    temp_password = secrets.token_urlsafe(12)
-                    user.set_password(temp_password)
-                    user.save()
-
-                    request.session['recovery_temp_password'] = temp_password
+                    request.session['recovery_verified'] = True
                     request.session['recovery_username'] = user.username
-
-                    messages.success(request, "Account recovered successfully! Please log in with your temporary password.")
-                    return redirect('users:recovery_success')
+                    messages.success(request, "Security questions verified! Please set a new password.")
+                    return redirect('users:set_new_password')
                 else:
                     messages.error(request, "The information provided is incorrect. Please try again.")
                     questions = [
@@ -503,8 +504,13 @@ def account_recovery(request):
                 security_answers = SecurityAnswer.objects.filter(user=user).select_related('question')
 
                 if not security_answers.exists():
-                    messages.error(request, "Account recovery is not set up for this account.")
-                    return redirect('users:account_recovery')
+                    # No security questions - offer email-based recovery if email exists
+                    if user.email:
+                        messages.info(request, "This account doesn't have security questions. We'll send a recovery code to your email.")
+                        return redirect('users:email_recovery', username=user.username)
+                    else:
+                        messages.error(request, "Account recovery is not set up for this account. Please contact support.")
+                        return redirect('users:account_recovery')
 
                 questions = [
                     {'id': sa.question.id, 'text': sa.question.question_text}
@@ -521,6 +527,52 @@ def account_recovery(request):
     # GET request or invalid POST: show username form
     return render(request, 'users/account_recovery.html', {
         'step': 'username',
+    })
+
+
+def set_new_password(request):
+    """Allow user to set a new password after successful security question verification."""
+    if request.user.is_authenticated:
+        return redirect('users:dashboard')
+    
+    # Verify session has recovery_verified flag
+    if not request.session.get('recovery_verified'):
+        messages.error(request, "Please complete security question verification first.")
+        return redirect('users:account_recovery')
+    
+    username = request.session.get('recovery_username')
+    if not username:
+        return redirect('users:account_recovery')
+    
+    try:
+        user = CustomUser.objects.get(username__iexact=username)
+    except CustomUser.DoesNotExist:
+        messages.error(request, "Account not found.")
+        return redirect('users:account_recovery')
+    
+    if request.method == 'POST':
+        new_password = request.POST.get('new_password', '')
+        confirm_password = request.POST.get('confirm_password', '')
+        
+        if not new_password:
+            messages.error(request, "Please enter a new password.")
+        elif new_password != confirm_password:
+            messages.error(request, "Passwords do not match.")
+        elif len(new_password) < 8:
+            messages.error(request, "Password must be at least 8 characters.")
+        else:
+            user.set_password(new_password)
+            user.save()
+            
+            # Clear recovery session data
+            request.session.pop('recovery_verified', None)
+            request.session.pop('recovery_username', None)
+            
+            messages.success(request, "Password updated successfully! You can now log in with your new password.")
+            return redirect('users:login')
+    
+    return render(request, 'users/set_new_password.html', {
+        'username': username,
     })
 
 
@@ -542,3 +594,137 @@ def recovery_success(request):
     response['Expires'] = '0'
     
     return response
+
+
+def email_recovery(request, username):
+    """Send recovery code via email for users without security questions."""
+    if request.user.is_authenticated:
+        return redirect('users:dashboard')
+    
+    try:
+        user = CustomUser.objects.get(username__iexact=username)
+    except CustomUser.DoesNotExist:
+        messages.error(request, "Username not found.")
+        return redirect('users:account_recovery')
+    
+    if not user.email:
+        messages.error(request, "No email address on this account. Please contact support.")
+        return redirect('users:account_recovery')
+    
+    otp = OTPVerification.create_otp(
+        otp_type='email',
+        email=user.email,
+        user=user,
+        expiry_minutes=settings.OTP_EXPIRY_MINUTES
+    )
+    
+    from .otp_utils import send_email_otp
+    sent, error_message = send_email_otp(user.email, otp.plaintext_code)
+    
+    if sent:
+        request.session['recovery_email_otp_id'] = otp.id
+        request.session['recovery_username'] = user.username
+        messages.success(request, f"Recovery code sent to {user.email}")
+        return redirect('users:verify_recovery_email')
+    else:
+        error_text = "Failed to send recovery code."
+        if error_message and (settings.DEBUG or settings.OTP_DEBUG_MODE):
+            error_text += f" ({error_message})"
+        messages.error(request, error_text)
+        return redirect('users:account_recovery')
+
+
+def verify_recovery_email(request):
+    """Verify recovery code sent via email and set temporary password."""
+    if request.user.is_authenticated:
+        return redirect('users:dashboard')
+    
+    otp_id = request.session.get('recovery_email_otp_id')
+    username = request.session.get('recovery_username')
+    
+    if not otp_id or not username:
+        messages.error(request, "Session expired. Please try again.")
+        return redirect('users:account_recovery')
+    
+    try:
+        user = CustomUser.objects.get(username__iexact=username)
+    except CustomUser.DoesNotExist:
+        messages.error(request, "Account not found.")
+        return redirect('users:account_recovery')
+    
+    if request.method == 'POST':
+        form = OTPVerifyForm(request.POST)
+        if form.is_valid():
+            try:
+                otp = OTPVerification.objects.get(id=otp_id)
+                success, message = otp.verify(form.cleaned_data['otp_code'])
+                
+                if success:
+                    temp_password = secrets.token_urlsafe(12)
+                    user.set_password(temp_password)
+                    user.save()
+                    
+                    request.session.pop('recovery_email_otp_id', None)
+                    request.session.pop('recovery_username', None)
+                    
+                    request.session['recovery_temp_password'] = temp_password
+                    request.session['recovery_username'] = user.username
+                    
+                    messages.success(request, "Account recovered successfully! Please log in with your temporary password.")
+                    return redirect('users:recovery_success')
+                else:
+                    messages.error(request, message)
+            except OTPVerification.DoesNotExist:
+                messages.error(request, "Session expired. Please try again.")
+                return redirect('users:email_recovery', username=username)
+    else:
+        form = OTPVerifyForm()
+    
+    return render(request, 'users/verify_otp.html', {
+        'form': form,
+        'verification_type': 'email',
+        'target': user.email,
+        'resend_url': 'users:resend_recovery_email',
+        'resend_kwargs': {'username': username},
+        'recovery_mode': True,
+    })
+
+
+def resend_recovery_email(request, username):
+    """Resend recovery email."""
+    if request.user.is_authenticated:
+        return redirect('users:dashboard')
+    
+    try:
+        user = CustomUser.objects.get(username__iexact=username)
+    except CustomUser.DoesNotExist:
+        messages.error(request, "Username not found.")
+        return redirect('users:account_recovery')
+    
+    if not user.email:
+        messages.error(request, "No email address on this account.")
+        return redirect('users:account_recovery')
+    
+    OTPVerification.objects.filter(email=user.email, otp_type='email', is_verified=False).delete()
+    
+    from django.conf import settings
+    otp = OTPVerification.create_otp(
+        otp_type='email',
+        email=user.email,
+        user=user,
+        expiry_minutes=settings.OTP_EXPIRY_MINUTES
+    )
+    
+    from .otp_utils import send_email_otp
+    sent, error_message = send_email_otp(user.email, otp.plaintext_code)
+    
+    if sent:
+        request.session['recovery_email_otp_id'] = otp.id
+        messages.success(request, f"New recovery code sent to {user.email}")
+    else:
+        error_text = "Failed to send recovery code."
+        if error_message and (settings.DEBUG or settings.OTP_DEBUG_MODE):
+            error_text += f" ({error_message})"
+        messages.error(request, error_text)
+    
+    return redirect('users:verify_recovery_email')

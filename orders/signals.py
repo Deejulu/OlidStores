@@ -192,6 +192,7 @@ def notify_new_order(order):
     for admin in admin_users:
         Notification.objects.create(
             user=admin,
+            store=order.store,
             notification_type=Notification.TYPE_ORDER,
             title=f"New Order #{order.id} from {customer_name}",
             message=f"Order total: ₦{order.grand_total():,.2f} | Payment: {payment_info}",

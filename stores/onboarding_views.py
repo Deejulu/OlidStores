@@ -87,6 +87,20 @@ class VendorApplicationForm(forms.ModelForm):
 			errors['terms_accepted'] = (
 				'You must accept the vendor terms before submitting.'
 			)
+		# Delivery settings must be configured before submission.
+		store = self.instance
+		if store and store.pk:
+			try:
+				ds = store.delivery_settings
+				if not (ds and ds.base_state and ds.base_lga):
+					errors['delivery'] = (
+						'Configure your delivery base location (state, LGA and '
+						'base price) before submitting your application.'
+					)
+			except Exception:
+				errors['delivery'] = (
+					'Configure your delivery settings before submitting your application.'
+				)
 		if errors:
 			raise forms.ValidationError(errors)
 

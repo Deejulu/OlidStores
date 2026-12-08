@@ -413,6 +413,12 @@
                                 {% if form.base_lga.errors %}<div class="text-danger small mt-1" style="color: #c15a3c;">{{ form.base_lga.errors|join:", " }}</div>{% endif %}
                                 <div class="form-text small text-muted">Local government area for your delivery origin.</div>
                             </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label" for="{{ form.base_city.id_for_label }}">Delivery base town / area</label>
+                                {{ form.base_city }}
+                                {% if form.base_city.errors %}<div class="text-danger small mt-1" style="color: #c15a3c;">{{ form.base_city.errors|join:", " }}</div>{% endif %}
+                                <div class="form-text small text-muted">Optional town within your L.G.A. You can add more towns later from your Vendor Dashboard.</div>
+                            </div>
                             <div class="col-12 mb-4">
                                 <section class="delivery-prices" aria-labelledby="delivery-prices-title">
                                     <div class="delivery-prices__header">
@@ -662,7 +668,31 @@
 
                     const stateSelect = document.getElementById('{{ form.base_state.id_for_label }}');
                     const lgaSelect = document.getElementById('{{ form.base_lga.id_for_label }}');
+                    const citySelect = document.getElementById('{{ form.base_city.id_for_label }}');
                     const lgasByState = {{ delivery_lgas_json|safe }};
+
+                    function signupLoadTowns() {
+                        if (!stateSelect || !lgaSelect || !citySelect) return;
+                        const state = stateSelect.value;
+                        const lga = lgaSelect.value;
+                        const savedValue = citySelect.value;
+                        citySelect.replaceChildren(new Option('Select town (optional)', ''));
+                        if (!state || !lga) return;
+                        fetch('/delivery/towns/by-lga/?' + new URLSearchParams({state: state, lga: lga}))
+                            .then(function (r) { return r.json(); })
+                            .then(function (data) {
+                                const towns = data.towns || [];
+                                citySelect.replaceChildren(new Option('Select town (optional)', ''));
+                                towns.forEach(function (name) {
+                                    citySelect.add(new Option(name, name));
+                                });
+                                if (savedValue && towns.includes(savedValue)) {
+                                    citySelect.value = savedValue;
+                                }
+                            })
+                            .catch(function () { /* keep the placeholder option */ });
+                    }
+
                     if (stateSelect && lgaSelect) {
                         stateSelect.addEventListener('change', function() {
                             const selectedLga = lgaSelect.value;
@@ -672,8 +702,11 @@
                                 lgaSelect.add(new Option(lga, lga));
                             });
                             if (lgas.includes(selectedLga)) lgaSelect.value = selectedLga;
+                            signupLoadTowns();
                         });
+                        lgaSelect.addEventListener('change', signupLoadTowns);
                     }
+                    signupLoadTowns();
 
                     const bankSelect = document.getElementById('{{ form.bank_code.id_for_label }}');
                     const bankNameInput = document.getElementById('{{ form.bank_name.id_for_label }}');

@@ -139,7 +139,7 @@
             <span><strong>Payout details:</strong> {{ store.account_holder_name }} · {{ store.bank_name|default:store.bank_code }} · {{ store.account_number }}</span>
             {% endif %}
             {% if store.delivery_settings %}
-            <span><strong>Delivery base:</strong> {{ store.delivery_settings.base_state }} / {{ store.delivery_settings.base_lga }} · ₦{{ store.delivery_settings.base_price }}</span>
+            <span><strong>Delivery base:</strong> {{ store.delivery_settings.base_state }} / {{ store.delivery_settings.base_lga }}{% if store.delivery_settings.base_city %} / {{ store.delivery_settings.base_city }}{% endif %} · ₦{{ store.delivery_settings.base_price }}</span>
             {% endif %}
         </div>
     </div>

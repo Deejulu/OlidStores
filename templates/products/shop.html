@@ -2292,11 +2292,12 @@
         animation: spin 0.8s linear infinite;
     }
 
-    /* Card detail link overlay (whole-card click) */
+    /* Card detail link overlay (whole-card click) — z-index: 0 ensures
+       interactive elements (add-to-cart, quick-add) remain above */
     .product-card-link {
         position: absolute;
         inset: 0;
-        z-index: 1;
+        z-index: 0;
     }
 
     .product-card-link::before {
@@ -2375,6 +2376,8 @@
         font-size: 0.85rem;
         font-weight: 700;
         border-radius: var(--border-radius-md);
+        position: relative;
+        z-index: 2;
     }
 
     .add-to-cart-btn:disabled {
@@ -2690,8 +2693,34 @@
     </div>
 </section>
 
+<div class="shop-trust-strip" aria-label="Shopping benefits">
+    <div class="container">
+        <div class="shop-trust-item">
+            <i class="bi bi-box-seam" aria-hidden="true"></i>
+            <div>
+                <strong>Curated selection</strong>
+                <span>Quality finds from trusted vendors</span>
+            </div>
+        </div>
+        <div class="shop-trust-item">
+            <i class="bi bi-shield-check" aria-hidden="true"></i>
+            <div>
+                <strong>Secure checkout</strong>
+                <span>Protected and reliable payments</span>
+            </div>
+        </div>
+        <div class="shop-trust-item">
+            <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+            <div>
+                <strong>Easy shopping</strong>
+                <span>Simple orders and clear updates</span>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Product Image Slider -->
-<div class="shop-slider-container">
+<div class="shop-slider-container" hidden>
     <div class="shop-slider">
         <div class="shop-slider-track">
             {% for product in top_products %}
@@ -2987,7 +3016,10 @@
                              loading="lazy">
                         {% else %}
                         <div class="product-image-placeholder">
-                            <i class="bi bi-image"></i>
+                            <span class="product-placeholder-mark">
+                                <i class="bi bi-bag-heart" aria-hidden="true"></i>
+                            </span>
+                            <span class="product-placeholder-category">{{ product.category.name|default:"Olid Collection" }}</span>
                         </div>
                         {% endif %}
                         

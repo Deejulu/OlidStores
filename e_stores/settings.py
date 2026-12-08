@@ -326,6 +326,7 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 # File upload limits - increased for video backgrounds (50MB max)
 DATA_UPLOAD_MAX_MEMORY_SIZE = 52428800  # 50MB
+DATA_UPLOAD_MAX_NUMBER_FIELDS = 10000  # delivery forms may submit thousands of town checkboxes
 FILE_UPLOAD_MAX_MEMORY_SIZE = 52428800  # 50MB
 
 # Supabase-specific envs

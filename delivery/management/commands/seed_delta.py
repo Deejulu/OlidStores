@@ -58,18 +58,40 @@ class Command(BaseCommand):
 
                 city = MajorCity.objects.get(state=state, city=name)
                 coords = data.COORDS.get(tname)
-                _, created = Town.objects.get_or_create(
-                    city=city, name=tname,
-                    defaults={
-                        'kind': kind,
-                        'lga': loc,
-                        'sort_order': torder,
-                        'source_url': tsource,
-                        'confidence': 'verified',
-                        'latitude': coords[0] if coords else None,
-                        'longitude': coords[1] if coords else None,
-                    },
-                )
+                # Curated data wins when the broad gazetteer repeats the
+                # same town under an adjoining LGA. Remove those stale copies
+                # so a town has one authoritative LGA for pricing.
+                Town.objects.filter(
+                    city__state=state,
+                    name__iexact=tname,
+                ).exclude(lga=loc).delete()
+                existing_town = Town.objects.filter(
+                    lga=loc, name__iexact=tname
+                ).first()
+                if existing_town is not None:
+                    existing_town.city = city
+                    existing_town.kind = kind
+                    existing_town.lga = loc
+                    existing_town.sort_order = torder
+                    existing_town.source_url = tsource
+                    existing_town.confidence = 'verified'
+                    existing_town.latitude = coords[0] if coords else None
+                    existing_town.longitude = coords[1] if coords else None
+                    existing_town.save()
+                    created = False
+                else:
+                    _, created = Town.objects.get_or_create(
+                        city=city, name=tname,
+                        defaults={
+                            'kind': kind,
+                            'lga': loc,
+                            'sort_order': torder,
+                            'source_url': tsource,
+                            'confidence': 'verified',
+                            'latitude': coords[0] if coords else None,
+                            'longitude': coords[1] if coords else None,
+                        },
+                    )
                 made_towns += 1 if created else 0
 
         if options['review']:

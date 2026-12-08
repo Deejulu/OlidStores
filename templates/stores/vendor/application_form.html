@@ -18,6 +18,13 @@
 	<div class="alert alert-danger">{{ form.non_field_errors }}</div>
 	{% endif %}
 
+	{% if store and store.pk %}
+	<div class="alert alert-info">
+		<strong>Delivery setup required:</strong> Configure your delivery base location and
+		coverage areas before submitting. <a href="{% url 'stores_vendor:delivery_settings' %}">Set up delivery now</a>.
+	</div>
+	{% endif %}
+
 	<form method="post">
 		{% csrf_token %}
 		{% for field in form %}

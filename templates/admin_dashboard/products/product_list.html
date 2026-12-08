@@ -984,7 +984,7 @@
                             <th class="checkbox-cell">
                                 <input type="checkbox" id="selectAll" title="Select All">
                             </th>
-                            <th>Product Name</th>
+                            <th>Product Name</th><th>Store</th>
                             <th>Category</th>
                             <th>Price</th>
                             <th>Size</th>
@@ -1009,7 +1009,10 @@
                                     {% endif %}
                                 </div>
                             </td>
-                            <td data-label="Category">{{ product.category.name }}</td>
+                            <td class="store-cell">
+    {{ product.store.name }}
+</td>
+<td data-label="Category">{{ product.category.name }}</td>
                             <td class="price-cell" data-label="Price">₦{{ product.price|floatformat:2 }}</td>
                             <td data-label="Size">
                                 <span class="size-badge size-{{ product.size }}">{{ product.get_size_display }}</span>

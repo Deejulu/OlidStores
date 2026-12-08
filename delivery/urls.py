@@ -12,6 +12,7 @@ urlpatterns = [
     # live under /admin-dashboard/delivery/ and must stay out of this prefix.
     path('cities/api/', views.cities_api, name='cities_api'),
     path('towns/api/', views.towns_api, name='towns_api'),
+    path('towns/by-lga/', views.towns_by_lga_api, name='towns_by_lga_api'),
     path('quote/', views.delivery_quote_api, name='delivery_quote_api'),
     path('lgas/', views.lgas_api, name='lgas_api'),
     path('lgas/api/', views.lgas_api, name='lgas_api_all'),

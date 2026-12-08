@@ -325,11 +325,23 @@ class ChatMessage(models.Model):
 		(SENDER_CUSTOMER, 'Customer'),
 		(SENDER_ADMIN, 'Admin'),
 	]
+	ASSISTANT_MODE_CHOICES = [
+		('admin', 'Admin'),
+		('vendor', 'Vendor'),
+		('customer', 'Customer'),
+	]
 
 	conversation = models.ForeignKey(
 		ChatConversation, on_delete=models.CASCADE, related_name='messages'
 	)
 	sender_type = models.CharField(max_length=20, choices=SENDER_CHOICES)
+	assistant_mode = models.CharField(
+		max_length=10,
+		choices=ASSISTANT_MODE_CHOICES,
+		blank=True,
+		default='',
+		help_text='Authorized GEM context used for this message, if applicable.',
+	)
 	sender_name = models.CharField(max_length=200, blank=True)
 	message = models.TextField()
 	is_read = models.BooleanField(default=False)
@@ -349,8 +361,8 @@ class ChatMessage(models.Model):
 class ChatAutoReply(models.Model):
 	"""
 	FAQ / auto-reply rule for the live chat bot.
-	When a customer message contains any of the trigger keywords,
-	the bot sends `response` automatically.
+	When a message in an allowed assistant context contains a trigger keyword,
+	the bot can send `response` automatically.
 	"""
 	CATEGORY_CHOICES = [
 		('orders',   'Orders & Delivery'),
@@ -360,8 +372,20 @@ class ChatAutoReply(models.Model):
 		('account',  'Account & Login'),
 		('general',  'General'),
 	]
+	AUDIENCE_CHOICES = [
+		('all', 'All audiences'),
+		('customer', 'Customer'),
+		('vendor', 'Vendor'),
+		('admin', 'Admin'),
+	]
 
 	category    = models.CharField(max_length=30, choices=CATEGORY_CHOICES, default='general')
+	audience    = models.CharField(
+		max_length=10,
+		choices=AUDIENCE_CHOICES,
+		default='customer',
+		help_text='Only send this reply in the selected assistant context.',
+	)
 	question    = models.CharField(max_length=300, help_text='Short label shown in admin (e.g. "Where is my order?")')
 	keywords    = models.TextField(
 		help_text='Comma-separated trigger words/phrases (e.g. track,where is my order,delivery status)'

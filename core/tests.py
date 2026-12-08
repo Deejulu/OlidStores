@@ -290,11 +290,18 @@ class ChatTier2AIFallbackTests(TestCase):
 
 
 class ChatTier3HandoffTests(TestCase):
-    """Tier 3: human handoff should leave conversation open with no bot reply."""
+    """Tier 3: clearly notify the customer that a human will review their message."""
 
     def setUp(self):
         from core.models import ChatConversation, ChatAutoReply
         ChatAutoReply.objects.filter(is_active=True).update(is_active=False)
+        ChatAutoReply.objects.create(
+            category='general',
+            audience='vendor',
+            question='Vendor-only test rule',
+            keywords='vendor-only test phrase',
+            response='Vendor-only response.',
+        )
         self.conv = ChatConversation.objects.create(
             guest_name='Tier3 User',
             guest_email='t3@example.com',
@@ -302,12 +309,14 @@ class ChatTier3HandoffTests(TestCase):
             status='open',
         )
 
-    def test_tier3_no_bot_reply_on_unmatched(self):
+    def test_tier3_adds_a_visible_handoff_message(self):
         from core.views import _try_auto_reply
         tier = _try_auto_reply(self.conv, 'Zyxwvutsrqponmlkjihgfedcba question')
         self.assertEqual(tier, 'tier3')
         msgs = self.conv.messages.filter(sender_type='admin')
-        self.assertEqual(msgs.count(), 0)
+        self.assertEqual(msgs.count(), 1)
+        self.assertIn('support inbox', msgs.first().message)
+        self.assertEqual(msgs.first().assistant_mode, 'customer')
 
 
 class ChatAPIIntegrationTests(TestCase):
@@ -337,10 +346,18 @@ class ChatAPIIntegrationTests(TestCase):
         # Welcome message + Tier 1 bot reply
         admin_msgs = conv.messages.filter(sender_type='admin')
         self.assertEqual(admin_msgs.count(), 2)
-        self.assertIn('Welcome', admin_msgs.first().message)
+        self.assertIn('GEM', admin_msgs.first().message)
         self.assertIn('Hello!', admin_msgs.last().message)
 
     def test_chat_start_tier3_handoff(self):
+        from core.models import ChatAutoReply
+        ChatAutoReply.objects.create(
+            category='general',
+            audience='vendor',
+            question='Vendor-only test rule',
+            keywords='vendor-only test phrase',
+            response='Vendor-only response.',
+        )
         payload = {
             'name': 'Bob',
             'email': 'bob@example.com',
@@ -351,17 +368,26 @@ class ChatAPIIntegrationTests(TestCase):
         self.assertEqual(r.status_code, 200)
         data = json.loads(r.content)
         self.assertTrue(data['success'])
+        self.assertEqual(data['tier'], 'tier3')
+        self.assertTrue(data['handoff'])
         conv_id = data['conversation_id']
         from core.models import ChatConversation
         conv = ChatConversation.objects.get(pk=conv_id)
-        # Only welcome message, no bot reply (Tier 3)
         admin_msgs = conv.messages.filter(sender_type='admin')
-        self.assertEqual(admin_msgs.count(), 1)
-        self.assertIn('Welcome', admin_msgs.first().message)
+        self.assertEqual(admin_msgs.count(), 2)
+        self.assertIn('GEM', admin_msgs.first().message)
+        self.assertIn('support inbox', admin_msgs.last().message)
 
     def test_chat_send_subsequent_tier3(self):
         from core.models import ChatConversation, ChatAutoReply
         ChatAutoReply.objects.filter(is_active=True).update(is_active=False)
+        ChatAutoReply.objects.create(
+            category='general',
+            audience='vendor',
+            question='Vendor-only test rule',
+            keywords='vendor-only test phrase',
+            response='Vendor-only response.',
+        )
         self.client.get('/')  # ensure session is created
         conv = ChatConversation.objects.create(
             guest_name='Subsequent',
@@ -378,9 +404,50 @@ class ChatAPIIntegrationTests(TestCase):
         self.assertEqual(r.status_code, 200)
         data = json.loads(r.content)
         self.assertTrue(data['success'])
+        self.assertEqual(data['tier'], 'tier3')
+        self.assertTrue(data['handoff'])
         conv.refresh_from_db()
         admin_msgs = conv.messages.filter(sender_type='admin')
-        self.assertEqual(admin_msgs.count(), 0)
+        self.assertEqual(admin_msgs.count(), 1)
+        self.assertIn('support inbox', admin_msgs.first().message)
+
+    def test_admin_context_is_persisted_and_returned_in_chat_history(self):
+        from django.contrib.auth import get_user_model
+        from core.models import ChatConversation
+
+        admin = get_user_model().objects.create_superuser(
+            username='chat-context-admin',
+            email='chat-context-admin@example.com',
+            password='password',
+        )
+        self.client.force_login(admin)
+        response = self.client.post(
+            '/chat/start/',
+            data=json.dumps({
+                'subject': 'Admin help',
+                'message': 'Where do I manage platform orders?',
+            }),
+            content_type='application/json',
+            HTTP_X_CHAT_MODE='admin',
+        )
+
+        self.assertEqual(response.status_code, 200)
+        data = json.loads(response.content)
+        self.assertEqual(data['tier'], 'tier1')
+        conversation = ChatConversation.objects.get(pk=data['conversation_id'])
+        self.assertTrue(
+            all(
+                message.assistant_mode == 'admin'
+                for message in conversation.messages.all()
+            )
+        )
+
+        history = self.client.get(f'/chat/history/{conversation.pk}/')
+        self.assertEqual(history.status_code, 200)
+        history_data = json.loads(history.content)
+        self.assertTrue(
+            all(message['assistant_mode'] == 'admin' for message in history_data['messages'])
+        )
 
 
 class AISystemPromptTests(TestCase):

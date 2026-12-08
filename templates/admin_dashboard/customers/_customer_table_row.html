@@ -1,0 +1,69 @@
+<tr>
+{% if not vendor_mode %}
+<td class="col-checkbox">
+    <input type="checkbox" class="user-checkbox" name="user_ids" value="{{ u.id }}" style="width: 18px; height: 18px; cursor: pointer;">
+</td>
+{% endif %}
+<td class="col-user">
+    <div class="user-cell">
+        <div class="user-avatar avatar-{% if forloop.counter|divisibleby:7 %}rose{% elif forloop.counter|divisibleby:6 %}amber{% elif forloop.counter|divisibleby:5 %}emerald{% elif forloop.counter|divisibleby:4 %}teal{% elif forloop.counter|divisibleby:3 %}cyan{% elif forloop.counter|divisibleby:2 %}violet{% else %}indigo{% endif %}">
+            {% if u.first_name or u.last_name %}
+                {{ u.first_name|slice:":1" }}{{ u.last_name|slice:":1" }}
+            {% elif u.username %}
+                {{ u.username|slice:":1" }}
+            {% else %}
+                ?
+            {% endif %}
+        </div>
+        <span class="user-name">{{ u.username }}</span>
+    </div>
+</td>
+<td class="col-fullname d-none d-xl-table-cell">
+    {% if u.first_name or u.last_name %}
+        <span class="fullname-cell">{{ u.first_name }} {{ u.last_name }}</span>
+    {% else %}
+        <span class="not-provided">&mdash;</span>
+    {% endif %}
+</td>
+<td class="col-email">
+    {% if u.email %}
+    <a href="mailto:{{ u.email }}" class="email-link">
+        {{ u.email }}
+    </a>
+    {% else %}
+    <span class="not-provided">&mdash;</span>
+    {% endif %}
+</td>
+<td class="col-joined d-none d-xl-table-cell">
+    <span class="date-cell">{{ u.date_joined|date:"M d, Y" }}</span>
+</td>
+<td class="col-status">
+                    {% if u.is_active %}
+                        <span class="status-badge badge-active">
+                            <i class="bi bi-check-circle-fill"></i> Active
+                        </span>
+                    {% else %}
+                        <span class="status-badge badge-inactive">
+                            <i class="bi bi-pause-circle-fill"></i> Inactive
+                        </span>
+                    {% endif %}
+                </td>
+                <td class="col-role">
+                    {% if u.role == 'admin' %}
+                        <span class="status-badge badge-admin">
+                            <i class="bi bi-shield-fill-check"></i> Admin
+                        </span>
+                    {% else %}
+                        <span class="status-badge badge-customer">
+                            <i class="bi bi-person-fill"></i> Customer
+                        </span>
+                    {% endif %}
+                </td>
+<td class="col-actions">
+    <div style="display: flex; gap: 0.5rem; justify-content: center;">
+        <a href="{% url 'admin_dashboard:customer_detail' u.id %}" class="btn-view" title="View Details" style="min-height: 44px; touch-action: manipulation;">
+            <i class="bi bi-eye"></i> View
+        </a>
+    </div>
+</td>
+</tr>

@@ -33,6 +33,7 @@ def notify_chat_message(sender, instance, created, **kwargs):
         for admin in admin_users:
             Notification.objects.create(
                 user=admin,
+                store=conversation.store,
                 notification_type=Notification.TYPE_CHAT,
                 title=f"New Chat Message from {conversation.display_name}",
                 message=f"{instance.message[:100]}{'...' if len(instance.message) > 100 else ''}",
@@ -46,6 +47,7 @@ def notify_chat_message(sender, instance, created, **kwargs):
             if vendor.is_active and not admin_users.filter(pk=vendor.pk).exists():
                 Notification.objects.create(
                     user=vendor,
+                    store=conversation.store,
                     notification_type=Notification.TYPE_CHAT,
                     title=f"New message from {conversation.display_name}",
                     message=f"{instance.message[:100]}{'...' if len(instance.message) > 100 else ''}",

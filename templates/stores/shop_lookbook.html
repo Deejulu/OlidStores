@@ -10,67 +10,260 @@ so a paused product cannot still turn up in its gallery.
 
 {% block title %}{{ shop.name }} — Lookbook{% endblock %}
 
+{% block extra_css %}
+<style>
+    /* ── Lookbook header ── */
+    .lb-header {
+        padding-bottom: 1.5rem;
+        border-bottom: 1px solid var(--sh-hairline-strong, rgba(255,255,255,0.08));
+        margin-bottom: 2rem;
+    }
+    .lb-title {
+        font-family: var(--sh-font);
+        font-weight: 700;
+        font-size: clamp(1.5rem, 3vw, 2rem);
+        color: #ffffff;
+        letter-spacing: -0.02em;
+        margin: 0 0 0.5rem;
+        line-height: 1.25;
+    }
+    .lb-subtitle {
+        color: #e2e8f0;
+        font-size: 0.95rem;
+        margin: 0;
+        line-height: 1.5;
+        opacity: 0.9;
+    }
+
+    /* ── Lookbook grid ── */
+    .lb-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.1rem;
+    }
+    @media (min-width: 576px) { .lb-grid { grid-template-columns: repeat(3, 1fr); gap: 1.2rem; } }
+    @media (min-width: 992px) { .lb-grid { grid-template-columns: repeat(4, 1fr); gap: 1.5rem; } }
+    @media (min-width: 1300px) { .lb-grid { grid-template-columns: repeat(5, 1fr); gap: 1.5rem; } }
+
+    /* ── Lookbook product card ── */
+    .lb-card {
+        display: block;
+        text-decoration: none;
+        color: inherit;
+        height: 100%;
+        transition: transform 200ms ease, box-shadow 200ms ease;
+    }
+    .lb-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.12);
+    }
+    .lb-image-wrap {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        border-radius: 16px;
+        overflow: hidden;
+        background: var(--sh-surface-raised);
+        margin-bottom: 0.75rem;
+    }
+    .lb-image-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 400ms ease;
+    }
+    .lb-card:hover .lb-image-wrap img {
+        transform: scale(1.05);
+    }
+    .lb-overlay {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to top, rgba(0,0,0,0.75), transparent 55%);
+        opacity: 0;
+        transition: opacity 300ms ease;
+        display: flex;
+        align-items: flex-end;
+        padding: 0.9rem;
+    }
+    .lb-card:hover .lb-overlay { opacity: 1; }
+    .lb-overlay-name {
+        font-family: var(--sh-font);
+        color: #fff;
+        font-weight: 700;
+        font-size: 0.875rem;
+        line-height: 1.3;
+        letter-spacing: -0.01em;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.4);
+    }
+    .lb-price {
+        font-family: var(--sh-font);
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: var(--sh-accent-deep);
+        margin-top: 0.1rem;
+        display: block;
+    }
+    .lb-name {
+        font-family: var(--sh-font);
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--sh-ink);
+        margin-top: 0.1rem;
+        line-height: 1.4;
+        margin-bottom: 0;
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+    }
+
+    /* ── Empty state ── */
+    .lb-empty {
+        text-align: center;
+        padding: 5rem 1rem;
+        border-radius: 20px;
+        background: linear-gradient(135deg, var(--sh-surface-raised, #f8fafc), var(--sh-surface-raised-dark, #f1f5f9));
+        border: 1px solid var(--sh-hairline-strong, #e2e8f0);
+    }
+    .lb-empty-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 4.25rem;
+        height: 4.25rem;
+        margin-bottom: 1rem;
+        font-size: 1.75rem;
+        line-height: 1;
+        color: var(--sh-accent-deep);
+        background: var(--sh-accent-tint);
+        border-radius: 50%;
+        box-shadow: 0 12px 28px -8px rgba(var(--sh-accent-rgb,212,175,55),0.15);
+    }
+    .lb-empty-title {
+        font-family: var(--sh-font);
+        font-weight: 700;
+        font-size: 1.1rem;
+        color: var(--sh-ink);
+        margin: 0 0 0.5rem;
+        line-height: 1.4;
+    }
+    .lb-empty-sub {
+        color: var(--sh-muted);
+        font-size: 0.925rem;
+        margin: 0;
+        line-height: 1.5;
+    }
+
+    /* ── Footer actions ── */
+    .lb-footer {
+        margin-top: 2rem;
+        padding-top: 1.5rem;
+        border-top: 1px solid var(--sh-hairline-strong, rgba(0,0,0,0.08));
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        justify-content: center;
+    }
+
+    /* ── Dark mode ── */
+    [data-theme="dark"] .lb-image-wrap {
+        background: #1a1919;
+    }
+    [data-theme="dark"] .lb-empty {
+        background: linear-gradient(135deg, #181716, #1a1919);
+        border-color: rgba(255,255,255,0.07);
+    }
+    [data-theme="dark"] .lb-header {
+        border-bottom-color: rgba(255,255,255,0.08);
+    }
+    [data-theme="dark"] .lb-title {
+        color: #ffffff;
+    }
+    [data-theme="dark"] .lb-subtitle {
+        color: #e2e8f0;
+        opacity: 0.9;
+    }
+    [data-theme="dark"] .lb-price {
+        color: var(--sh-accent-light, #f5d78e);
+    }
+    [data-theme="dark"] .lb-name {
+        color: #f8fafc;
+    }
+    [data-theme="dark"] .lb-footer {
+        border-top-color: rgba(255,255,255,0.08);
+    }
+    [data-theme="dark"] .lb-card:hover {
+        box-shadow: 0 12px 28px -8px rgba(0,0,0,0.3);
+    }
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="container py-4">
-	<nav aria-label="Breadcrumb">
-		<ol class="breadcrumb small">
-			<li class="breadcrumb-item"><a href="{% url 'stores:shop_home' shop.slug %}">{{ shop.name }}</a></li>
-			<li class="breadcrumb-item active" aria-current="page">Lookbook</li>
-		</ol>
-	</nav>
+    <nav aria-label="Breadcrumb" class="mb-1" style="background: transparent;">
+        <ol class="breadcrumb small mb-0" style="background: transparent;">
+            <li class="breadcrumb-item"><a href="{% url 'stores:shop_home' shop.slug %}" style="color: #e2e8f0;">{{ shop.name }}</a></li>
+            <li class="breadcrumb-item active" aria-current="page" style="color: #94a3b8;">Lookbook</li>
+        </ol>
+    </nav>
 
-	<header class="mb-4">
-		<h1 class="h3 mb-1">{{ shop.name }} — Lookbook</h1>
-		<p class="text-muted mb-0">
-			{% if shop.tagline %}{{ shop.tagline }}{% else %}Every product {{ shop.name }} currently has published.{% endif %}
-		</p>
-	</header>
+    <header class="lb-header">
+        <h1 class="lb-title">{{ shop.name }} — Lookbook</h1>
+        <p class="lb-subtitle">
+            {% if shop.tagline %}{{ shop.tagline }}{% else %}Every product {{ shop.name }} currently has published.{% endif %}
+        </p>
+    </header>
 
-	{% if products %}
-		<div class="row g-3 g-sm-4">
-			{% for product in products %}
-			<div class="col-6 col-md-4 col-lg-3">
-				<a href="{% url 'stores:shop_product_detail' shop.slug product.slug %}"
-						class="d-block text-decoration-none">
-					<div class="ratio ratio-1 border rounded overflow-hidden bg-light">
-						<img src="{{ product.image.url }}" alt="{{ product.name }}"
-							 class="w-100 h-100 object-fit-cover" loading="lazy">
-					</div>
-					<p class="small text-dark mt-2 mb-0 text-truncate">{{ product.name }}</p>
-					<p class="small text-muted mb-0">&#8358;{{ product.price }}</p>
-				</a>
-			</div>
-			{% endfor %}
-		</div>
+    {% if products %}
+        <div class="lb-grid">
+            {% for product in products %}
+            <a href="{% url 'stores:shop_product_detail' shop.slug product.slug %}" class="lb-card">
+                <div class="lb-image-wrap">
+                    {% if product.image %}
+                        <img src="{{ product.image.url }}" alt="{{ product.name }}" loading="lazy">
+                    {% else %}
+                        <div class="d-flex align-items-center justify-content-center w-100 h-100" style="background: var(--sh-surface-raised); color: var(--sh-muted);">
+                            <i class="bi bi-image fs-4" aria-hidden="true"></i>
+                        </div>
+                    {% endif %}
+                    <div class="lb-overlay">
+                        <span class="lb-overlay-name">{{ product.name }}</span>
+                    </div>
+                </div>
+                <span class="lb-price">&#8358;{{ product.price }}</span>
+                <p class="lb-name">{{ product.name }}</p>
+            </a>
+            {% endfor %}
+        </div>
 
-		{% if page_obj.has_other_pages %}
-		<nav class="mt-4" aria-label="Lookbook pages">
-			<ul class="pagination">
-				{% if page_obj.has_previous %}
-					<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>
-				{% endif %}
-				<li class="page-item active"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
-				{% if page_obj.has_next %}
-					<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a></li>
-				{% endif %}
-			</ul>
-		</nav>
-		{% endif %}
-	{% else %}
-		<div class="text-center py-5">
-			<i class="bi bi-images fs-1 text-muted d-block mb-3" aria-hidden="true"></i>
-			<p class="mb-1 fw-semibold">{{ shop.name }} has no published products yet.</p>
-			<p class="text-muted small mb-0">Photos appear here as soon as the shop publishes a product.</p>
-		</div>
-	{% endif %}
+        {% if page_obj.has_other_pages %}
+        <nav class="mt-5" aria-label="Lookbook pages">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                    <li class="page-item"><a class="page-link lb-page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>
+                {% endif %}
+                <li class="page-item active"><span class="page-link lb-page-link-active">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+                {% if page_obj.has_next %}
+                    <li class="page-item"><a class="page-link lb-page-link" href="?page={{ page_obj.next_page_number }}">Next</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    {% else %}
+        <div class="lb-empty">
+            <i class="bi bi-images lb-empty-icon" aria-hidden="true"></i>
+            <h2 class="lb-empty-title">{{ shop.name }} has no published products yet.</h2>
+            <p class="lb-empty-sub">Photos appear here as soon as the shop publishes a product.</p>
+        </div>
+    {% endif %}
 
-	<div class="mt-4">
-		<a href="{% url 'stores:shop_home' shop.slug %}" class="btn btn-sm btn-outline-secondary">
-			<i class="bi bi-arrow-left me-1"></i>Back to {{ shop.name }}
-		</a>
-		<a href="{% url 'stores:shop_contact' shop.slug %}" class="btn btn-sm btn-outline-secondary">
-			Contact {{ shop.name }}
-		</a>
-	</div>
+    <div class="lb-footer">
+        <a href="{% url 'stores:shop_home' shop.slug %}" class="btn btn-sm">
+            <i class="bi bi-arrow-left me-1"></i>Back to {{ shop.name }}
+        </a>
+        <a href="{% url 'stores:shop_contact' shop.slug %}" class="btn btn-sm btn-primary">
+            <i class="bi bi-chat-dots me-1"></i>Contact {{ shop.name }}
+        </a>
+    </div>
 </div>
 {% endblock %}
