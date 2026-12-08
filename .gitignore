@@ -59,3 +59,5 @@ htmlcov/
 # Temporary files
 *.swp
 *~
+db.sqlite3-shm
+db.sqlite3-wal

@@ -1,33 +1,11 @@
 services:
   - type: web
-    name: olid-stores
+    name: olidstores
     env: python
-    plan: starter
-    region: oregon
     buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
-    releaseCommand: python manage.py migrate --noinput && python manage.py reset_admin_password
-    startCommand: python manage.py migrate --noinput && gunicorn e_stores.wsgi:application
-    healthCheckPath: /
+    startCommand: bash start.sh
     envVars:
-      - key: DJANGO_DEBUG
-        value: "False"
-      - key: DJANGO_ALLOWED_HOSTS
-        sync: false
-      - key: DJANGO_SECRET_KEY
-        sync: false
-      - key: DATABASE_URL
-        sync: false
-      - key: SUPABASE_URL
-        sync: false
-      - key: SUPABASE_SERVICE_ROLE_KEY
-        sync: false
-      - key: SUPABASE_STORAGE_BUCKET
-        sync: false
-      - key: PAYSTACK_PUBLIC_KEY
-        sync: false
-      - key: PAYSTACK_SECRET_KEY
-        sync: false
-      - key: REDIS_URL
-        sync: false
-      - key: CSRF_TRUSTED_ORIGINS
-        sync: false
+      - key: DJANGO_SETTINGS_MODULE
+        value: e_stores.settings
+      - key: PYTHON_VERSION
+        value: 3.12.16
