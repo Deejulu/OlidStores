@@ -3,7 +3,7 @@ services:
     name: olidstores
     env: python
     buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
-    startCommand: bash start.sh
+    startCommand: python start.py
     envVars:
       - key: DJANGO_SETTINGS_MODULE
         value: e_stores.settings
