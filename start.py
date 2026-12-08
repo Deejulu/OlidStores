@@ -1,16 +1,23 @@
 import os
 import sys
 
-port = os.environ.get("PORT", "10000")
-print(f"[start] PORT env var = {port!r}", flush=True)
-print(f"[start] Binding gunicorn to 0.0.0.0:{port}", flush=True)
+port = int(os.environ.get("PORT", "10000"))
+print(f"[start] PORT = {port}", flush=True)
+
+# Set up Django
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "e_stores.settings")
+import django
+django.setup()
+
+from django.core.wsgi import get_wsgi_application
+app = get_wsgi_application()
+
+from wsgiref.simple_server import make_server
+
+print(f"[start] Binding WSGI server to 0.0.0.0:{port}", flush=True)
 sys.stdout.flush()
 
-os.execvp(
-    "gunicorn",
-    ["gunicorn", "e_stores.wsgi:application",
-     "--bind", f"0.0.0.0:{port}",
-     "--workers", "1",
-     "--timeout", "120",
-     "--log-level", "debug"],
-)
+httpd = make_server("0.0.0.0", port, app)
+print(f"[start] Listening on 0.0.0.0:{port}", flush=True)
+sys.stdout.flush()
+httpd.serve_forever()
