@@ -1035,16 +1035,22 @@ def vendor_delivery_settings(request):
 	)
 	coverage_states = set(vendor_delivery_states)
 	coverage_states.add(settings_obj.base_state)
-	cms_towns = list(
-		Town.objects.filter(
+	cms_towns_qs = Town.objects.filter(
+		city__state__in=coverage_states,
+		is_active=True,
+		is_reviewed=True,
+		needs_decision=False,
+	).select_related('city', 'lga').order_by(
+		'city__state', 'lga__lga', 'city__sort_order', 'sort_order', 'name'
+	)
+	if not cms_towns_qs.exists():
+		cms_towns_qs = Town.objects.filter(
 			city__state__in=coverage_states,
 			is_active=True,
-			is_reviewed=True,
-			needs_decision=False,
 		).select_related('city', 'lga').order_by(
 			'city__state', 'lga__lga', 'city__sort_order', 'sort_order', 'name'
 		)
-	)
+	cms_towns = list(cms_towns_qs)
 	cms_town_groups = []
 	base_lga_lower = (settings_obj.base_lga or '').lower()
 	for state_name in sorted(coverage_states, key=lambda value: value.lower()):
