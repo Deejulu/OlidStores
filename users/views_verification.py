@@ -148,14 +148,18 @@ def signup(request):
     import json
 
     # Bank list for the payout dropdown, so the code is chosen rather than typed.
-    banks = []
-    try:
-        from paystack.client import PaystackClient
-        from django.conf import settings
-        client = PaystackClient(secret_key=settings.PAYSTACK_SECRET)
-        banks = client.list_banks() or []
-    except Exception:
+    from django.core.cache import cache
+    banks = cache.get('paystack_banks_nigeria')
+    if banks is None:
         banks = []
+        try:
+            from paystack.client import PaystackClient
+            from django.conf import settings
+            client = PaystackClient(secret_key=settings.PAYSTACK_SECRET)
+            banks = client.list_banks() or []
+            cache.set('paystack_banks_nigeria', banks, 86400)
+        except Exception:
+            banks = []
 
     return render(request, 'users/signup.html', {
         'form': form,

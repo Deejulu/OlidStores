@@ -165,9 +165,18 @@ class Store(models.Model):
 	def __str__(self):
 		return f'{self.name} ({self.slug})'
 
+	RESERVED_SLUGS = {
+		'admin', 'shop', 'shops', 'cart', 'checkout', 'accounts', 'admin-dashboard',
+		'platform', 'vendor', 'stores', 'search', 'delivery', 'products', 'about',
+		'contact', 'gallery', 'faq', 'help', 'privacy-policy', 'terms-conditions',
+		'shipping', 'returns', 'api', 'static', 'media', 'login', 'logout', 'signup',
+	}
+
 	def save(self, *args, **kwargs):
 		if not self.slug:
 			base = slugify(self.name) or 'store'
+			if base in self.RESERVED_SLUGS:
+				base = f'{base}-shop'
 			slug = base
 			counter = 1
 			qs = Store.objects.exclude(pk=self.pk) if self.pk else Store.objects.all()

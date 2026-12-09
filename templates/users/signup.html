@@ -201,69 +201,40 @@
     }
 
     .delivery-price-card {
-        display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; height: 100%;
-        padding: 1rem; border: 1px solid var(--as-sand); border-radius: 14px; background: #fff;
+        display: flex; flex-direction: column; align-items: center; text-align: center;
+        gap: 0.75rem; height: 100%;
+        padding: 1.5rem 1rem; border: 1.5px solid rgba(212,160,23,0.25);
+        border-radius: 18px; background: rgba(20,12,6,0.35);
         transition: border-color .2s, box-shadow .2s, transform .2s;
+        backdrop-filter: blur(4px);
     }
-
-    .delivery-price-card:focus-within { border-color: var(--as-ochre); box-shadow: 0 8px 22px rgba(201,138,45,.15); transform: translateY(-1px); }
-
-    .delivery-price-card__heading { display: flex; align-items: center; gap: .7rem; margin-bottom: 0; }
-
-    .delivery-price-card__info { min-width: 0; flex: 1 1 auto; }
-
-    .delivery-price-card__field { width: min(48%, 220px); flex: 0 0 auto; }
+    .delivery-price-card:hover { border-color: var(--as-gold, #d4a017); box-shadow: 0 8px 24px rgba(212,160,23,0.15); transform: translateY(-2px); }
+    .delivery-price-card:focus-within { border-color: var(--as-gold, #d4a017); box-shadow: 0 0 0 3px rgba(212,160,23,0.2); }
 
     .delivery-price-card__icon {
-        display: inline-flex; width: 2.4rem; height: 2.4rem; flex: 0 0 auto;
-        align-items: center; justify-content: center; border-radius: 11px;
-        background: rgba(201,138,45,.12); color: var(--as-ochre); font-size: 1.1rem;
+        display: inline-flex; width: 3.5rem; height: 3.5rem; flex: 0 0 auto;
+        align-items: center; justify-content: center; border-radius: 16px;
+        font-size: 1.6rem; margin-bottom: 0.25rem;
     }
+    .delivery-price-card--small .delivery-price-card__icon { background: linear-gradient(135deg, rgba(59,130,246,0.2), rgba(96,165,250,0.15)); color: #60a5fa; }
+    .delivery-price-card--medium .delivery-price-card__icon { background: linear-gradient(135deg, rgba(245,158,11,0.2), rgba(251,191,36,0.15)); color: #fbbf24; }
+    .delivery-price-card--large .delivery-price-card__icon { background: linear-gradient(135deg, rgba(16,185,129,0.2), rgba(52,211,153,0.15)); color: #34d399; }
 
-    .delivery-price-card__size {
-        display: block; color: var(--as-ink); font-size: .92rem; font-weight: 800; line-height: 1.2;
-    }
+    .delivery-price-card__size { font-size: 1.2rem; font-weight: 800; color: var(--as-ivory, #fbf6ee); margin: 0; }
+    .delivery-price-card__detail { font-size: 0.8rem; color: rgba(251,246,238,0.6); margin-bottom: 0.75rem; }
 
-    .delivery-price-card__detail {
-        display: block; margin-top: .15rem; color: #6b5744; font-size: .76rem;
-    }
+    .delivery-price-card__field { width: 100%; }
+    .delivery-price-card__label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: rgba(251,246,238,0.6); margin-bottom: 0.4rem; display: block; }
+    .delivery-price-input-group .input-group-text { background: rgba(20,12,6,0.4); border: 1.5px solid rgba(212,160,23,0.25); color: var(--as-sun, #e5b03a); border-right: none; border-radius: 12px 0 0 12px; }
+    .delivery-price-input-group input { background: rgba(20,12,6,0.4); border: 1.5px solid rgba(212,160,23,0.25); color: var(--as-ivory, #fbf6ee); border-left: none; border-radius: 0 12px 12px 0; }
+    .delivery-price-input-group input:focus { border-color: var(--as-gold, #d4a017); box-shadow: 0 0 0 3px rgba(212,160,23,0.2); background: rgba(20,12,6,0.55); }
+    .delivery-price-card__hint { margin-top: 0.5rem; color: rgba(251,246,238,0.45); font-size: 0.75rem; line-height: 1.4; }
 
-    .delivery-price-card__label {
-        display: block; margin-bottom: .4rem; color: #6b5744; font-size: .8rem; font-weight: 700;
-    }
+    [data-theme="dark"] .delivery-price-card { background: rgba(20,12,6,0.5); border-color: rgba(212,160,23,0.2); }
+    [data-theme="dark"] .delivery-price-card__size { color: var(--as-ivory, #fbf6ee); }
+    [data-theme="dark"] .delivery-price-card__detail, [data-theme="dark"] .delivery-price-card__hint { color: rgba(251,246,238,0.55); }
+    [data-theme="dark"] .delivery-price-card__label { color: rgba(251,246,238,0.55); }
 
-    .delivery-price-input-group .input-group-text {
-        min-width: 2.75rem; justify-content: center; border-color: var(--as-sand);
-        border-radius: 10px 0 0 10px; background: rgba(251,246,238,.7); color: #6b5744; font-weight: 800;
-    }
-
-    .delivery-price-input-group .form-control {
-        min-width: 0; height: 48px; border-color: var(--as-sand);
-        border-radius: 0 10px 10px 0; background: #fff; color: var(--as-ink);
-        font-size: 1rem; font-weight: 650; box-shadow: none;
-    }
-
-    .delivery-price-input-group .form-control:focus { z-index: 3; border-color: var(--as-ochre); box-shadow: 0 0 0 3px rgba(201,138,45,.14); }
-
-    .delivery-price-card__hint { margin-top: .55rem; color: #6b5744; font-size: .75rem; line-height: 1.4; }
-
-    [data-theme="dark"] .delivery-prices { border-color: rgba(255,255,255,.12); background: rgba(28,16,8,.6); }
-    [data-theme="dark"] .delivery-prices__title, [data-theme="dark"] .delivery-price-card__size { color: #fbf6ee; }
-    [data-theme="dark"] .delivery-prices__eyebrow,
-    [data-theme="dark"] .delivery-prices__description,
-    [data-theme="dark"] .delivery-price-card__detail,
-    [data-theme="dark"] .delivery-price-card__hint { color: #c9b594; }
-    [data-theme="dark"] .delivery-prices__currency,
-    [data-theme="dark"] .delivery-price-card {
-        border-color: rgba(255,255,255,.12); background: #2a190f; color: #e8dcc8;
-    }
-    [data-theme="dark"] .delivery-price-card__label { color: #c9b594; }
-    [data-theme="dark"] .delivery-price-input-group .input-group-text {
-        border-color: rgba(255,255,255,.16); background: #2a190f; color: #c9b594;
-    }
-    [data-theme="dark"] .delivery-price-input-group .form-control {
-        border-color: rgba(255,255,255,.16); background: #1c1008; color: #fbf6ee;
-    }
 
     [data-theme="dark"] .auth-card { background: #1c1008; border-color: #4a321f; box-shadow: 0 20px 50px rgba(0,0,0,.6); }
     [data-theme="dark"] .auth-body { background: transparent; }
@@ -285,8 +256,69 @@
 {% endblock %}
 
 {% block content %}
-<div class="auth-page">
-    <div class="auth-container">
+<style>
+/* Signup page UI polish */
+.as-signup-card {
+    background: rgba(251,246,238,0.04);
+    border: 1px solid rgba(212,160,23,0.18);
+    border-radius: 18px;
+    padding: 1.5rem 1.25rem;
+    margin-bottom: 1.25rem;
+    backdrop-filter: blur(6px);
+}
+.as-signup-card h6 {
+    color: var(--as-sun, #e5b03a);
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid rgba(212,160,23,0.15);
+}
+.as-signup-card .form-floating input,
+.as-signup-card .form-floating select {
+    background: rgba(20,12,6,0.4);
+    border: 1.5px solid rgba(212,160,23,0.25);
+    color: var(--as-ivory, #fbf6ee);
+    border-radius: 12px;
+}
+.as-signup-card .form-floating input:focus,
+.as-signup-card .form-floating select:focus {
+    border-color: var(--as-gold, #d4a017);
+    box-shadow: 0 0 0 3px rgba(212,160,23,0.2);
+    background: rgba(20,12,6,0.55);
+}
+.as-signup-card .form-floating label { color: rgba(251,246,238,0.7); }
+.as-signup-card .form-floating input::placeholder { color: rgba(251,246,238,0.4); }
+.as-signup-card .form-text { color: rgba(251,246,238,0.5); font-size: 0.8rem; }
+.as-signup-card .invalid-feedback { color: #ff6b6b; }
+.as-bank-search {
+    background: rgba(20,12,6,0.4) !important;
+    border: 1.5px solid rgba(212,160,23,0.25) !important;
+    color: var(--as-ivory, #fbf6ee) !important;
+    border-radius: 12px !important;
+}
+.as-bank-search:focus {
+    border-color: var(--as-gold, #d4a017) !important;
+    box-shadow: 0 0 0 3px rgba(212,160,23,0.2) !important;
+}
+.as-signup-btn {
+    background: linear-gradient(135deg, var(--as-gold, #d4a017), var(--as-ochre, #c98a2d));
+    color: #140c06;
+    font-weight: 800;
+    border: none;
+    border-radius: 14px;
+    padding: 0.9rem 2rem;
+    font-size: 1.05rem;
+    box-shadow: 0 8px 24px rgba(212,160,23,0.35);
+    transition: transform .2s, box-shadow .2s;
+}
+.as-signup-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(212,160,23,0.45); color: #140c06; }
+.as-signup-btn:disabled { opacity: 0.6; transform: none; }
+@media (max-width: 767.98px) {
+    .as-signup-card { padding: 1.1rem 1rem; border-radius: 14px; }
+    .as-signup-btn { width: 100%; }
+}
+</style>
         <div class="auth-card">
             <div class="auth-header">
                 <div class="auth-icon">
@@ -421,7 +453,7 @@
                             </div>
                             <div class="col-12 mb-4">
                                 <section class="delivery-prices" aria-labelledby="delivery-prices-title">
-                                    <div class="delivery-prices__header">
+                                    <div class="delivery-prices__header mb-3">
                                         <div>
                                             <span class="delivery-prices__eyebrow">Delivery setup</span>
                                             <h2 class="delivery-prices__title" id="delivery-prices-title">Base delivery prices</h2>
@@ -430,18 +462,15 @@
                                         <span class="delivery-prices__currency">₦</span>
                                     </div>
                                     <div class="row g-3">
-                                        <div class="col-12">
-                                            <div class="delivery-price-card">
-                                                <div class="delivery-price-card__info">
-                                                    <div class="delivery-price-card__heading">
-                                                        <span class="delivery-price-card__icon" aria-hidden="true"><i class="bi bi-box"></i></span>
-                                                        <span><span class="delivery-price-card__size">Small</span><span class="delivery-price-card__detail">Small items</span></span>
-                                                    </div>
-                                                </div>
+                                        <div class="col-md-4">
+                                            <div class="delivery-price-card delivery-price-card--small">
+                                                <div class="delivery-price-card__icon"><i class="bi bi-box"></i></div>
+                                                <div class="delivery-price-card__size">Small</div>
+                                                <div class="delivery-price-card__detail">Small items</div>
                                                 <div class="delivery-price-card__field">
                                                     <label class="delivery-price-card__label" for="{{ form.base_price.id_for_label }}">Base price</label>
                                                     <div class="input-group delivery-price-input-group">
-                                                        <span class="input-group-text" aria-hidden="true">₦</span>
+                                                        <span class="input-group-text">₦</span>
                                                         {{ form.base_price }}
                                                     </div>
                                                     {% if form.base_price.errors %}<div class="text-danger small mt-2" style="color: #c15a3c;">{{ form.base_price.errors|join:", " }}</div>{% endif %}
@@ -449,18 +478,15 @@
                                                 </div>
                                             </div>
                                         </div>
-                                        <div class="col-12">
-                                            <div class="delivery-price-card">
-                                                <div class="delivery-price-card__info">
-                                                    <div class="delivery-price-card__heading">
-                                                        <span class="delivery-price-card__icon" aria-hidden="true"><i class="bi bi-box-seam"></i></span>
-                                                        <span><span class="delivery-price-card__size">Medium</span><span class="delivery-price-card__detail">Medium-sized items</span></span>
-                                                    </div>
-                                                </div>
+                                        <div class="col-md-4">
+                                            <div class="delivery-price-card delivery-price-card--medium">
+                                                <div class="delivery-price-card__icon"><i class="bi bi-box-seam"></i></div>
+                                                <div class="delivery-price-card__size">Medium</div>
+                                                <div class="delivery-price-card__detail">Medium-sized items</div>
                                                 <div class="delivery-price-card__field">
                                                     <label class="delivery-price-card__label" for="{{ form.base_price_medium.id_for_label }}">Base price</label>
                                                     <div class="input-group delivery-price-input-group">
-                                                        <span class="input-group-text" aria-hidden="true">₦</span>
+                                                        <span class="input-group-text">₦</span>
                                                         {{ form.base_price_medium }}
                                                     </div>
                                                     {% if form.base_price_medium.errors %}<div class="text-danger small mt-2" style="color: #c15a3c;">{{ form.base_price_medium.errors|join:", " }}</div>{% endif %}
@@ -468,18 +494,15 @@
                                                 </div>
                                             </div>
                                         </div>
-                                        <div class="col-12">
-                                            <div class="delivery-price-card">
-                                                <div class="delivery-price-card__info">
-                                                    <div class="delivery-price-card__heading">
-                                                        <span class="delivery-price-card__icon" aria-hidden="true"><i class="bi bi-boxes"></i></span>
-                                                        <span><span class="delivery-price-card__size">Large</span><span class="delivery-price-card__detail">Large or bulky items</span></span>
-                                                    </div>
-                                                </div>
+                                        <div class="col-md-4">
+                                            <div class="delivery-price-card delivery-price-card--large">
+                                                <div class="delivery-price-card__icon"><i class="bi bi-boxes"></i></div>
+                                                <div class="delivery-price-card__size">Large</div>
+                                                <div class="delivery-price-card__detail">Large or bulky items</div>
                                                 <div class="delivery-price-card__field">
                                                     <label class="delivery-price-card__label" for="{{ form.base_price_large.id_for_label }}">Base price</label>
                                                     <div class="input-group delivery-price-input-group">
-                                                        <span class="input-group-text" aria-hidden="true">₦</span>
+                                                        <span class="input-group-text">₦</span>
                                                         {{ form.base_price_large }}
                                                     </div>
                                                     {% if form.base_price_large.errors %}<div class="text-danger small mt-2" style="color: #c15a3c;">{{ form.base_price_large.errors|join:", " }}</div>{% endif %}
@@ -499,19 +522,23 @@
                                 {% if form.bank_name.errors %}<div class="text-danger small mt-1" style="color: #c15a3c;">{{ form.bank_name.errors|join:", " }}</div>{% endif %}
                                 <div class="form-text small text-muted">Bank where you want payouts deposited.</div>
                             </div>
-                            <div class="col-md-6 mb-3">
-                                <div class="form-floating">
-                                    <select name="bank_code" id="{{ form.bank_code.id_for_label }}" class="form-select form-control-lg">
-                                        <option value="">Select bank</option>
-                                        {% for b in banks %}
-                                        <option value="{{ b.code }}" data-bank-name="{{ b.name }}">{{ b.name }}</option>
-                                        {% endfor %}
-                                    </select>
-                                    <label for="{{ form.bank_code.id_for_label }}">Bank</label>
+                                <div class="col-md-6 mb-3">
+                                    <div class="form-floating">
+                                        <input type="text" id="bank_search" class="form-control form-control-lg" placeholder="Search bank..." autocomplete="off">
+                                        <label for="bank_search">Search bank</label>
+                                    </div>
+                                    <div class="form-floating mt-2">
+                                        <select name="bank_code" id="{{ form.bank_code.id_for_label }}" class="form-select form-control-lg">
+                                            <option value="">Select bank</option>
+                                            {% for b in banks %}
+                                            <option value="{{ b.code }}" data-bank-name="{{ b.name }}">{{ b.name }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <label for="{{ form.bank_code.id_for_label }}">Bank</label>
+                                    </div>
+                                    {% if form.bank_code.errors %}<div class="text-danger small mt-1" style="color: #c15a3c;">{{ form.bank_code.errors|join:", " }}</div>{% endif %}
+                                    <div class="form-text small text-muted">Optional bank sort code (helps route payouts faster).</div>
                                 </div>
-                                {% if form.bank_code.errors %}<div class="text-danger small mt-1" style="color: #c15a3c;">{{ form.bank_code.errors|join:", " }}</div>{% endif %}
-                                <div class="form-text small text-muted">Optional bank sort code (helps route payouts faster).</div>
-                            </div>
                             <div class="col-md-6 mb-3">
                                 <div class="form-floating">
                                     {{ form.account_number }}
@@ -710,7 +737,27 @@
 
                     const bankSelect = document.getElementById('{{ form.bank_code.id_for_label }}');
                     const bankNameInput = document.getElementById('{{ form.bank_name.id_for_label }}');
+                    const bankSearch = document.getElementById('bank_search');
                     if (bankSelect && bankNameInput) {
+                        if (bankSearch) {
+                            const opts = Array.from(bankSelect.options).slice(1);
+                            bankSearch.addEventListener('input', function() {
+                                const q = bankSearch.value.toLowerCase().trim();
+                                let visibleCount = 0;
+                                opts.forEach(o => {
+                                    const name = (o.dataset.bankName || o.textContent).toLowerCase();
+                                    const show = (q === '' || name.includes(q));
+                                    o.style.display = show ? '' : 'none';
+                                    if (show) visibleCount++;
+                                });
+                                // auto-open the dropdown to show filtered results
+                                if (q !== '' && visibleCount > 0 && visibleCount <= 20) {
+                                    bankSelect.size = Math.min(visibleCount + 1, 8);
+                                } else {
+                                    bankSelect.size = 1;
+                                }
+                            });
+                        }
                         bankSelect.addEventListener('change', function() {
                             const opt = bankSelect.options[bankSelect.selectedIndex];
                             if (opt && opt.dataset.bankName) bankNameInput.value = opt.dataset.bankName;

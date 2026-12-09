@@ -27,8 +27,10 @@
 
 	<form method="post">
 		{% csrf_token %}
+	<form method="post">
+		{% csrf_token %}
 		{% for field in form %}
-		{% if field.name != 'terms_accepted' %}
+		{% if field.name != 'terms_accepted' and field.name != 'bank_name' and field.name != 'bank_code' %}
 		<div class="mb-3">
 			<label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
 			{{ field }}
@@ -37,6 +39,53 @@
 		</div>
 		{% endif %}
 		{% endfor %}
+
+		<!-- Searchable bank selector -->
+		<div class="mb-3">
+			<label class="form-label" for="bank_search">Bank</label>
+			<input type="text" id="bank_search" class="form-control mb-2" placeholder="Type to search bank name..." autocomplete="off">
+			<select name="bank_code" id="bank_code" class="form-select" required>
+				<option value="">-- Select bank --</option>
+				{% for b in banks %}
+				<option value="{{ b.code }}" data-name="{{ b.name }}" {% if b.code == selected_bank_code %}selected{% endif %}>{{ b.name }}</option>
+				{% endfor %}
+			</select>
+			<input type="hidden" name="bank_name" id="bank_name_hidden" value="{{ form.bank_name.value|default:'' }}">
+			<div class="form-text">Start typing to filter the list, then select your bank.</div>
+			{% for error in form.bank_code.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+			{% for error in form.bank_name.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+		</div>
+
+		<script>
+		(function() {
+			const search = document.getElementById('bank_search');
+			const select = document.getElementById('bank_code');
+			const hidden = document.getElementById('bank_name_hidden');
+			const opts = Array.from(select.options).slice(1);
+			function filter() {
+				const q = search.value.toLowerCase().trim();
+				opts.forEach(o => {
+					const name = (o.dataset.name || o.textContent).toLowerCase();
+					o.style.display = (q === '' || name.includes(q)) ? '' : 'none';
+				});
+				// auto-select first visible match
+				const visible = opts.filter(o => o.style.display !== 'none');
+				if (visible.length === 1) {
+					select.value = visible[0].value;
+					hidden.value = visible[0].dataset.name || visible[0].textContent;
+				}
+			}
+			search.addEventListener('input', filter);
+			select.addEventListener('change', function() {
+				const sel = select.options[select.selectedIndex];
+				hidden.value = sel ? (sel.dataset.name || sel.textContent) : '';
+			});
+			if (select.value) {
+				const sel = select.options[select.selectedIndex];
+				hidden.value = sel ? (sel.dataset.name || sel.textContent) : '';
+			}
+		})();
+		</script>
 
 		{% if can_submit %}
 		<div class="form-check mb-3">

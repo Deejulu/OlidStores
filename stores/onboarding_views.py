@@ -204,12 +204,29 @@ def vendor_application(request):
 				messages.success(request, 'Your application draft has been saved.')
 			return redirect('stores_vendor:application')
 
-	return render(request, 'stores/vendor/application_form.html', {
+	from .utils import get_default_store
+
+	# Cached bank list for the searchable dropdown.
+	from django.core.cache import cache
+	banks = cache.get('paystack_banks_nigeria')
+	if banks is None:
+		try:
+			from paystack.client import PaystackClient
+			from django.conf import settings as _s
+			client = PaystackClient(secret_key=_s.PAYSTACK_SECRET)
+			banks = client.list_banks(country='nigeria', currency='NGN')
+			cache.set('paystack_banks_nigeria', banks, 86400)
+		except Exception:
+			banks = []
+	context = {
 		'form': form,
 		'store': store,
 		'terms_version': VENDOR_TERMS_VERSION,
 		'can_submit': True,
-	})
+		'banks': banks or [],
+		'selected_bank_code': (store.bank_code if store else ''),
+	}
+	return render(request, 'stores/vendor/application_form.html', context)
 
 
 def _correct_payout_details(request, store):

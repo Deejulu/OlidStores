@@ -514,7 +514,7 @@ def store_drilldown(request, store_slug):
 		'needs_attention': needs_attention,
 		'payments': payments,
 		'shop_products': shop_products,
-		'storefront_url': f'/shops/{store.slug}/',
+		'storefront_url': f'/{store.slug}/',
 	})
 
 
