@@ -64,7 +64,7 @@
                 <label class="vc-form-label" for="layout">
                   <i class="bi bi-layout-text-sidebar"></i> Layout
                 </label>
-                <select name="layout" id="layout" class="vc-form-control">
+                <select name="layout" id="layout" class="vc-form-control" onchange="this.form.submit()">
                   {% for value,label in store.LAYOUT_CHOICES %}
                   <option value="{{ value }}" {% if store.layout == value %}selected{% endif %}>{{ label }}</option>
                   {% endfor %}
@@ -76,7 +76,7 @@
                 <label class="vc-form-label" for="shop_font_family">
                   <i class="bi bi-fonts"></i> Shop name font
                 </label>
-                <select name="shop_font_family" id="shop_font_family" class="vc-form-control">
+                <select name="shop_font_family" id="shop_font_family" class="vc-form-control" onchange="this.form.submit()">
                   {% for value,label in store.FONT_FAMILY_CHOICES %}
                   <option value="{{ value }}" {% if store.shop_font_family == value %}selected{% endif %}>{{ label }}</option>
                   {% endfor %}
@@ -87,7 +87,7 @@
                 <label class="vc-form-label" for="shop_font_style">
                   <i class="bi bi-type-bold"></i> Shop name style
                 </label>
-                <select name="shop_font_style" id="shop_font_style" class="vc-form-control">
+                <select name="shop_font_style" id="shop_font_style" class="vc-form-control" onchange="this.form.submit()">
                   {% for value,label in store.FONT_STYLE_CHOICES %}
                   <option value="{{ value }}" {% if store.shop_font_style == value %}selected{% endif %}>{{ label }}</option>
                   {% endfor %}
@@ -100,6 +100,7 @@
             <div id="shopNamePreview" style="padding: 1rem; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc; font-size: 1.5rem; text-align: center;">
               {{ store.name }}
             </div>
+            <div class="small text-muted mt-2 text-center">Current font: {{ store.shop_font_family|default:"Platform default" }} &middot; Style: {{ store.shop_font_style|default:"normal" }}</div>
           </div>
           <p class="small text-muted">
             Your shop name always shows on your products. These are hidden until you
