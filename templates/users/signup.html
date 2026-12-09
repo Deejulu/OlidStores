@@ -76,11 +76,13 @@
     .auth-trust-strip {
         max-width: 460px;
         margin: 1.5rem auto 0;
-        padding: 0 1rem;
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 0.75rem;
+        padding: 1rem 1.5rem 0;
+        display: flex;
+        justify-content: space-around;
+        gap: 0.5rem;
         text-align: center;
+        flex-wrap: wrap;
+        border-top: 1px solid var(--as-sand);
     }
     .auth-trust-item {
         display: flex;
@@ -88,7 +90,10 @@
         align-items: center;
         gap: 0.35rem;
         color: rgba(59,36,18,0.7);
-        font-size: 0.75rem;
+        font-size: 0.72rem;
+        padding: 0.5rem;
+        flex: 1 1 0;
+        min-width: 90px;
     }
     .auth-trust-item i {
         font-size: 1.3rem;
@@ -97,10 +102,13 @@
     .auth-trust-protected {
         max-width: 460px;
         margin: 0.75rem auto 0;
-        padding: 0 1rem;
+        padding: 0 1.5rem 1rem;
         text-align: center;
         font-size: 0.7rem;
         color: rgba(59,36,18,0.45);
+    }
+    @media (max-width: 400px) {
+        .auth-trust-strip { flex-direction: column; align-items: center; }
     }
     .auth-trust-protected i { color: var(--as-gold, #d4a017); }
 
