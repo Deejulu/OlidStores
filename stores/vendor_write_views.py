@@ -526,6 +526,7 @@ def vendor_content(request):
 			store.layout = cleaned['layout']
 		if 'shop_font_family' in cleaned and cleaned['shop_font_family'] in dict(Store.FONT_FAMILY_CHOICES):
 			store.shop_font_family = cleaned['shop_font_family']
+			messages.info(request, f"Font set to {store.shop_font_family}")
 		if 'shop_font_style' in cleaned and cleaned['shop_font_style'] in dict(Store.FONT_STYLE_CHOICES):
 			store.shop_font_style = cleaned['shop_font_style']
 		if 'logo' in request.FILES:
