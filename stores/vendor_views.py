@@ -838,12 +838,11 @@ def vendor_delivery_settings(request):
 			wanted = set(request.POST.getlist('delivery_states'))
 			StoreDeliveryState.objects.filter(store=settings_obj.store).delete()
 			for state_name in wanted:
-				if DeliveryState.objects.filter(name__iexact=state_name, is_active=True).exists():
-					StoreDeliveryState.objects.create(
-						store=settings_obj.store,
-						name=state_name,
-						is_active=True,
-					)
+				StoreDeliveryState.objects.create(
+					store=settings_obj.store,
+					name=state_name,
+					is_active=True,
+				)
 			messages.success(request, 'Saved. Your additional delivery states are updated.')
 			return redirect('stores_vendor:delivery_settings')
 

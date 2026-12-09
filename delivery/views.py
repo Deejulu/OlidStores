@@ -629,15 +629,16 @@ def towns_by_lga_api(request):
 	lga = request.GET.get('lga', '').strip()
 	rows = []
 	if state and lga:
-		rows = list(
-			Town.objects.filter(
-				city__state__iexact=state,
-				lga__lga__iexact=lga,
-				is_active=True,
-				is_reviewed=True,
-				needs_decision=False,
-			).order_by('sort_order', 'name').values_list('name', flat=True)
+		qs = Town.objects.filter(
+			city__state__iexact=state,
+			lga__lga__iexact=lga,
+			is_active=True,
 		)
+		reviewed = qs.filter(is_reviewed=True, needs_decision=False)
+		if reviewed.exists():
+			rows = list(reviewed.order_by('sort_order', 'name').values_list('name', flat=True))
+		else:
+			rows = list(qs.order_by('sort_order', 'name').values_list('name', flat=True))
 	return JsonResponse({'state': state, 'lga': lga, 'towns': rows})
 
 

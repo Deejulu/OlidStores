@@ -95,6 +95,12 @@
               </div>
             </div>
           </div>
+          <div class="vc-form-row">
+            <label class="vc-form-label"><i class="bi bi-eye"></i> Preview</label>
+            <div id="shopNamePreview" style="padding: 1rem; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc; font-size: 1.5rem; text-align: center;">
+              {{ store.name }}
+            </div>
+          </div>
           <p class="small text-muted">
             Your shop name always shows on your products. These are hidden until you
             publish them, and a visitor can see them only when you do.
@@ -189,4 +195,36 @@
     </div>
   </div>
 </div>
+<script>
+(function() {
+  var fontSelect = document.getElementById('shop_font_family');
+  var styleSelect = document.getElementById('shop_font_style');
+  var preview = document.getElementById('shopNamePreview');
+  var storeName = '{{ store.name|escapejs }}';
+
+  function updatePreview() {
+    var font = fontSelect ? fontSelect.value : 'inherit';
+    var style = styleSelect ? styleSelect.value : 'normal';
+    if (preview) {
+      preview.style.fontFamily = (font && font !== 'inherit') ? "'" + font + "', inherit" : 'inherit';
+      preview.style.fontStyle = (style === 'italic') ? 'italic' : 'normal';
+      preview.style.fontWeight = (style === 'bold') ? '700' : '600';
+    }
+    if (font && font !== 'inherit') {
+      var linkId = 'gfont-' + font.replace(/\s+/g, '');
+      if (!document.getElementById(linkId)) {
+        var link = document.createElement('link');
+        link.id = linkId;
+        link.rel = 'stylesheet';
+        link.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(font) + ':wght@400;600;700&display=swap';
+        document.head.appendChild(link);
+      }
+    }
+  }
+
+  if (fontSelect) fontSelect.addEventListener('change', updatePreview);
+  if (styleSelect) styleSelect.addEventListener('change', updatePreview);
+  updatePreview();
+})();
+</script>
 {% endblock %}
