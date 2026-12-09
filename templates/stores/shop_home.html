@@ -4,6 +4,8 @@
 {% block title %}{% if category %}{{ category.name }} &middot; {% endif %}{{ shop.name }}{% endblock %}
 
 {% block extra_css %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 {% if shop.shop_font_family and shop.shop_font_family != 'inherit' %}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family={{ shop.shop_font_family|urlencode }}:wght@400;600;700&display=swap">
 {% endif %}

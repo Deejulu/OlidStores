@@ -44,15 +44,23 @@
 
             <hr class="my-4">
 
-            <div class="vc-form-section">
-              <div class="vc-section-title">
-                <i class="bi bi-palette"></i> Shop branding
-              </div>
+          <div class="vc-form-section">
+            <div class="vc-section-title">
+              <i class="bi bi-palette"></i> Shop branding
+            </div>
 
-              <div class="vc-form-row">
-                <label class="vc-form-label" for="logo">
-                  <i class="bi bi-image"></i> Logo
-                </label>
+            <div class="vc-form-row">
+              <label class="vc-form-label"><i class="bi bi-eye"></i> Preview</label>
+              <div id="shopNamePreview" style="padding: 1rem; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc; font-size: 1.5rem; text-align: center; font-weight: 700;">
+                {{ store.name }}
+              </div>
+              <div class="small text-muted mt-2 text-center">Current font: {{ store.shop_font_family|default:"Platform default" }} &middot; Style: {{ store.shop_font_style|default:"normal" }}</div>
+            </div>
+
+            <div class="vc-form-row">
+              <label class="vc-form-label" for="logo">
+                <i class="bi bi-image"></i> Logo
+              </label>
                 {% if store.logo %}
                 <div class="mb-2"><img src="{{ store.logo.url }}" alt="logo" style="max-height:60px;"></div>
                 {% endif %}
@@ -94,13 +102,6 @@
                 </select>
               </div>
             </div>
-          </div>
-          <div class="vc-form-row">
-            <label class="vc-form-label"><i class="bi bi-eye"></i> Preview</label>
-            <div id="shopNamePreview" style="padding: 1rem; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc; font-size: 1.5rem; text-align: center;">
-              {{ store.name }}
-            </div>
-            <div class="small text-muted mt-2 text-center">Current font: {{ store.shop_font_family|default:"Platform default" }} &middot; Style: {{ store.shop_font_style|default:"normal" }}</div>
           </div>
           <p class="small text-muted">
             Your shop name always shows on your products. These are hidden until you
