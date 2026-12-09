@@ -1776,6 +1776,10 @@ body .main-content .customer-dashboard .cd-card:hover .cd-card-action i { transf
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 0.6rem;
     }
+    body .main-content .customer-dashboard .cd-list--three {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.6rem;
+    }
 
 /* ---- Motion, forced colours --------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {

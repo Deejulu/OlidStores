@@ -625,7 +625,7 @@ shell.
 
 @media (max-width: 768px) {
     .vga-page .vga-vendor-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(2, 1fr);
     }
 }
 
