@@ -11,7 +11,7 @@ A card with no URL is rendered inert with its note, rather than dropped.
 {% endcomment %}
 <div class="row g-2 g-sm-3 g-md-4">
     {% for card in cards %}
-    <div class="col-6 col-md-4 col-lg-3">
+    <div class="col-6">
         {% if card.url %}
         <a href="{{ card.url }}" class="admin-stats-card text-center d-block h-100">
             <div class="stat-icon {{ card.icon_class }}"><i class="fas {{ card.icon }}"></i></div>

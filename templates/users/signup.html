@@ -87,7 +87,7 @@
         flex-direction: column;
         align-items: center;
         gap: 0.35rem;
-        color: rgba(251,246,238,0.7);
+        color: rgba(59,36,18,0.7);
         font-size: 0.75rem;
     }
     .auth-trust-item i {
@@ -100,7 +100,7 @@
         padding: 0 1rem;
         text-align: center;
         font-size: 0.7rem;
-        color: rgba(251,246,238,0.45);
+        color: rgba(59,36,18,0.45);
     }
     .auth-trust-protected i { color: var(--as-gold, #d4a017); }
 
@@ -849,26 +849,26 @@
             <div class="login-link">
                 Already have an account? <a href="{% url 'users:login' %}" class="fw-semibold" style="color: var(--as-clay);">Sign In</a>
             </div>
-        </div>
-    </div>
 
-    <!-- Trust strip (outside card) -->
-    <div class="auth-trust-strip">
-        <div class="auth-trust-item">
-            <i class="bi bi-shop"></i>
-            <span>One account for every shop</span>
+            <!-- Trust strip (inside card) -->
+            <div class="auth-trust-strip">
+                <div class="auth-trust-item">
+                    <i class="bi bi-shop"></i>
+                    <span>One account for every shop</span>
+                </div>
+                <div class="auth-trust-item">
+                    <i class="bi bi-cart3"></i>
+                    <span>One cart, one payment</span>
+                </div>
+                <div class="auth-trust-item">
+                    <i class="bi bi-truck"></i>
+                    <span>Track every order</span>
+                </div>
+            </div>
+            <div class="auth-trust-protected">
+                <i class="bi bi-shield-lock-fill"></i> Your details are protected and never shared without your consent.
+            </div>
         </div>
-        <div class="auth-trust-item">
-            <i class="bi bi-cart3"></i>
-            <span>One cart, one payment</span>
-        </div>
-        <div class="auth-trust-item">
-            <i class="bi bi-truck"></i>
-            <span>Track every order</span>
-        </div>
-    </div>
-    <div class="auth-trust-protected">
-        <i class="bi bi-shield-lock-fill"></i> Your details are protected and never shared without your consent.
     </div>
 </div>
 {% endblock %}

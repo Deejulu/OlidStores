@@ -374,7 +374,7 @@ body .main-content .table > tbody > tr > td.text-end { text-align: right; }
    ========================================================================== */
 body .main-content :is(.admin-profile-page, .orders-page, .payments-page, .account-page, .customer-dashboard) .stats-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+    grid-template-columns: repeat(2, 1fr);
     gap: 0.9rem;
 }
 
