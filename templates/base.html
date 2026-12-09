@@ -1585,6 +1585,7 @@
         function openPanel() {
             isPanelOpen = true;
             panel.classList.add('open');
+            document.body.classList.add('fc-chat-open');
             panel.setAttribute('aria-hidden', 'false');
             fab.setAttribute('aria-expanded', 'true');
             fab.querySelector('i').className = 'bi bi-x-lg';
@@ -1614,6 +1615,7 @@
         function closePanel() {
             isPanelOpen = false;
             panel.classList.remove('open');
+            document.body.classList.remove('fc-chat-open');
             panel.setAttribute('aria-hidden', 'true');
             fab.setAttribute('aria-expanded', 'false');
             fab.querySelector('i').className = 'bi bi-chat-dots-fill';

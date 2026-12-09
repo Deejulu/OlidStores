@@ -114,6 +114,27 @@ class SignupAccountTypeTests(TestCase):
 		self.assertEqual(delivery_settings.base_lga, 'Aba North')
 		self.assertEqual(delivery_settings.base_price, Decimal('500'))
 
+	def test_a_vendor_signup_saves_the_selected_base_town(self):
+		"""The town dropdown is populated by JS, so the server must accept
+		the same reviewed towns as choices on POST. Resetting the choices
+		to the placeholder alone refused every vendor who picked a town."""
+		from delivery.models import DeliveryLocation, DeliveryZone, MajorCity, Town
+		aba_north = DeliveryLocation.objects.filter(state='Abia', lga='Aba North').first()
+		if aba_north is None:
+			zone = DeliveryZone.objects.order_by('pk').first() or DeliveryZone.objects.create(name='Test zone')
+			aba_north = DeliveryLocation.objects.create(state='Abia', lga='Aba North', zone=zone)
+		aba, _ = MajorCity.objects.update_or_create(
+			state='Abia', city='Aba', defaults={'is_reviewed': True},
+		)
+		Town.objects.update_or_create(
+			city=aba, name='Ariaria',
+			defaults={'lga': aba_north, 'is_reviewed': True},
+		)
+		response = self._vendor_signup(base_city='Ariaria')
+		self.assertEqual(response.status_code, 302)
+		delivery_settings = StoreDeliverySettings.objects.get(store=Store.objects.get())
+		self.assertEqual(delivery_settings.base_city, 'Ariaria')
+
 	def test_a_vendors_contact_details_land_on_their_user_record(self):
 		self._vendor_signup()
 		owner = Store.objects.get().owner

@@ -344,9 +344,24 @@ class SignupForm(forms.Form):
         self.fields['base_lga'].choices = [('', 'Select L.G.A.')] + [
             (lga, lga) for lga in sorted(lgas)
         ]
-        # Base town choices start empty; they are populated by JS when the
-        # vendor selects a state / L.G.A. in the signup form.
-        self.fields['base_city'].choices = [('', 'Select town (optional)')]
+        # Base town choices are populated by JS from /delivery/towns/by-lga/
+        # when the vendor selects a state / L.G.A. On POST the same reviewed
+        # towns for the submitted state/LGA must be valid choices, otherwise
+        # every vendor who picks a town is refused at signup.
+        selected_lga = self.data.get(self.add_prefix('base_lga'), '')
+        town_choices = [('', 'Select town (optional)')]
+        if selected_state and selected_lga:
+            from delivery.models import Town
+            town_choices += [
+                (name, name) for name in Town.objects.filter(
+                    city__state__iexact=selected_state,
+                    lga__lga__iexact=selected_lga,
+                    is_active=True,
+                    is_reviewed=True,
+                    needs_decision=False,
+                ).order_by('sort_order', 'name').values_list('name', flat=True)
+            ]
+        self.fields['base_city'].choices = town_choices
 
         questions = SecurityQuestion.objects.all().order_by('question_key')
         choices = [('', '--- Select a question ---')] + [(q.id, q.question_text) for q in questions]
