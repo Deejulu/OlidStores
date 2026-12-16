@@ -384,11 +384,9 @@ class CheckoutCarriesTheSplitTests(TestCase):
 		expected_share = (
 			(Decimal('10000.00') * Decimal('0.90')) + Decimal('2000.00')
 		) / Decimal('12000.00') * Decimal('100')
-		self.assertAlmostEqual(
-			float(subaccounts[0]['share']),
-			float(expected_share.quantize(Decimal('0.01'))),
-			places=2,
-		)
+		# Paystack requires integer share values, so the dynamic split sends
+		# the rounded integer (92), not the exact percentage (91.67).
+		self.assertEqual(subaccounts[0]['share'], int(round(expected_share)))
 
 	def test_checkout_uses_dynamic_split_with_goods_and_delivery(self):
 		"""The checkout view passes the exact basket to the dynamic split."""
