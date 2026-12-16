@@ -157,6 +157,7 @@
         <form method="post" action="">
             {% csrf_token %}
             <input type="hidden" name="theme_color" value="{{ store.theme_color }}">
+            <input type="hidden" name="base_city" value="{{ delivery_settings.base_city }}">
             <div class="dlv-grid">
                 <div>
                     <label class="dlv-label" for="base_state">Base state</label>
