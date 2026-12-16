@@ -15,6 +15,17 @@ django.setup()
 from django.core.management import call_command
 call_command('migrate', '--noinput', verbosity=0)
 
+# Defensive: migration 0019 may be recorded as applied while its column was
+# never actually created (partial migration state). Ensure it exists directly,
+# regardless of what django_migrations says, so the first request won't 500.
+from django.db import connection
+with connection.cursor() as cursor:
+    cursor.execute("""
+        ALTER TABLE stores_store
+        ADD COLUMN IF NOT EXISTS commission_override numeric(5,2) NULL;
+    """)
+
+
 from django.core.wsgi import get_wsgi_application
 app = get_wsgi_application()
 
