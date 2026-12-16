@@ -268,9 +268,9 @@ Uses the shared .vendors-page design system from _vendors_style.html.
             {% if split_is_stale %}
               <span class="v-chip is-danger mt-2">Stale</span>
               <p class="v-fact-note mt-2">
-                Built at {{ store.paystack_split_commission_rate }}% commission but the rate is
-                now {{ current_commission_rate }}%. Charges would pay the vendor the old share.
-                Run "Set up payout" again to rebuild it.
+                Built at {{ store.paystack_split_commission_rate }}% commission but this shop's rate is
+                now {{ effective_commission_rate }}%{% if store.commission_override is not None %} (its own override){% else %} (platform rate){% endif %}.
+                Charges would pay the vendor the old share. Run "Set up payout" again to rebuild it.
               </p>
             {% else %}
               <span class="v-chip is-success mt-2">Current</span>
@@ -281,6 +281,24 @@ Uses the shared .vendors-page design system from _vendors_style.html.
           {% endif %}
         </div>
         <footer class="v-card-footer">
+          <form method="post" action="{% url 'stores_admin:admin_store_commission' store.slug %}" class="v-card-body pb-3">
+            {% csrf_token %}
+            <div class="d-flex gap-2 align-items-end">
+              <div class="flex-grow-1">
+                <label class="form-label small mb-1" for="commission_rate">This shop's commission %</label>
+                <input type="number" name="commission_rate" id="commission_rate" class="form-control form-control-sm"
+                       min="0" max="100" step="0.01"
+                       value="{{ store.commission_override|default_if_none:'' }}"
+                       placeholder="{{ current_commission_rate }} (platform default)">
+                <div class="form-text">
+                  Blank = platform default ({{ current_commission_rate }}%). Current shop rate: {{ effective_commission_rate }}%.
+                  {% if store.commission_override is not None %}This shop has its own rate, so the platform default does not apply to it.{% else %}This shop uses the platform default.{% endif %}
+                </div>
+              </div>
+              <button type="submit" class="btn btn-sm btn-primary">Save commission</button>
+            </div>
+          </form>
+          <div class="p-3 pt-0">
           {% if store.paystack_subaccount_code %}
             <form method="post" action="{% url 'stores_admin:admin_reset_payout' store.slug %}" class="d-inline">
               {% csrf_token %}
@@ -300,6 +318,7 @@ Uses the shared .vendors-page design system from _vendors_style.html.
               Registers the account with Paystack and builds the split that sends their share automatically.
             </p>
           {% endif %}
+          </div>
         </footer>
       </section>
 

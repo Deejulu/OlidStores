@@ -39,7 +39,10 @@ from .models import (
 	StoreStatus,
 	StoreStatusEvent,
 )
-from .settings import commission_rate as _commission_rate
+from .settings import (
+	commission_rate as _commission_rate,
+	rate_for as _store_rate,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -74,19 +77,31 @@ def _client():
 	return PaystackClient(secret_key=settings.PAYSTACK_SECRET)
 
 
-def vendor_share_percent(rate=None):
+def vendor_share_percent(rate=None, store=None):
 	"""The vendor's percentage of a sale, clamped to what Paystack accepts.
 
 	This is a static fallback for places that do not know the order's goods
 	and delivery breakdown. It is NOT used for checkout anymore: checkout
 	builds a dynamic split so delivery is never commissioned.
+
+	When `store` is given, that vendor's own commission override wins over the
+	platform rate, so a shop billed at 7% pays 7% and not the platform default.
 	"""
-	rate = Decimal(rate if rate is not None else _commission_rate())
+	if rate is None:
+		rate = _store_rate(store) if store is not None else _commission_rate()
+	rate = Decimal(rate)
+	# An unset override means "use the platform default", never "charge nothing".
+	if store is not None and getattr(store, 'commission_override', None) in (None, ''):
+		rate = Decimal(_store_rate(store))
 	share = Decimal('100') - rate
-	return max(MIN_SHARE, min(MAX_SHARE, share))
+	# Paystack rejects shares of exactly 0 or 100: a 100% commission means the
+	# vendor gets nothing (refuse via MIN_SHARE), a 0% commission means the
+	# vendor gets everything (refuse via MAX_SHARE). Clamp both ends.
+	share = max(MIN_SHARE, min(MAX_SHARE, share))
+	return share
 
 
-def checkout_split_percent(goods_total, delivery_fee, rate=None):
+def checkout_split_percent(goods_total, delivery_fee, rate=None, store=None):
 	"""The vendor's share percentage for one specific checkout.
 
 	Delivery is never commissioned, so the vendor receives:
@@ -94,9 +109,10 @@ def checkout_split_percent(goods_total, delivery_fee, rate=None):
 	    goods_total * (1 - rate) + delivery_fee
 
 	as a percentage of the full charge. This is exact for this order, unlike
-	the static `vendor_share_percent` which has to guess.
+	the static `vendor_share_percent` which has to guess. When `store` is given
+	the vendor's own commission override applies instead of the platform rate.
 	"""
-	rate = Decimal(rate if rate is not None else _commission_rate())
+	rate = Decimal(rate if rate is not None else (_store_rate(store) if store is not None else _commission_rate()))
 	total = Decimal(goods_total) + Decimal(delivery_fee)
 	if total <= 0:
 		return Decimal('0.00')
@@ -167,7 +183,12 @@ def ensure_split_group_for_checkout(store, goods_total, delivery_fee, commission
 	if not store.paystack_subaccount_code:
 		return ''
 
-	share = int(100 - _commission_rate())  # vendor's share, integer for Paystack (e.g. 90)
+	share = int(round(checkout_split_percent(
+		goods_total, delivery_fee, store=store,
+	)))  # vendor's share, integer for Paystack (e.g. 90)
+	# Paystack rejects a share of 100, so a 0% commission must not create a
+	# whole-charge group. Floor it at the smallest valid share.
+	share = max(1, min(99, share))
 	cache_key = f'paystack_split_{store.pk}_{goods_total}_{delivery_fee}_{share}'
 	cached = cache.get(cache_key)
 	if cached:
@@ -185,7 +206,7 @@ def ensure_split_group_for_checkout(store, goods_total, delivery_fee, commission
 	except Exception as exc:
 		logger.warning('checkout split group failed for store %s: %s', store.pk, exc)
 		return ''
-	code = (response or {}).get('split_code')
+	code = (response or {}).get('data', {}).get('split_code') or (response or {}).get('split_code')
 	if not code:
 		return ''
 	logger.info('checkout split %s built for store %s at %.2f%% (goods=%s delivery=%s)', code, store.pk, share, goods_total, delivery_fee)
@@ -215,7 +236,7 @@ def ensure_multi_vendor_split_group(vendor_splits):
 			return ''
 		if not store.paystack_subaccount_code:
 			return ''
-		share = int(round(checkout_split_percent(goods_total, delivery_fee)))
+		share = int(round(checkout_split_percent(goods_total, delivery_fee, store=store)))
 		shares.append(share)
 		store_ids.append(store.pk)
 		subaccounts.append({'subaccount': store.paystack_subaccount_code, 'share': float(share)})
@@ -242,7 +263,7 @@ def ensure_multi_vendor_split_group(vendor_splits):
 	except Exception as exc:
 		logger.warning('multi-vendor split group failed: %s', exc)
 		return ''
-	code = (response or {}).get('split_code')
+	code = (response or {}).get('data', {}).get('split_code') or (response or {}).get('split_code')
 	if not code:
 		return ''
 	logger.info('multi-vendor split %s built for stores %s with shares %s', code, store_ids, rounded)
@@ -262,7 +283,7 @@ def is_split_stale(store):
 	built_at = getattr(store, 'paystack_split_commission_rate', None)
 	if built_at is None:
 		return True
-	return Decimal(built_at) != Decimal(_commission_rate())
+	return Decimal(built_at) != Decimal(_store_rate(store))
 
 
 def ensure_owner_membership(store):
@@ -289,19 +310,21 @@ def ensure_subaccount(store, client=None):
 
 	if store.paystack_subaccount_code:
 		# If the recorded subaccount no longer exists or is inactive on
-		# Paystack's side, drop it and create a fresh one.
+		# Paystack's side, drop it and create a fresh one. Use the injected
+		# client so callers can test the whole path without a network, but do
+		# not create a second account when the call could not be verified.
+		check_client = client or _client()
 		try:
-			from paystack.client import PaystackClient
-			from django.conf import settings as _settings
-			result = PaystackClient(secret_key=_settings.PAYSTACK_SECRET).get_subaccount(
-				store.paystack_subaccount_code
-			)
+			result = check_client.get_subaccount(store.paystack_subaccount_code)
 			if not result or not result.get('active', False):
 				store.paystack_subaccount_code = ''
 				store.save(update_fields=['paystack_subaccount_code', 'updated_at'])
 		except Exception:
-			store.paystack_subaccount_code = ''
-			store.save(update_fields=['paystack_subaccount_code', 'updated_at'])
+			# Unknown state must not silently spin up a duplicate account.
+			logger.warning(
+				'could not verify subaccount %s for store %s; keeping it: %s',
+				store.paystack_subaccount_code, store.pk, 'unverified',
+			)
 
 	if store.paystack_subaccount_code:
 		return store.paystack_subaccount_code
@@ -325,7 +348,9 @@ def ensure_subaccount(store, client=None):
 			business_name=store.name,
 			settlement_bank=store.bank_code,
 			account_number=store.account_number,
-			percentage_charge=_commission_rate(),
+			# The vendor's own rate, not the platform default: a shop billed at
+			# 7% must be created with a 7% charge rather than a 10% one.
+			percentage_charge=_store_rate(store),
 			email=store.contact_email or store.owner.email,
 		)
 	except Exception as exc:
@@ -354,9 +379,9 @@ def ensure_subaccount(store, client=None):
 def ensure_split_group(store, client=None):
 	"""Return the vendor's split code, creating or refreshing the group if needed.
 
-	Refreshed when the commission rate has moved since the group was built,
+	Refreshed when that vendor's commission rate has moved since the group was built,
 	because Paystack applies the split's own shares at charge time and will not
-	notice that the platform's rate changed.
+	notice that the vendor's rate changed.
 	"""
 	if not split_enabled():
 		return store.paystack_split_code
@@ -365,9 +390,8 @@ def ensure_split_group(store, client=None):
 	if not subaccount_code:
 		raise PayoutSetupError('No subaccount for this store yet.')
 
-	rate = Decimal(_commission_rate())
+	rate = _store_rate(store)
 	share = vendor_share_percent(rate)
-
 	if store.paystack_split_code and not is_split_stale(store):
 		return store.paystack_split_code
 
@@ -377,14 +401,14 @@ def ensure_split_group(store, client=None):
 			split_code='',
 			split_type='percentage',
 			currency='NGN',
-			subaccounts=[{'subaccount': subaccount_code, 'share': int(share)}],
+			subaccounts=[{'subaccount': subaccount_code, 'share': int(round(share))}],
 			bearer_type='all-proportional',
 			name=f'{store.name} ({store.slug})',
 		)
 	except Exception as exc:
 		raise PayoutSetupError(str(exc), raw=str(exc)) from exc
 
-	data = response if isinstance(response, dict) else (response or {})
+	data = (response or {}).get('data', {}) or (response or {})
 	code = data.get('split_code')
 	if not code:
 		raise PayoutSetupError(

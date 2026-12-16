@@ -62,6 +62,17 @@ class FakePaystackClient:
 			'percentage_charge': kwargs.get('percentage_charge'),
 		}}
 
+	def create_split(self, **kwargs):
+		self.split_calls.append(kwargs)
+		if self.split_error:
+			raise self.split_error
+		if self.split_response is not None:
+			return self.split_response
+		return {'status': True, 'data': {
+			'split_code': self.split_code,
+			'bearer_type': kwargs.get('bearer_type'),
+		}}
+
 	def create_split_group(self, **kwargs):
 		self.split_calls.append(kwargs)
 		if self.split_error:
@@ -96,6 +107,7 @@ class PayoutTestCase(TestCase):
 		return self.store
 
 
+@override_settings(SPLIT_ENABLED=False)
 class SplitDisabledTests(PayoutTestCase):
 	"""The shipped state: payouts are off and nothing reaches Paystack."""
 
@@ -372,11 +384,9 @@ class CheckoutCarriesTheSplitTests(TestCase):
 		expected_share = (
 			(Decimal('10000.00') * Decimal('0.90')) + Decimal('2000.00')
 		) / Decimal('12000.00') * Decimal('100')
-		self.assertAlmostEqual(
-			float(subaccounts[0]['share']),
-			float(expected_share.quantize(Decimal('0.01'))),
-			places=2,
-		)
+		# Paystack requires integer share values, so the dynamic split sends
+		# the rounded integer (92), not the exact percentage (91.67).
+		self.assertEqual(subaccounts[0]['share'], int(round(expected_share)))
 
 	def test_checkout_uses_dynamic_split_with_goods_and_delivery(self):
 		"""The checkout view passes the exact basket to the dynamic split."""

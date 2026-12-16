@@ -28,6 +28,7 @@ admin_patterns = [
 	path('admin/stores/<slug:store_slug>/status/', admin_views.store_status_change, name='admin_store_status'),
 	path('admin/stores/<slug:store_slug>/view-as/', admin_views.view_as_vendor, name='admin_view_as'),
 	path('admin/stores/<slug:store_slug>/setup-payout/', admin_views.store_setup_payout, name='admin_setup_payout'),
+	path('admin/stores/<slug:store_slug>/commission/', admin_views.store_set_commission, name='admin_store_commission'),
 	path('admin/stores/<slug:store_slug>/reset-payout/', admin_views.store_reset_payout, name='admin_reset_payout'),
 	path('admin/commission/', admin_views.admin_commission_settings, name='admin_commission'),
 	path('admin/activity/', activity_views.platform_activity, name='admin_activity'),

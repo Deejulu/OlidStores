@@ -70,6 +70,7 @@
 						<td class="v-num">&#8358;{{ row.paid_out|floatformat:2 }}</td>
 						<td class="v-num {% if row.outstanding > 0 %}text-success{% elif row.outstanding < 0 %}text-danger{% endif %}">
 							&#8358;{{ row.outstanding|floatformat:2 }}
+						<td>{{ row.commission_rate }}%</td>
 						</td>
 						<td>
 							{% if row.last_payout_at %}

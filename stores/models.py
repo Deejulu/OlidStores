@@ -3,7 +3,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
-from django.core.validators import MinValueValidator
+from django.core.validators import MinValueValidator, MaxValueValidator
 from django.utils.text import slugify
 
 from .storage import private_document_storage
@@ -147,6 +147,15 @@ class Store(models.Model):
 	# a silent under-payment, so it is recorded and checked rather than assumed.
 	paystack_split_commission_rate = models.DecimalField(
 		max_digits=5, decimal_places=2, null=True, blank=True,
+	)
+	# This vendor's own commission override. NULL inherits the platform rate,
+	# so most vendors stay on the single global rate and only the ones an
+	# operator chose explicitly differ.
+	commission_override = models.DecimalField(
+		max_digits=5, decimal_places=2, null=True, blank=True,
+		validators=[MinValueValidator(0), MaxValueValidator(100)],
+		help_text='Leave blank to use the platform commission rate. Otherwise the '
+		          'platform takes this percentage of goods value instead.',
 	)
 	payout_verified_at = models.DateTimeField(null=True, blank=True)
 	payout_verification_error = models.TextField(blank=True, default='')

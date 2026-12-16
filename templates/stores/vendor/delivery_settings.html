@@ -177,19 +177,19 @@
                 </div>
                 <div>
                     <label class="dlv-label" for="base_price">Base price (Small item)</label>
-                    <input type="number" name="base_price" id="base_price" class="dlv-input" step="50" min="0" value="{{ delivery_settings.base_price|floatformat:0 }}">
+                    <input type="number" name="base_price" id="base_price" class="dlv-input" step="any" min="0" value="{{ delivery_settings.base_price|floatformat:0 }}">
                 </div>
                 <div>
                     <label class="dlv-label" for="base_price_medium">Base price (Medium item)</label>
-                    <input type="number" name="base_price_medium" id="base_price_medium" class="dlv-input" step="50" min="0" value="{{ delivery_settings.base_price_medium|floatformat:0|default:'' }}">
+                    <input type="number" name="base_price_medium" id="base_price_medium" class="dlv-input" step="any" min="0" value="{{ delivery_settings.base_price_medium|floatformat:0|default:'' }}">
                 </div>
                 <div>
                     <label class="dlv-label" for="base_price_large">Base price (Large item)</label>
-                    <input type="number" name="base_price_large" id="base_price_large" class="dlv-input" step="50" min="0" value="{{ delivery_settings.base_price_large|floatformat:0|default:'' }}">
+                    <input type="number" name="base_price_large" id="base_price_large" class="dlv-input" step="any" min="0" value="{{ delivery_settings.base_price_large|floatformat:0|default:'' }}">
                 </div>
                 <div>
                     <label class="dlv-label" for="rounding_step">Round to nearest</label>
-                    <input type="number" name="rounding_step" id="rounding_step" class="dlv-input" step="10" min="1" value="{{ delivery_settings.rounding_step|floatformat:0 }}">
+                    <input type="number" name="rounding_step" id="rounding_step" class="dlv-input" step="any" min="1" value="{{ delivery_settings.rounding_step|floatformat:0 }}">
                 </div>
             </div>
 

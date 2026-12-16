@@ -263,7 +263,8 @@ def ledger_for(store, commission_rate=None):
 	if store is None:
 		raise ValueError('ledger_for() needs an explicit store.')
 	if commission_rate is None:
-		commission_rate = current_commission_rate()
+		# Per-vendor override first, platform rate as the default.
+		commission_rate = current_commission_rate_for(store)
 
 	orders = (
 		Order.objects
@@ -290,6 +291,16 @@ def current_commission_rate():
 	"""
 	from .settings import commission_rate
 	return commission_rate()
+
+
+def current_commission_rate_for(store):
+	"""The rate that applies to one store: its override, else the platform rate.
+
+	Used by ledgers and payouts so a shop billed at 7% is settled at 7% even
+	while another vendor sits on the platform default.
+	"""
+	from .settings import rate_for
+	return rate_for(store)
 
 
 def ledger_lines_for_store(store, commission_rate=None, limit=None):

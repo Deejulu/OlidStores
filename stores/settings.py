@@ -40,6 +40,39 @@ def commission_rate():
 	return rate
 
 
+def rate_for(store):
+	"""The commission that applies to one store.
+
+	An explicit vendor override wins; otherwise the platform rate applies. The
+	value is a Decimal percent, or None when the store has no usable rate yet.
+	"""
+	if store is None:
+		return commission_rate()
+	override = getattr(store, 'commission_override', None)
+	if override is not None and override != '':
+		return Decimal(override)
+	platform = commission_rate()
+	# Never hand out a None to callers that subtract from 100: an unset rate is 0,
+	# which becomes a 100% split. A missing setting must be visible, not silent.
+	if platform is None:
+		raise ValueError('No commission rate is configured for this platform.')
+	return platform
+
+
+def rate_for_many(stores):
+	"""Rates for a queryset, grouped by source so admin lists need no per-row hits."""
+	overrides = {
+		store.pk: store.commission_override
+		for store in stores
+		if getattr(store, 'commission_override', None) not in (None, '')
+	}
+	platform = commission_rate()
+	return {
+		store.pk: Decimal(overrides.get(store.pk) if store.pk in overrides else platform)
+		for store in stores
+	}
+
+
 def set_commission_rate(value):
 	"""Set the global commission and drop the cached copy."""
 	rate = Decimal(value)
