@@ -58,6 +58,7 @@ from .payouts import (
 from .scopes import vendor_mode_enabled, vendor_store_for
 from .utils import get_default_store
 from .settings import commission_rate, set_commission_rate
+from .ledger import current_commission_rate_for
 
 
 from orders.models import Order
@@ -259,6 +260,8 @@ def payouts_dashboard(request):
 			'split_is_stale': is_split_stale(store),
 			'has_subaccount': bool(store.paystack_subaccount_code),
 			'has_split_code': bool(store.paystack_split_code),
+			'commission_rate': current_commission_rate_for(store),
+			'commission_override': store.commission_override,
 		})
 
 	context = {
@@ -294,6 +297,7 @@ def store_payouts(request, store_slug):
 		'query': query,
 		'split_is_stale': is_split_stale(store),
 		'current_commission_rate': commission_rate(),
+		'effective_commission_rate': current_commission_rate_for(store),
 		'payouts_wired': payout_split_enabled(),
 	})
 	return render(request, 'stores/admin/store_payouts.html', context)
@@ -489,6 +493,7 @@ def store_drilldown(request, store_slug):
 		'memberships': StoreMembership.objects.filter(store=store).select_related('user'),
 		'split_is_stale': is_split_stale(store),
 		'current_commission_rate': commission_rate(),
+		'effective_commission_rate': current_commission_rate_for(store),
 		'payouts_wired': payout_split_enabled(),
 
 		# Vendor delivery coverage (states beyond base + covered LGAs/towns)
@@ -657,6 +662,63 @@ def store_reset_payout(request, store_slug):
 	return redirect('stores_admin:admin_store', store.slug)
 	
 	
+@superuser_required
+@require_POST
+def store_set_commission(request, store_slug):
+	"""Set this shop's own commission and rebuild its payout if needed.
+
+	Blank clears the override and falls back to the platform rate. When the
+	value differs from what the split group was built at, the group is rebuilt
+	so the vendor's share on Paystack matches the rate they are billed at
+	instead of silently paying the old one.
+	"""
+	store = get_object_or_404(Store, slug=store_slug)
+
+	raw = (request.POST.get('commission_rate') or '').strip()
+	if raw == '':
+		store.commission_override = None
+	else:
+		try:
+			rate = set_commission_rate(raw)
+		except Exception:
+			messages.error(request, 'Commission must be a number between 0 and 100.')
+			return redirect('stores_admin:admin_store', store.slug)
+		store.commission_override = rate
+
+	save_fields = ['commission_override', 'updated_at']
+	store.save(update_fields=save_fields)
+
+	messages.success(
+		request,
+		f'Commission for {store.name} set to '
+		f'{store.commission_override if store.commission_override is not None else "the platform default"}.',
+	)
+
+	if not payout_split_enabled():
+		return redirect('stores_admin:admin_store', store.slug)
+
+	if store.paystack_split_code and is_split_stale(store):
+		try:
+			setup_payout(store)
+			messages.success(
+				request,
+				f'{store.name}\'s split group was rebuilt at '
+				f'{current_commission_rate_for(store)}%.',
+			)
+		except PayoutSetupError as exc:
+			messages.error(
+				request,
+				f'Commission saved, but the split group could not be rebuilt: {exc.message}',
+			)
+	elif not store.paystack_split_code:
+		messages.info(
+			request,
+			'No split group yet, so nothing to rebuild. Use "Set up payout" when you are ready.',
+		)
+
+	return redirect('stores_admin:admin_store', store.slug)
+
+
 def store_setup_payout(request, store_slug):
 	"""Wire the vendor's payout: subaccount, then split group.
 
