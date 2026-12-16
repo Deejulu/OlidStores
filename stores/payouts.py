@@ -94,10 +94,10 @@ def vendor_share_percent(rate=None, store=None):
 	if store is not None and getattr(store, 'commission_override', None) in (None, ''):
 		rate = Decimal(_store_rate(store))
 	share = Decimal('100') - rate
-	# A 0% commission must not produce a 100% subaccount: Paystack rejects a
-	# share of exactly 100 and would quietly fall back to a split that pays the
-	# whole charge to the platform. Clamp it to the largest valid share.
-	share = min(MAX_SHARE, share)
+	# Paystack rejects shares of exactly 0 or 100: a 100% commission means the
+	# vendor gets nothing (refuse via MIN_SHARE), a 0% commission means the
+	# vendor gets everything (refuse via MAX_SHARE). Clamp both ends.
+	share = max(MIN_SHARE, min(MAX_SHARE, share))
 	return share
 
 
@@ -206,7 +206,7 @@ def ensure_split_group_for_checkout(store, goods_total, delivery_fee, commission
 	except Exception as exc:
 		logger.warning('checkout split group failed for store %s: %s', store.pk, exc)
 		return ''
-	code = (response or {}).get('split_code')
+	code = (response or {}).get('data', {}).get('split_code') or (response or {}).get('split_code')
 	if not code:
 		return ''
 	logger.info('checkout split %s built for store %s at %.2f%% (goods=%s delivery=%s)', code, store.pk, share, goods_total, delivery_fee)
@@ -263,7 +263,7 @@ def ensure_multi_vendor_split_group(vendor_splits):
 	except Exception as exc:
 		logger.warning('multi-vendor split group failed: %s', exc)
 		return ''
-	code = (response or {}).get('split_code')
+	code = (response or {}).get('data', {}).get('split_code') or (response or {}).get('split_code')
 	if not code:
 		return ''
 	logger.info('multi-vendor split %s built for stores %s with shares %s', code, store_ids, rounded)
@@ -408,7 +408,7 @@ def ensure_split_group(store, client=None):
 	except Exception as exc:
 		raise PayoutSetupError(str(exc), raw=str(exc)) from exc
 
-	data = response if isinstance(response, dict) else (response or {})
+	data = (response or {}).get('data', {}) or (response or {})
 	code = data.get('split_code')
 	if not code:
 		raise PayoutSetupError(

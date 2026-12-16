@@ -62,6 +62,17 @@ class FakePaystackClient:
 			'percentage_charge': kwargs.get('percentage_charge'),
 		}}
 
+	def create_split(self, **kwargs):
+		self.split_calls.append(kwargs)
+		if self.split_error:
+			raise self.split_error
+		if self.split_response is not None:
+			return self.split_response
+		return {'status': True, 'data': {
+			'split_code': self.split_code,
+			'bearer_type': kwargs.get('bearer_type'),
+		}}
+
 	def create_split_group(self, **kwargs):
 		self.split_calls.append(kwargs)
 		if self.split_error:
@@ -96,6 +107,7 @@ class PayoutTestCase(TestCase):
 		return self.store
 
 
+@override_settings(SPLIT_ENABLED=False)
 class SplitDisabledTests(PayoutTestCase):
 	"""The shipped state: payouts are off and nothing reaches Paystack."""
 
