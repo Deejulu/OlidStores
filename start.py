@@ -9,6 +9,13 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "e_stores.settings")
 import django
 django.setup()
 
+# Apply any pending migrations on every start so new columns exist before the
+# first request. This is the safety net for services whose dashboard-configured
+# build/start commands do not run `migrate` (Render dashboard settings override
+# render.yaml for existing services).
+from django.core.management import call_command
+call_command('migrate', '--noinput', verbosity=0)
+
 from django.core.wsgi import get_wsgi_application
 app = get_wsgi_application()
 
