@@ -962,11 +962,11 @@ def vendor_delivery_settings(request):
 			)
 			return redirect('stores_vendor:delivery_settings')
 		else:
-            settings_obj.base_state = base_state
-            settings_obj.base_lga = base_lga
-            if base_city:
-                settings_obj.base_city = base_city
-            settings_obj.base_price = base_price
+			settings_obj.base_state = base_state
+			settings_obj.base_lga = base_lga
+			if base_city:
+				settings_obj.base_city = base_city
+			settings_obj.base_price = base_price
 			settings_obj.base_price_medium = base_price_medium
 			settings_obj.base_price_large = base_price_large
 			settings_obj.rounding_step = rounding
