@@ -10,11 +10,6 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "e_stores.settings")
 import django
 django.setup()
 
-# Apply any pending migrations so new columns exist before the first request.
-# Render's port scan waits for an open port, so this must complete quickly.
-from django.core.management import call_command
-call_command('migrate', '--noinput', verbosity=0)
-
 from django.core.wsgi import get_wsgi_application
 app = get_wsgi_application()
 
