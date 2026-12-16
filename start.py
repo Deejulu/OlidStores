@@ -12,18 +12,26 @@ django.setup()
 
 # Run pending migrations before the server accepts requests. Render's build
 # command already ran migrate, so this is normally a fast no-op on deploy.
+# Do NOT let a migration timeout/failure prevent the server from starting.
 from django.core.management import call_command
-call_command('migrate', '--noinput', verbosity=0)
+try:
+    call_command('migrate', '--noinput', verbosity=0)
+except Exception as exc:
+    print(f"[start] migrate failed (continuing): {exc}", flush=True)
 
 # Defensive: migration 0019 may be recorded as applied while its column was
 # never actually created (partial migration state). Ensure it exists directly,
 # regardless of what django_migrations says, so the first request won't 500.
-from django.db import connection
-with connection.cursor() as cursor:
-    cursor.execute("""
-        ALTER TABLE stores_store
-        ADD COLUMN IF NOT EXISTS commission_override numeric(5,2) NULL;
-    """)
+try:
+    from django.db import connection
+    with connection.cursor() as cursor:
+        cursor.execute("""
+            ALTER TABLE stores_store
+            ADD COLUMN IF NOT EXISTS commission_override numeric(5,2) NULL;
+        """)
+    print("[start] commission_override column ensured", flush=True)
+except Exception as exc:
+    print(f"[start] commission_override column check failed (continuing): {exc}", flush=True)
 
 
 from django.core.wsgi import get_wsgi_application
