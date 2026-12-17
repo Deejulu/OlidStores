@@ -35,6 +35,16 @@ def _run_migrate():
     except Exception as exc:
         print(f"[start] migrate failed (continuing): {exc}", flush=True)
 
+    # Seed Nigeria towns on live if missing (Render dashboard build may skip it).
+    try:
+        from delivery.models import Town
+        if not Town.objects.exists():
+            from django.core.management import call_command
+            call_command('seed_nigeria_towns')
+            print("[start] seed_nigeria_towns completed", flush=True)
+    except Exception as exc:
+        print(f"[start] seed_nigeria_towns failed (continuing): {exc}", flush=True)
+
 threading.Thread(target=_run_migrate, daemon=True).start()
 
 
