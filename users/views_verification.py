@@ -135,6 +135,13 @@ def signup(request):
             request.session['credentials_password'] = raw_password
             
             login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+            try:
+                from stores.models import Store, StoreStatus
+                draft = Store.objects.filter(owner=user, status=StoreStatus.DRAFT).order_by('-created_at').first()
+                if draft:
+                    request.session['show_draft_vendor_popup'] = draft.name
+            except Exception:
+                pass
             return redirect('users:credentials_download')
         else:
             import logging

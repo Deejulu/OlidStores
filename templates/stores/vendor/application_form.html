@@ -1,116 +1,266 @@
 {% extends "base.html" %}
 {% block title %}{% if payout_retry %}Correct payout details{% else %}Vendor application{% endif %}{% endblock %}
 {% block content %}
-<div class="container py-4" style="max-width: 760px;">
-	<h1 class="h3">{% if payout_retry %}Correct payout details{% else %}Open your shop{% endif %}</h1>
-	<p class="text-muted">
-		{% if payout_retry %}
-			Update the bank details Paystack could not verify. Your shop remains private while verification is retried.
-		{% else %}
-			Save a draft while you prepare your business and payout details, then submit it for platform review.
+<style>
+.va-wrap{max-width:980px;margin:0 auto;padding:1.5rem 1rem 3rem}
+.va-hero{background:linear-gradient(135deg,#1f2937 0%,#3a2a12 55%,#6b4f1d 100%);color:#fff;border-radius:20px;padding:2rem 1.75rem;margin-bottom:1.25rem;box-shadow:0 10px 30px rgba(31,41,55,.18)}
+.va-hero h1{font-size:1.75rem;font-weight:800;margin:0 0 .35rem;color:#fff}
+.va-hero p{margin:0;color:rgba(255,255,255,.86);max-width:720px}
+.va-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.85rem;margin:1.25rem 0 0}
+.va-step{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:.9rem .95rem}
+.va-step-num{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:999px;background:#D4AF37;color:#1f2937;font-weight:800;font-size:.8rem;margin-bottom:.45rem}
+.va-step strong{display:block;font-size:.92rem;margin-bottom:.15rem}
+.va-step span{display:block;font-size:.78rem;color:rgba(255,255,255,.8);line-height:1.45}
+.va-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,.9fr);gap:1.1rem;align-items:start}
+.va-card{background:#fff;border:1px solid #e5e7eb;border-radius:16px;box-shadow:0 4px 16px rgba(0,0,0,.04);overflow:hidden}
+.va-card-head{padding:1rem 1.2rem;border-bottom:1px solid #f0f0ee;background:#fcfcfa}
+.va-card-head h2{margin:0;font-size:1rem;font-weight:800;color:#1f2937}
+.va-card-head p{margin:.2rem 0 0;font-size:.84rem;color:#6b7280}
+.va-card-body{padding:1.2rem}
+.va-section{margin-bottom:1.25rem;padding-bottom:1.25rem;border-bottom:1px solid #f0f0ee}
+.va-section:last-child{margin-bottom:0;padding-bottom:0;border-bottom:0}
+.va-section-title{font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.7px;color:#8a6a1f;margin:0 0 .85rem}
+.va-field{margin-bottom:1rem}
+.va-field label,.va-field .form-label{display:block;font-weight:700;font-size:.86rem;color:#374151;margin-bottom:.35rem}
+.va-field input[type="text"],.va-field input[type="email"],.va-field input[type="tel"],.va-field input:not([type="checkbox"]),.va-field select,.va-field textarea{width:100%;padding:.72rem .85rem;border:1.5px solid #e5e7eb;border-radius:10px;font-size:.92rem;background:#fff;transition:border-color .15s,box-shadow .15s}
+.va-field input:focus,.va-field select:focus,.va-field textarea:focus{outline:none;border-color:#D4AF37;box-shadow:0 0 0 3px rgba(212,175,55,.14)}
+.va-field .form-text,.va-help{font-size:.78rem;color:#6b7280;margin-top:.35rem;line-height:1.45}
+.va-check{display:flex;gap:.7rem;align-items:flex-start;padding:1rem;border:1px solid #eadfb8;background:#fffaf0;border-radius:12px}
+.va-check input{margin-top:.2rem;accent-color:#B8860B}
+.va-check label{margin:0;font-size:.9rem;color:#374151;line-height:1.5}
+.va-actions{display:flex;flex-wrap:wrap;gap:.65rem;align-items:center;margin-top:1.25rem;padding-top:1.1rem;border-top:1px solid #f0f0ee}
+.va-side-card{position:sticky;top:1rem}
+.va-checklist{list-style:none;padding:0;margin:0}
+.va-checklist li{display:flex;gap:.7rem;padding:.75rem 0;border-bottom:1px solid #f3f4f6;font-size:.86rem;color:#4b5563;line-height:1.45}
+.va-checklist li:last-child{border-bottom:0;padding-bottom:0}
+.va-dot{width:10px;height:10px;border-radius:999px;background:#D4AF37;flex:0 0 10px;margin-top:.35rem}
+.va-note{background:#f8fafc;border:1px solid #e5e7eb;border-radius:12px;padding:.9rem 1rem;font-size:.82rem;color:#4b5563;line-height:1.55}
+.va-note strong{color:#1f2937}
+.va-alert-link{font-weight:700}
+@media (max-width: 900px){.va-grid{grid-template-columns:1fr}.va-side-card{position:static}}
+@media (max-width: 700px){.va-steps{grid-template-columns:1fr}.va-hero{padding:1.35rem 1.1rem}.va-hero h1{font-size:1.45rem}}
+</style>
+
+<div class="va-wrap">
+	<div class="va-hero">
+		<h1>{% if payout_retry %}Correct payout details{% else %}Open your shop{% endif %}</h1>
+		<p>
+			{% if payout_retry %}
+				Update the bank details Paystack could not verify. Your shop remains private while verification is retried.
+			{% else %}
+				Complete your shop details, set up delivery, then submit for review. You can save a draft and finish later.
+			{% endif %}
+		</p>
+		{% if not payout_retry %}
+		<div class="va-steps" aria-label="Setup steps">
+			<div class="va-step"><div class="va-step-num">1</div><strong>Shop details</strong><span>Tell customers who you are and how to reach you.</span></div>
+			<div class="va-step"><div class="va-step-num">2</div><strong>Delivery setup</strong><span>Set your base location and where you deliver.</span></div>
+			<div class="va-step"><div class="va-step-num">3</div><strong>Submit for review</strong><span>Accept terms and send your application for approval.</span></div>
+		</div>
 		{% endif %}
-	</p>
+	</div>
 
 	{% if payout_error %}
-	<div class="alert alert-danger"><strong>Verification issue:</strong> {{ payout_error }}</div>
+	<div class="alert alert-danger mb-3"><strong>Verification issue:</strong> {{ payout_error }}</div>
 	{% endif %}
 	{% if form.non_field_errors %}
-	<div class="alert alert-danger">{{ form.non_field_errors }}</div>
+	<div class="alert alert-danger mb-3">{{ form.non_field_errors }}</div>
 	{% endif %}
 
-	{% if store and store.pk %}
-	<div class="alert alert-info">
-		<strong>Delivery setup required:</strong> Configure your delivery base location and
-		coverage areas before submitting. <a href="{% url 'stores_vendor:delivery_settings' %}">Set up delivery now</a>.
-	</div>
-	{% endif %}
+	<div class="va-grid">
+		<div class="va-card">
+			<div class="va-card-head">
+				<h2>{% if payout_retry %}Payout details{% else %}Shop application{% endif %}</h2>
+				<p>Fields marked by your form validation are required before submission.</p>
+			</div>
+			<div class="va-card-body">
+				<form method="post">
+					{% csrf_token %}
+					{% if form.errors %}
+					<div class="alert alert-danger" role="alert">
+						<strong>Please fix the highlighted fields before continuing.</strong>
+					</div>
+					{% endif %}
 
-	<form method="post">
-		{% csrf_token %}
-	<form method="post">
-		{% csrf_token %}
-		{% for field in form %}
-		{% if field.name != 'terms_accepted' and field.name != 'bank_name' and field.name != 'bank_code' %}
-		<div class="mb-3">
-			<label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-			{{ field }}
-			{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
-			{% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+					<div class="va-section">
+						<p class="va-section-title">Shop details</p>
+						{% for field in form %}
+						{% if field.name == 'name' or field.name == 'tagline' or field.name == 'description' %}
+						<div class="va-field">
+							<label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+							{{ field }}
+							{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+							{% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+						</div>
+						{% endif %}
+						{% endfor %}
+					</div>
+
+					<div class="va-section">
+						<p class="va-section-title">Contact details</p>
+						{% for field in form %}
+						{% if field.name == 'contact_email' or field.name == 'contact_phone' %}
+						<div class="va-field">
+							<label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+							{{ field }}
+							{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+							{% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+						</div>
+						{% endif %}
+						{% endfor %}
+					</div>
+
+					<div class="va-section">
+						<p class="va-section-title">Payout details</p>
+						{% for field in form %}
+						{% if field.name == 'account_number' or field.name == 'account_holder_name' %}
+						<div class="va-field">
+							<label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+							{{ field }}
+							{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+							{% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+						</div>
+						{% endif %}
+						{% endfor %}
+
+						<div class="va-field">
+							<label class="form-label" for="bank_search">Bank</label>
+							<input type="text" id="bank_search" class="form-control mb-2" placeholder="Type to search bank name..." autocomplete="off">
+							<select name="bank_code" id="bank_code" class="form-select" required>
+								<option value="">-- Select bank --</option>
+								{% for b in banks %}
+								<option value="{{ b.code }}" data-name="{{ b.name }}" {% if b.code == selected_bank_code %}selected{% endif %}>{{ b.name }}</option>
+								{% endfor %}
+							</select>
+							<input type="hidden" name="bank_name" id="bank_name_hidden" value="{{ form.bank_name.value|default:'' }}">
+							<div class="form-text">Start typing to filter the list, then select your bank.</div>
+							{% for error in form.bank_code.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+							{% for error in form.bank_name.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+						</div>
+					</div>
+
+					<div class="va-section">
+						<p class="va-section-title">Social links (optional)</p>
+						{% for field in form %}
+						{% if field.name == 'social_links_text' %}
+						<div class="va-field">
+							<label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+							{{ field }}
+							{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+							{% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+						</div>
+						{% endif %}
+						{% endfor %}
+					</div>
+
+					{% if can_submit %}
+					<div class="va-check mb-2">
+						{{ form.terms_accepted }}
+						<label class="form-check-label" for="{{ form.terms_accepted.id_for_label }}">
+							I have read and agree to the
+							<a href="{% url 'stores_vendor:application_terms' %}" target="_blank" rel="noopener">Vendor Terms of Service (version {{ terms_version }})</a>.
+						</label>
+					</div>
+					{% for error in form.terms_accepted.errors %}<div class="invalid-feedback d-block mb-2">{{ error }}</div>{% endfor %}
+					{% endif %}
+
+					<div class="va-actions">
+						{% if store and store.pk %}
+						<a class="btn btn-outline-primary" href="{% url 'stores_vendor:delivery_settings' %}"><i class="bi bi-truck me-1"></i>{% if delivery_ready %}Review delivery settings{% else %}Set up delivery{% endif %}</a>
+						{% endif %}
+						<button class="btn btn-outline-secondary" type="submit" name="action" value="save_draft">
+							{% if payout_retry %}Save corrected details{% else %}Save draft{% endif %}
+						</button>
+						{% if can_submit %}
+						<button class="btn btn-primary" type="submit" name="action" value="submit">Submit for review</button>
+						{% else %}
+							{% if payout_retries_enabled %}
+							<button class="btn btn-primary" type="submit" name="action" value="retry_payout">Save details and retry verification</button>
+							{% else %}
+							<p class="small text-muted mb-0">Payout verification retries are unavailable while split payouts are disabled.</p>
+							{% endif %}
+						{% endif %}
+					</div>
+					{% if store and store.pk and not delivery_ready %}
+					<p class="small text-muted mt-2 mb-0"><i class="bi bi-info-circle me-1"></i>You can save a draft now, but delivery setup must be completed before submission.</p>
+					{% endif %}
+				</form>
+			</div>
 		</div>
-		{% endif %}
-		{% endfor %}
 
-		<!-- Searchable bank selector -->
-		<div class="mb-3">
-			<label class="form-label" for="bank_search">Bank</label>
-			<input type="text" id="bank_search" class="form-control mb-2" placeholder="Type to search bank name..." autocomplete="off">
-			<select name="bank_code" id="bank_code" class="form-select" required>
-				<option value="">-- Select bank --</option>
-				{% for b in banks %}
-				<option value="{{ b.code }}" data-name="{{ b.name }}" {% if b.code == selected_bank_code %}selected{% endif %}>{{ b.name }}</option>
-				{% endfor %}
-			</select>
-			<input type="hidden" name="bank_name" id="bank_name_hidden" value="{{ form.bank_name.value|default:'' }}">
-			<div class="form-text">Start typing to filter the list, then select your bank.</div>
-			{% for error in form.bank_code.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
-			{% for error in form.bank_name.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
-		</div>
-
-		<script>
-		(function() {
-			const search = document.getElementById('bank_search');
-			const select = document.getElementById('bank_code');
-			const hidden = document.getElementById('bank_name_hidden');
-			const opts = Array.from(select.options).slice(1);
-			function filter() {
-				const q = search.value.toLowerCase().trim();
-				opts.forEach(o => {
-					const name = (o.dataset.name || o.textContent).toLowerCase();
-					o.style.display = (q === '' || name.includes(q)) ? '' : 'none';
-				});
-				// auto-select first visible match
-				const visible = opts.filter(o => o.style.display !== 'none');
-				if (visible.length === 1) {
-					select.value = visible[0].value;
-					hidden.value = visible[0].dataset.name || visible[0].textContent;
-				}
-			}
-			search.addEventListener('input', filter);
-			select.addEventListener('change', function() {
-				const sel = select.options[select.selectedIndex];
-				hidden.value = sel ? (sel.dataset.name || sel.textContent) : '';
-			});
-			if (select.value) {
-				const sel = select.options[select.selectedIndex];
-				hidden.value = sel ? (sel.dataset.name || sel.textContent) : '';
-			}
-		})();
-		</script>
-
-		{% if can_submit %}
-		<div class="form-check mb-3">
-			{{ form.terms_accepted }}
-			<label class="form-check-label" for="{{ form.terms_accepted.id_for_label }}">
-				I have read and agree to the
-				<a href="{% url 'stores_vendor:application_terms' %}" target="_blank" rel="noopener">Vendor Terms of Service (version {{ terms_version }})</a>.
-			</label>
-			{% for error in form.terms_accepted.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
-		</div>
-		{% endif %}
-
-		{% for error in form.social_links_text.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
-		<button class="btn btn-outline-secondary" type="submit" name="action" value="save_draft">
-			{% if payout_retry %}Save corrected details{% else %}Save draft{% endif %}
-		</button>
-		{% if can_submit %}
-		<button class="btn btn-primary" type="submit" name="action" value="submit">Submit application</button>
-		{% else %}
-			{% if payout_retries_enabled %}
-			<button class="btn btn-primary" type="submit" name="action" value="retry_payout">Save details and retry verification</button>
-			{% else %}
-			<p class="small text-muted mt-3">Payout verification retries are unavailable while split payouts are disabled.</p>
+		<div class="va-side-card">
+			{% if store and store.pk %}
+			<div class="va-card mb-3">
+				<div class="va-card-head">
+					<h2>Before you submit</h2>
+					<p>Both parts must be ready.</p>
+				</div>
+				<div class="va-card-body">
+					<ul class="va-checklist">
+						<li><span class="va-dot"></span><span><strong>Application form:</strong> shop, contact, payout, and terms.</span></li>
+						<li><span class="va-dot"></span><span><strong>Delivery settings:</strong> base location, pricing, and where you deliver.</span></li>
+					</ul>
+					{% if delivery_ready %}
+					<div class="va-note mt-3" style="background:#f0fdf4;border-color:#bbf7d0;">
+						<strong style="color:#166534;">Delivery setup looks ready.</strong> You can still review it before submitting.
+						<div class="mt-2"><a class="va-alert-link" href="{% url 'stores_vendor:delivery_settings' %}">Review delivery settings &rarr;</a></div>
+					</div>
+					{% else %}
+					<div class="va-note mt-3" style="background:#fffaf0;border-color:#eadfb8;">
+						<strong>Delivery setup still needed.</strong>
+						{% if delivery_missing %}
+						<div class="small mt-1">Missing: {{ delivery_missing|join:", " }}.</div>
+						{% endif %}
+						<div class="mt-2"><a class="va-alert-link" href="{% url 'stores_vendor:delivery_settings' %}">Open delivery settings &rarr;</a></div>
+					</div>
+					{% endif %}
+				</div>
+			</div>
 			{% endif %}
-		{% endif %}
-	</form>
+
+			<div class="va-card">
+				<div class="va-card-head">
+					<h2>What happens next</h2>
+					<p>After you submit.</p>
+				</div>
+				<div class="va-card-body">
+					<div class="va-note">
+						<strong>Review &amp; approval.</strong> Your shop stays private until the platform reviews and activates it. You can save a draft anytime.
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
 </div>
+
+<script>
+(function() {
+	const search = document.getElementById('bank_search');
+	const select = document.getElementById('bank_code');
+	const hidden = document.getElementById('bank_name_hidden');
+	if (!search || !select || !hidden) return;
+	const opts = Array.from(select.options).slice(1);
+	function filter() {
+		const q = search.value.toLowerCase().trim();
+		opts.forEach(o => {
+			const name = (o.dataset.name || o.textContent).toLowerCase();
+			o.style.display = (q === '' || name.includes(q)) ? '' : 'none';
+		});
+		const visible = opts.filter(o => o.style.display !== 'none');
+		if (visible.length === 1) {
+			select.value = visible[0].value;
+			hidden.value = visible[0].dataset.name || visible[0].textContent;
+		}
+	}
+	search.addEventListener('input', filter);
+	select.addEventListener('change', function() {
+		const sel = select.options[select.selectedIndex];
+		hidden.value = sel ? (sel.dataset.name || sel.textContent) : '';
+	});
+	if (select.value) {
+		const sel = select.options[select.selectedIndex];
+		hidden.value = sel ? (sel.dataset.name || sel.textContent) : '';
+	}
+})();
+</script>
 {% endblock %}

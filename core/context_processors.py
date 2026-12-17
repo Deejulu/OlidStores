@@ -300,14 +300,16 @@ def site_contact(request):
 
 
 def customer_notifications(request):
-	"""
-	Context processor for customer notification counts and vendor navigation.
-	"""
+	"""Context processor for customer notification counts and vendor navigation."""
 	if not request.user.is_authenticated:
+		# Clear any stale login-triggered popup flag for anonymous sessions.
+		if getattr(request, 'session', None) is not None:
+			request.session.pop('show_draft_vendor_popup', None)
 		return {
 			'customer_unread_notifications': 0,
 			'has_vendor_membership': False,
 			'own_vendor_store': None,
+			'show_draft_vendor_popup': None,
 		}
 
 	from stores.models import StoreMembership
@@ -331,11 +333,13 @@ def customer_notifications(request):
 		getattr(request.user, 'role', None) == 'customer'
 		or has_vendor_membership
 	)
+	show_draft_vendor_popup = request.session.pop('show_draft_vendor_popup', None)
 	if not is_customer:
 		return {
 			'customer_unread_notifications': 0,
 			'has_vendor_membership': has_vendor_membership,
 			'own_vendor_store': own_vendor_store,
+			'show_draft_vendor_popup': show_draft_vendor_popup,
 		}
 
 	try:
@@ -356,10 +360,12 @@ def customer_notifications(request):
 			'customer_unread_notifications': unread_count,
 			'has_vendor_membership': has_vendor_membership,
 			'own_vendor_store': own_vendor_store,
+			'show_draft_vendor_popup': show_draft_vendor_popup,
 		}
 	except Exception:
 		return {
 			'customer_unread_notifications': 0,
 			'has_vendor_membership': has_vendor_membership,
 			'own_vendor_store': own_vendor_store,
+			'show_draft_vendor_popup': show_draft_vendor_popup,
 		}

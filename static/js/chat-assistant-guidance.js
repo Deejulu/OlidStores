@@ -1,4 +1,4 @@
-(function () {
+﻿(function () {
     'use strict';
 
     var root = document.getElementById('fcAssistantGuidance');
@@ -11,6 +11,8 @@
     var loading = false;
     var guideCollapsed = false;
     var refreshPending = false;
+    var onboardingRequired = false;
+    var tourCompleted = false;
     var guideToggle = document.getElementById('fcAssistantGuidanceToggle');
 
     function keyFor(prefix) {
@@ -19,12 +21,24 @@
 
     function updateGuideToggle() {
         if (!guideToggle) return;
-        guideToggle.setAttribute('aria-expanded', String(!guideCollapsed));
-        guideToggle.textContent = guideCollapsed ? 'Show guide' : 'Hide guide';
+        // New vendors with incomplete compulsory onboarding cannot hide the guide.
+        if (onboardingRequired && !tourCompleted) {
+            guideCollapsed = false;
+            guideToggle.disabled = true;
+            guideToggle.setAttribute('aria-disabled', 'true');
+            root.hidden = false;
+        } else {
+            guideToggle.disabled = false;
+            guideToggle.removeAttribute('aria-disabled');
+            guideToggle.setAttribute('aria-expanded', String(!guideCollapsed));
+            guideToggle.textContent = guideCollapsed ? 'Show guide' : 'Hide guide';
+            root.hidden = guideCollapsed;
+        }
     }
 
     if (guideToggle) {
         guideToggle.addEventListener('click', function () {
+            if (onboardingRequired && !tourCompleted) return;
             guideCollapsed = !guideCollapsed;
             root.hidden = guideCollapsed;
             if (apiData) {
@@ -65,7 +79,7 @@
         copy.appendChild(makeElement(
             'span',
             'fc-assistant-eyebrow',
-            apiData.role_label.toUpperCase() + ' · GETTING STARTED',
+            apiData.role_label.toUpperCase() + ' Â· GETTING STARTED',
         ));
         var titles = {
             customer: 'Your shopping guide',
@@ -218,23 +232,37 @@
             render();
         }));
         controls.lastChild.disabled = tourIndex === 0;
-        controls.appendChild(makeButton(
-            tourIndex === steps.length - 1 ? 'Finish tour' : 'Next step',
-            '',
-            function () {
-                if (tourIndex === steps.length - 1) {
-                    localStorage.setItem(keyFor('tour_complete'), '1');
-                    sessionStorage.removeItem(keyFor('tour_open'));
-                    sessionStorage.removeItem(keyFor('tour_step'));
-                    showingTour = false;
-                    tourIndex = 0;
-                } else {
-                    tourIndex += 1;
-                    sessionStorage.setItem(keyFor('tour_step'), String(tourIndex));
-                }
-                render();
-            },
-        ));
+            controls.appendChild(makeButton(
+                tourIndex === steps.length - 1 ? 'Finish tour' : 'Next step',
+                '',
+                function () {
+                    if (tourIndex === steps.length - 1) {
+                        localStorage.setItem(keyFor('tour_complete'), '1');
+                        sessionStorage.removeItem(keyFor('tour_open'));
+                        sessionStorage.removeItem(keyFor('tour_step'));
+                        showingTour = false;
+                        tourIndex = 0;
+                        tourCompleted = true;
+                        // Mark the compulsory tour complete on the server so it
+                        // cannot be dismissed on another device.
+                        fetch('{% url 'core:mark_onboarding_tour_complete' %}', {
+                            method: 'POST',
+                            headers: {
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || '',
+                            },
+                            credentials: 'same-origin',
+                        }).then(function () {
+                            updateGuideToggle();
+                            render();
+                        });
+                    } else {
+                        tourIndex += 1;
+                        sessionStorage.setItem(keyFor('tour_step'), String(tourIndex));
+                    }
+                    render();
+                },
+            ));
         tour.appendChild(controls);
         root.appendChild(tour);
     }
@@ -268,15 +296,28 @@
             .then(function (data) {
                 if (requestedMode !== (root.dataset.mode || 'customer')) return;
                 apiData = data;
+                onboardingRequired = !!data.onboarding_required;
+                tourCompleted = !!data.onboarding_tour_completed;
                 var savedCollapseState = localStorage.getItem(keyFor('guide_collapsed'));
                 if (savedCollapseState !== null) {
                     guideCollapsed = savedCollapseState === '1';
+                }
+                // New vendors with incomplete compulsory onboarding: always show
+                // the guide and start the walkthrough automatically.
+                if (onboardingRequired && !tourCompleted) {
+                    guideCollapsed = false;
+                    showingTour = true;
+                    sessionStorage.setItem(keyFor('tour_open'), '1');
+                    sessionStorage.setItem(keyFor('tour_step'), '0');
+                    tourIndex = 0;
                 }
                 updateGuideToggle();
                 var savedStep = parseInt(sessionStorage.getItem(keyFor('tour_step')) || '0', 10);
                 tourIndex = Number.isFinite(savedStep) ? Math.max(savedStep, 0) : 0;
                 showingTour = sessionStorage.getItem(keyFor('tour_open')) === '1';
                 render();
+
+
             })
             .catch(function () {
                 if (requestedMode !== (root.dataset.mode || 'customer')) return;
@@ -303,4 +344,7 @@
             if (panel.classList.contains('open')) loadGuidance();
         }).observe(panel, { attributes: true, attributeFilter: ['class'] });
     }
+    // Always load guidance for authenticated users so the compulsory
+    // onboarding modal shows even if the chat panel is never opened.
+    loadGuidance();
 })();

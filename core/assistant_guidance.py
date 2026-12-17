@@ -1,9 +1,12 @@
 from django.db.models import Q
 from django.http import JsonResponse
 from django.urls import reverse
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_POST
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import get_object_or_404
 
 from core.chat_roles import get_chat_role
+from stores.models import Store
 
 
 def _task(title, detail, action, url):
@@ -376,6 +379,16 @@ def _build_guidance(user, *, vendor_application_page=False, mode=None):
 		'role_label': 'vendor' if is_vendor else 'customer',
 		'tasks': tasks,
 		'tour_steps': tour_steps,
+		'onboarding_tour_completed': bool(
+			is_vendor and store is not None and store.onboarding_tour_completed
+		),
+		'onboarding_required': bool(
+			is_vendor
+			and store is not None
+			and store.status in (StoreStatus.DRAFT, StoreStatus.SUBMITTED)
+			and not store.onboarding_tour_completed
+		),
+		'shop_name': (store.name if (is_vendor and store is not None) else ''),
 	}
 
 
@@ -395,3 +408,23 @@ def assistant_guidance(request):
 		vendor_application_page=vendor_application_page,
 		mode=request.GET.get('mode'),
 	))
+
+
+@require_POST
+@login_required
+def mark_onboarding_tour_complete(request):
+	"""Mark the compulsory shop setup tour as complete for the vendor's store."""
+	from stores.scopes import vendor_store_for
+	store = vendor_store_for(request.user)
+	if store is None:
+		store = (
+			Store.objects
+			.filter(owner=request.user)
+			.order_by('-created_at', '-pk')
+			.first()
+		)
+	if store is None:
+		return JsonResponse({'error': 'No store found.'}, status=404)
+	store.onboarding_tour_completed = True
+	store.save(update_fields=['onboarding_tour_completed'])
+	return JsonResponse({'ok': True, 'onboarding_tour_completed': True})

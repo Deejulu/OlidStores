@@ -161,6 +161,10 @@ class Store(models.Model):
 	payout_verification_error = models.TextField(blank=True, default='')
 	terms_version_accepted = models.CharField(max_length=20, blank=True, default='')
 	terms_accepted_at = models.DateTimeField(null=True, blank=True)
+	onboarding_tour_completed = models.BooleanField(
+		default=False,
+		help_text='Whether the vendor has completed the compulsory shop setup tour.',
+	)
 
 	created_at = models.DateTimeField(auto_now_add=True)
 	updated_at = models.DateTimeField(auto_now=True)

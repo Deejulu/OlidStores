@@ -1,7 +1,7 @@
 from django.urls import path
 from .views import HomeView, AboutView, ContactPageView, GalleryView, FAQView, PrivacyPolicyView, TermsConditionsView, ShippingPolicyView, ReturnsPolicyView
 from . import views as core_views
-from .assistant_guidance import assistant_guidance
+from .assistant_guidance import assistant_guidance, mark_onboarding_tour_complete
 from django.http import HttpResponse, HttpResponseRedirect
 from django.template.loader import render_to_string
 
@@ -19,6 +19,7 @@ urlpatterns = [
 	path('returns/', ReturnsPolicyView.as_view(), name='returns_policy'),
 	# Chat AJAX endpoints
 	path('chat/assistant-guidance/', assistant_guidance, name='assistant_guidance'),
+	path('chat/assistant-guidance/complete/', mark_onboarding_tour_complete, name='mark_onboarding_tour_complete'),
 	path('chat/start/', core_views.chat_start, name='chat_start'),
 	path('chat/send/', core_views.chat_send, name='chat_send'),
 	path('chat/poll/<int:conv_id>/', core_views.chat_poll, name='chat_poll'),

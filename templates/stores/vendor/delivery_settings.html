@@ -88,6 +88,18 @@
 </style>
 
 <div class="dlv-wrap">
+    {% if store.status == 'draft' or store.status == 'verification_failed' %}
+    <div class="dlv-card" style="padding:1.25rem 1.35rem;margin-bottom:1rem;background:linear-gradient(135deg,#1f2937 0%,#3a2a12 55%,#6b4f1d 100%);color:#fff;border:none;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:1rem;">
+            <div>
+                <div style="font-size:.72rem;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:rgba(255,255,255,.72);margin-bottom:.35rem;">Step 2 of 3</div>
+                <h2 style="margin:0 0 .35rem;font-size:1.45rem;font-weight:800;color:#fff;">Set up delivery</h2>
+                <p style="margin:0;color:rgba(255,255,255,.86);max-width:680px;font-size:.92rem;">Choose your base location, pricing, and where you deliver. When you're done, return to your application to submit for review.</p>
+            </div>
+            <a class="dlv-btn" href="{% url 'stores_vendor:application' %}" style="background:#fff;color:#1f2937;text-decoration:none;"><i class="bi bi-arrow-left"></i> Back to application</a>
+        </div>
+    </div>
+    {% endif %}
     <div class="dlv-card">
         <h5><i class="bi bi-palette"></i> Shop branding</h5>
         <p class="dlv-hint">Logo, layout and font for your shop name. Shown across your storefront.</p>
@@ -127,7 +139,12 @@
                     </select>
                 </div>
             </div>
-            <div class="mt-3"><button type="submit" class="dlv-btn dlv-btn-primary"><i class="bi bi-check-circle"></i> Save branding</button></div>
+            <div class="dlv-action-row">
+                <button type="submit" class="dlv-btn dlv-btn-primary"><i class="bi bi-check-circle"></i> Save branding</button>
+                {% if store.status == 'draft' or store.status == 'verification_failed' %}
+                <button type="submit" name="next" value="application" class="dlv-btn dlv-btn-ghost"><i class="bi bi-arrow-right-circle"></i> Save &amp; return to application</button>
+                {% endif %}
+            </div>
         </form>
     </div>
 
@@ -143,16 +160,21 @@
                 </div>
             </div>
             <p class="dlv-note">Current value: <code>{{ store.theme_color|default:'(platform default)' }}</code></p>
-            <div class="mt-3"><button type="submit" class="dlv-btn dlv-btn-primary"><i class="bi bi-check-circle"></i> Save colour</button></div>
+            <div class="dlv-action-row">
+                <button type="submit" class="dlv-btn dlv-btn-primary"><i class="bi bi-check-circle"></i> Save colour</button>
+                {% if store.status == 'draft' or store.status == 'verification_failed' %}
+                <button type="submit" name="next" value="application" class="dlv-btn dlv-btn-ghost"><i class="bi bi-arrow-right-circle"></i> Save &amp; return to application</button>
+                {% endif %}
+            </div>
         </form>
     </div>
 
     <div class="dlv-card">
+        <span class="dlv-section-kicker">Required for submission</span>
         <h5><i class="bi bi-truck"></i> Delivery location &amp; pricing</h5>
         <p class="dlv-hint">
-            Set your base location once. Every other place is priced from it by distance, so nearer customers pay less.
-            The base price is for a <strong>Small</strong> item delivered to your base location.
-            Leave the Medium/Large fields blank to derive them automatically (×1.30 / ×1.80).
+            Set your base location once. Other places are priced by distance from it.
+            The base price is for a <strong>Small</strong> item delivered to your base location. Leave Medium/Large blank to calculate them automatically (&times;1.30 / &times;1.80).
         </p>
         <form method="post" action="">
             {% csrf_token %}
@@ -214,18 +236,21 @@
                 <p class="dlv-note">Distance bands are assigned automatically from your base location.</p>
             </div>
 
-            <div class="d-flex flex-wrap gap-2 align-items-center mt-3">
+            <div class="dlv-action-row">
                 <button type="submit" class="dlv-btn dlv-btn-primary"><i class="bi bi-check-circle"></i> Save delivery settings</button>
                 <button type="submit" name="recalculate" value="1" class="dlv-btn dlv-btn-ghost"><i class="bi bi-arrow-repeat"></i> Save &amp; recalculate zones</button>
+                {% if store.status == 'draft' or store.status == 'verification_failed' %}
+                <button type="submit" name="next" value="application" class="dlv-btn dlv-btn-ghost"><i class="bi bi-arrow-right-circle"></i> Save &amp; return to application</button>
+                {% endif %}
             </div>
         </form>
     </div>
 
     <div class="dlv-card">
+        <span class="dlv-section-kicker">Coverage</span>
         <h5><i class="bi bi-map"></i> Additional delivery states</h5>
         <p class="dlv-hint">
-            Your base state is always included. Select any other states you can deliver to. This is optional.
-            Customers can only receive a quote for states enabled for your shop.
+            Your base state is always included. Select other states you deliver to (optional). Customers can only get a quote for enabled states.
         </p>
         <form method="post" action="">
             {% csrf_token %}
@@ -240,16 +265,26 @@
             </label>
             {% endfor %}
             </div>
-            <div class="mt-3"><button type="submit" class="dlv-btn dlv-btn-primary"><i class="bi bi-check-circle"></i> Save delivery states</button></div>
+            <div class="dlv-action-row">
+                <button type="submit" class="dlv-btn dlv-btn-primary"><i class="bi bi-check-circle"></i> Save delivery states</button>
+                {% if store.status == 'draft' or store.status == 'verification_failed' %}
+                <button type="submit" name="next" value="application" class="dlv-btn dlv-btn-ghost"><i class="bi bi-arrow-right-circle"></i> Save &amp; return to application</button>
+                {% endif %}
+            </div>
         </form>
     </div>
 
     <div class="dlv-card">
+        <span class="dlv-section-kicker">Coverage</span>
         <h5><i class="bi bi-signpost-split"></i> Towns you deliver to</h5>
         <p class="dlv-hint">
-            Choose the towns this shop serves in your base state and your additional states.
-            If no town is selected, LGA-level delivery remains available.
+            Choose the towns you serve in your selected states. You can pick whole LGAs/states, or specific towns. If no town is selected, LGA-level delivery remains available.
         </p>
+        {% if not town_catalog_ready %}
+        <div class="dlv-note" style="border-color: #f59e0b; background: #fef3c7;">
+            <i class="bi bi-info-circle"></i> Town catalog still loading. The "Towns you deliver to" section may be incomplete until all Nigeria towns have been seeded. Changes saved now may not persist until the catalog is fully loaded.
+        </div>
+        {% endif %}
         <form method="post" action="">
             {% csrf_token %}
             <input type="hidden" name="save_delivery_towns" value="1">
@@ -295,7 +330,13 @@
                 </div>
             </details>
             {% endfor %}
-            <div class="mt-3"><button type="submit" class="dlv-btn dlv-btn-primary"><i class="bi bi-check-circle"></i> Save covered towns</button></div>
+            <div class="dlv-action-row">
+                <button type="submit" class="dlv-btn dlv-btn-primary"><i class="bi bi-check-circle"></i> Save covered towns</button>
+                {% if store.status == 'draft' or store.status == 'verification_failed' %}
+                <button type="submit" name="next" value="application" class="dlv-btn dlv-btn-ghost"><i class="bi bi-arrow-right-circle"></i> Save &amp; return to application</button>
+                <a class="dlv-btn dlv-btn-ghost" href="{% url 'stores_vendor:application' %}"><i class="bi bi-arrow-left"></i> Back to application</a>
+                {% endif %}
+            </div>
         </form>
     </div>
 
@@ -321,46 +362,67 @@ function dlvReloadLgas() {
         .catch(() => { sel.innerHTML = '<option>Could not load LGAs</option>'; });
 }
 
-// "Deliver to entire LGA" toggle
-document.addEventListener('DOMContentLoaded', function () {
-    document.querySelectorAll('.entire-lga-toggle').forEach(function (cb) {
-        const lgaBody = cb.closest('.dlv-fold-lga-body');
-        const townList = lgaBody ? lgaBody.querySelector('.dlv-town-list') : null;
-        const towns = townList ? townList.querySelectorAll('input[name="delivery_towns"]') : [];
-        const allChecked = towns.length > 0 && Array.from(towns).every(function (t) { return t.checked || t.disabled; });
-        const noneChecked = towns.length > 0 && Array.from(towns).every(function (t) { return !t.checked || t.disabled; });
-        const badge = lgaBody ? lgaBody.closest('.dlv-fold-lga').querySelector('.lga-coverage-badge') : null;
-        const countBadge = lgaBody ? lgaBody.closest('.dlv-fold-lga').querySelector('.lga-town-count') : null;
-        if (allChecked || noneChecked) {
-            cb.checked = true;
-            if (townList) townList.style.display = 'none';
-            if (badge) badge.style.display = 'inline';
-            if (countBadge) countBadge.style.display = 'none';
-        }
-        cb.addEventListener('change', function () {
-            if (cb.checked) {
-                towns.forEach(function (t) { if (!t.disabled) t.checked = true; });
+    // "Deliver to entire LGA" toggle
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.entire-lga-toggle').forEach(function (cb) {
+            const lgaBody = cb.closest('.dlv-fold-lga-body');
+            const townList = lgaBody ? lgaBody.querySelector('.dlv-town-list') : null;
+            const towns = townList ? townList.querySelectorAll('input[name="delivery_towns"]') : [];
+            const allChecked = towns.length > 0 && Array.from(towns).every(function (t) { return t.checked || t.disabled; });
+            const badge = lgaBody ? lgaBody.closest('.dlv-fold-lga').querySelector('.lga-coverage-badge') : null;
+            const countBadge = lgaBody ? lgaBody.closest('.dlv-fold-lga').querySelector('.lga-town-count') : null;
+            if (allChecked) {
+                cb.checked = true;
                 if (townList) townList.style.display = 'none';
                 if (badge) badge.style.display = 'inline';
                 if (countBadge) countBadge.style.display = 'none';
             } else {
-                towns.forEach(function (t) { if (!t.disabled) t.checked = false; });
+                cb.checked = false;
                 if (townList) townList.style.display = '';
                 if (badge) badge.style.display = 'none';
                 if (countBadge) countBadge.style.display = '';
             }
+            function updateFromTowns() {
+                const allCheckedNow = towns.length > 0 && Array.from(towns).every(function (t) { return t.checked || t.disabled; });
+                cb.checked = allCheckedNow;
+                if (allCheckedNow) {
+                    if (townList) townList.style.display = 'none';
+                    if (badge) badge.style.display = 'inline';
+                    if (countBadge) countBadge.style.display = 'none';
+                } else {
+                    if (townList) townList.style.display = '';
+                    if (badge) badge.style.display = 'none';
+                    if (countBadge) countBadge.style.display = '';
+                }
+            }
+            towns.forEach(function (t) {
+                t.addEventListener('change', updateFromTowns);
+            });
+            cb.addEventListener('change', function () {
+                if (cb.checked) {
+                    towns.forEach(function (t) { if (!t.disabled) t.checked = true; });
+                    if (townList) townList.style.display = 'none';
+                    if (badge) badge.style.display = 'inline';
+                    if (countBadge) countBadge.style.display = 'none';
+                } else {
+                    towns.forEach(function (t) { if (!t.disabled) t.checked = false; });
+                    if (townList) townList.style.display = '';
+                    if (badge) badge.style.display = 'none';
+                    if (countBadge) countBadge.style.display = '';
+                }
+            });
         });
-    });
 
-    // "Deliver to entire state" toggle
-    document.querySelectorAll('.entire-state-toggle').forEach(function (cb) {
+        // "Deliver to entire state" toggle
+        document.querySelectorAll('.entire-state-toggle').forEach(function (cb) {
         const stateDetails = cb.closest('.dlv-fold-state');
         const lgaToggles = stateDetails ? stateDetails.querySelectorAll('.entire-lga-toggle') : [];
         const townLists = stateDetails ? stateDetails.querySelectorAll('.dlv-town-list') : [];
         const towns = stateDetails ? stateDetails.querySelectorAll('input[name="delivery_towns"]') : [];
         const allChecked = towns.length > 0 && Array.from(towns).every(function (t) { return t.checked || t.disabled; });
-        const noneChecked = towns.length > 0 && Array.from(towns).every(function (t) { return !t.checked || t.disabled; });
-        if (allChecked || noneChecked) {
+        const badge = stateDetails ? stateDetails.querySelector('.lga-coverage-badge') : null;
+        const countBadge = stateDetails ? stateDetails.querySelector('.lga-town-count') : null;
+        if (allChecked) {
             cb.checked = true;
             townLists.forEach(function (tl) { tl.style.display = 'none'; });
             lgaToggles.forEach(function (lt) { lt.checked = true; });
@@ -369,7 +431,38 @@ document.addEventListener('DOMContentLoaded', function () {
             document.querySelectorAll('input[name="delivery_states"]').forEach(function (ss) {
                 if (ss.value === cb.dataset.state) ss.checked = true;
             });
+        } else {
+            cb.checked = false;
+            townLists.forEach(function (tl) { tl.style.display = ''; });
+            lgaToggles.forEach(function (lt) { lt.checked = false; });
+            stateDetails.querySelectorAll('.lga-coverage-badge').forEach(function (b) { b.style.display = 'none'; });
+            stateDetails.querySelectorAll('.lga-town-count').forEach(function (c) { c.style.display = ''; });
+            document.querySelectorAll('input[name="delivery_states"]').forEach(function (ss) {
+                if (ss.value === cb.dataset.state) ss.checked = false;
+            });
         }
+        function updateFromTowns() {
+            const anyChecked = Array.from(towns).some(function (t) { return t.checked && !t.disabled; });
+            const allCheckedNow = towns.length > 0 && Array.from(towns).every(function (t) { return t.checked || t.disabled; });
+            cb.checked = allCheckedNow;
+            if (allCheckedNow) {
+                townLists.forEach(function (tl) { tl.style.display = 'none'; });
+                lgaToggles.forEach(function (lt) { lt.checked = true; });
+                stateDetails.querySelectorAll('.lga-coverage-badge').forEach(function (b) { b.style.display = 'inline'; });
+                stateDetails.querySelectorAll('.lga-town-count').forEach(function (c) { c.style.display = 'none'; });
+            } else {
+                townLists.forEach(function (tl) { tl.style.display = ''; });
+                lgaToggles.forEach(function (lt) { lt.checked = false; });
+                stateDetails.querySelectorAll('.lga-coverage-badge').forEach(function (b) { b.style.display = 'none'; });
+                stateDetails.querySelectorAll('.lga-town-count').forEach(function (c) { c.style.display = ''; });
+            }
+            document.querySelectorAll('input[name="delivery_states"]').forEach(function (ss) {
+                if (ss.value === cb.dataset.state) ss.checked = anyChecked || allCheckedNow;
+            });
+        }
+        towns.forEach(function (t) {
+            t.addEventListener('change', updateFromTowns);
+        });
         cb.addEventListener('change', function () {
             if (cb.checked) {
                 towns.forEach(function (t) { if (!t.disabled) t.checked = true; });
@@ -386,6 +479,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 lgaToggles.forEach(function (lt) { lt.checked = false; });
                 stateDetails.querySelectorAll('.lga-coverage-badge').forEach(function (b) { b.style.display = 'none'; });
                 stateDetails.querySelectorAll('.lga-town-count').forEach(function (c) { c.style.display = ''; });
+                document.querySelectorAll('input[name="delivery_states"]').forEach(function (ss) {
+                    if (ss.value === cb.dataset.state) ss.checked = false;
+                });
             }
         });
     });

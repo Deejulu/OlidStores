@@ -1,18 +1,41 @@
 {% extends "base.html" %}
 {% block title %}Shop application status{% endblock %}
 {% block content %}
-<div class="container py-4" style="max-width: 760px;">
-	<h1 class="h3">{{ store.name }} application</h1>
-	<p>Status: <strong>{{ store.get_status_display }}</strong></p>
-	{% if store.status == 'submitted' %}
-		<p>Your application is awaiting platform review. You cannot edit it while it is under review.</p>
-	{% elif store.status == 'approved' %}
-		<p>Your business has been approved. The platform is setting up your payout account; the shop is not public yet.</p>
-	{% elif store.status == 'payout_setup_pending' %}
-		<p>Your payout account is being verified. Your shop will remain private until verification succeeds.</p>
-	{% endif %}
-	{% if store.terms_version_accepted %}
-	<p class="small text-muted">Accepted Vendor Terms version {{ store.terms_version_accepted }}.</p>
-	{% endif %}
+<style>
+.vs-wrap{max-width:860px;margin:0 auto;padding:1.5rem 1rem 3rem}
+.vs-card{background:#fff;border:1px solid #e5e7eb;border-radius:18px;box-shadow:0 6px 20px rgba(0,0,0,.05);overflow:hidden}
+.vs-hero{padding:1.6rem 1.5rem;background:linear-gradient(135deg,#1f2937 0%,#3a2a12 55%,#6b4f1d 100%);color:#fff}
+.vs-hero h1{margin:0 0 .35rem;font-size:1.7rem;font-weight:800;color:#fff}
+.vs-hero p{margin:0;color:rgba(255,255,255,.86)}
+.vs-body{padding:1.4rem 1.5rem}
+.vs-badge{display:inline-flex;align-items:center;gap:.4rem;padding:.35rem .75rem;border-radius:999px;font-size:.78rem;font-weight:800;background:#fffaf0;color:#8a6a1f;border:1px solid #eadfb8;margin-bottom:.9rem}
+.vs-note{background:#f8fafc;border:1px solid #e5e7eb;border-radius:12px;padding:1rem;color:#4b5563;line-height:1.6}
+.vs-actions{display:flex;flex-wrap:wrap;gap:.65rem;margin-top:1rem}
+</style>
+<div class="vs-wrap">
+	<div class="vs-card">
+		<div class="vs-hero">
+			<h1>{{ store.name }}</h1>
+			<p>Your shop application status.</p>
+		</div>
+		<div class="vs-body">
+			<div class="vs-badge"><i class="bi bi-info-circle"></i> {{ store.get_status_display }}</div>
+			{% if store.status == 'submitted' %}
+			<div class="vs-note"><strong>Awaiting review.</strong> Your application has been submitted and is being reviewed by the platform. You cannot edit it while it is under review.</div>
+			{% elif store.status == 'approved' %}
+			<div class="vs-note"><strong>Approved.</strong> Your business has been approved. Payout setup/verification is still required before the shop goes public.</div>
+			{% elif store.status == 'payout_setup_pending' %}
+			<div class="vs-note"><strong>Payout verification in progress.</strong> Your shop will remain private until verification succeeds.</div>
+			{% else %}
+			<div class="vs-note">Your application status is <strong>{{ store.get_status_display }}</strong>.</div>
+			{% endif %}
+			{% if store.terms_version_accepted %}
+			<p class="small text-muted mt-3 mb-0">Accepted Vendor Terms version {{ store.terms_version_accepted }}.</p>
+			{% endif %}
+			<div class="vs-actions">
+				<a class="btn btn-outline-secondary" href="{% url 'core:home' %}">Go to home</a>
+			</div>
+		</div>
+	</div>
 </div>
 {% endblock %}

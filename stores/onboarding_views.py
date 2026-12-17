@@ -218,6 +218,22 @@ def vendor_application(request):
 			cache.set('paystack_banks_nigeria', banks, 86400)
 		except Exception:
 			banks = []
+
+	delivery_ready = False
+	delivery_missing = []
+	if store and store.pk:
+		try:
+			from delivery.models import StoreDeliverySettings
+			ds = StoreDeliverySettings.objects.filter(store=store).first()
+			if not ds or not (ds.base_state or '').strip() or not (ds.base_lga or '').strip():
+				delivery_missing.append('Base location (state and LGA)')
+			if not ds or not ds.base_price or ds.base_price <= 0:
+				delivery_missing.append('Base delivery price')
+			delivery_ready = len(delivery_missing) == 0
+		except Exception:
+			delivery_ready = False
+			delivery_missing = ['Delivery settings']
+
 	context = {
 		'form': form,
 		'store': store,
@@ -225,6 +241,8 @@ def vendor_application(request):
 		'can_submit': True,
 		'banks': banks or [],
 		'selected_bank_code': (store.bank_code if store else ''),
+		'delivery_ready': delivery_ready,
+		'delivery_missing': delivery_missing,
 	}
 	return render(request, 'stores/vendor/application_form.html', context)
 

@@ -1,4 +1,4 @@
-{% load static %}
+﻿{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -28,7 +28,7 @@
         (function () {
             try {
                 var saved = localStorage.getItem('theme');
-                // Default is always light — user must explicitly choose dark
+                // Default is always light â€” user must explicitly choose dark
                 var theme = saved || 'light';
                 document.documentElement.setAttribute('data-theme', theme);
             } catch (e) {
@@ -78,7 +78,7 @@
     <link rel="alternate icon" type="image/png" href="{% static 'images/favicon.png' %}">
 <style>
     /* ----------------------------------------------
-    🎨 Olid Stores - Premium Theme System
+    ðŸŽ¨ Olid Stores - Premium Theme System
     IMPROVED MOBILE: Better header, gorgeous logo, perfect responsiveness
     ---------------------------------------------- */
     :root {
@@ -346,7 +346,7 @@
     </style>
     {% endif %}
     
-    <!-- Theme Text Color Overrides — ensures text visibility on all background styles -->
+    <!-- Theme Text Color Overrides â€” ensures text visibility on all background styles -->
     <style>
     /* Force white/light text on dark themed backgrounds */
     [data-theme="dark"] body,
@@ -532,7 +532,7 @@
                 Drawer trigger first in the DOM so keyboard and screen-reader
                 order matches the visual order on phones. The three bars are
                 spans, not an icon-font glyph, so CSS can morph them into the X
-                without a JS icon swap — which is what used to delete the
+                without a JS icon swap â€” which is what used to delete the
                 first-visit hint node nested inside this button.
                 {% endcomment %}
                 <button type="button" class="mobile-menu-button" id="mobileMenuButton" aria-controls="navMenu" aria-expanded="false" aria-label="Open navigation menu">
@@ -547,7 +547,7 @@
                     </span>
                 </button>
 
-                <a href="/" class="brand-logo" aria-label="{{ site_name|default:'Olid Stores' }} — Timeless Elegance" title="{{ site_name|default:'Olid Stores' }}">
+                <a href="/" class="brand-logo" aria-label="{{ site_name|default:'Olid Stores' }} â€” Timeless Elegance" title="{{ site_name|default:'Olid Stores' }}">
 
                     <!-- Handbag Icon -->
                     <svg class="logo-handbag" viewBox="0 0 56 60" xmlns="http://www.w3.org/2000/svg" focusable="false" aria-hidden="true">
@@ -578,7 +578,7 @@
                         <span class="logo-tagline">Timeless Elegance</span>
                     </span>
 
-                    <span class="logo-wordmark visually-hidden">{{ site_name|default:'Olid Stores' }} — Timeless Elegance</span>
+                    <span class="logo-wordmark visually-hidden">{{ site_name|default:'Olid Stores' }} â€” Timeless Elegance</span>
                 </a>
 
                 <!-- Enhanced Search -->
@@ -994,8 +994,8 @@
                         {% endif %}
                         {% comment %}
                         No Contact link for signed-in customers. /contact/ is the
-                        platform's own channel — the thing an admin or a partner
-                        needs — and after a purchase a customer's route to a human
+                        platform's own channel â€” the thing an admin or a partner
+                        needs â€” and after a purchase a customer's route to a human
                         is the seller they bought from, which is the "Contact <shop>"
                         pill on each storefront. Anonymous visitors keep the link:
                         they have no vendor of their own yet, so it is their only
@@ -1123,7 +1123,7 @@
                 <div class="calculator-grid">
                     <button class="calc-btn clear" onclick="clearCalc()">C</button>
                     <button class="calc-btn operator" onclick="appendCalc('/')">/</button>
-                    <button class="calc-btn operator" onclick="appendCalc('*')">×</button>
+                    <button class="calc-btn operator" onclick="appendCalc('*')">Ã—</button>
                     
                     <button class="calc-btn" onclick="appendCalc('7')">7</button>
                     <button class="calc-btn" onclick="appendCalc('8')">8</button>
@@ -1234,7 +1234,7 @@
             </div>
 
             <div class="footer-bottom">
-                <p class="mb-2">© 2024 {{ site_name|default:'Olid Stores' }}. All rights reserved.</p>
+                <p class="mb-2">Â© 2024 {{ site_name|default:'Olid Stores' }}. All rights reserved.</p>
                 <p class="small footer-subtitle">Luxury fashion meets sustainable elegance</p>
                 <p class="small footer-subtitle mb-0">Powered by <strong>Julu Works</strong></p>
             </div>
@@ -1243,7 +1243,7 @@
 
     <!-- ===== FLOATING LIVE CHAT WIDGET ===== -->
 
-    <!-- Teaser bubble — auto-pops after 3 s if no active conversation -->
+    <!-- Teaser bubble â€” auto-pops after 3 s if no active conversation -->
     <div class="fc-teaser" id="fcTeaser" role="status" aria-live="polite">
         <button class="fc-teaser-close" id="fcTeaserClose" aria-label="Dismiss">&#x2715;</button>
         <div class="fc-teaser-name">&#128075; Hi{% if user.is_authenticated %} {{ user.get_full_name|default:user.username }}{% endif %}!</div>
@@ -1293,12 +1293,13 @@
                  data-context-url="{% url 'core:assistant_guidance' %}"
                  data-current-path="{{ request.path }}"
                  aria-live="polite">
-            <p class="fc-assistant-loading">Checking for anything that needs your attention…</p>
+            <p class="fc-assistant-loading">Checking for anything that needs your attentionâ€¦</p>
         </section>
         <script src="{% static 'js/chat-assistant-guidance.js' %}?v=7" defer></script>
+
         {% endif %}
 
-        <!-- ① New conversation form -->
+        <!-- â‘  New conversation form -->
         <div class="fc-start-screen" id="fcStartScreen">
             <div class="fc-welcome-banner" id="fcWelcomeBanner">
                 <strong>&#128075; Hi {% if user.is_authenticated %}{{ user.get_full_name|default:user.username }}{% else %}there{% endif %}! Welcome to {{ site_name|default:"our store" }}.</strong>
@@ -1347,13 +1348,13 @@
             </button>
         </div>
 
-        <!-- ② Active/closed conversation -->
+        <!-- â‘¡ Active/closed conversation -->
         <div class="fc-messages-screen" id="fcMessagesScreen">
             <div class="fc-messages-body" id="fcMessagesBody"></div>
             <div class="fc-messages-footer" id="fcFooter">
                 <div class="fc-input-wrap">
                     <textarea class="fc-reply-input" id="fcReplyInput"
-                        placeholder="Type a message…" rows="1" aria-label="Type your message"></textarea>
+                        placeholder="Type a messageâ€¦" rows="1" aria-label="Type your message"></textarea>
                 </div>
                 <button class="fc-reply-send-btn" id="fcReplySendBtn" aria-label="Send message">
                     <i class="bi bi-send-fill"></i>
@@ -1364,6 +1365,99 @@
             </div>
         </div>
     </div>
+
+        <!-- Login-triggered popout for vendors with an incomplete (draft) application -->
+        {% if show_draft_vendor_popup %}
+        <style>
+          #fcOnboardingModal {
+            position: fixed;
+            inset: 0;
+            z-index: 2147483647;
+            display: block;
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+          }
+          #fcOnboardingOverlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(4px);
+          }
+          #fcOnboardingModal .fc-onboarding-card {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: min(560px, 92vw);
+            max-height: 82vh;
+            overflow-y: auto;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+            padding: 2.25rem 2rem;
+            text-align: center;
+          }
+          #fcOnboardingModal .fc-onboarding-header { margin-bottom: 0.75rem; }
+          #fcOnboardingModal #fcOnboardingTitle { margin: 0; font-size: 1.5rem; color: #0f172a; }
+          #fcOnboardingModal .fc-onboarding-message { font-size: 1rem; color: #334155; line-height: 1.6; margin-bottom: 1.75rem; }
+          #fcOnboardingModal .fc-onboarding-message strong { color: #0f172a; }
+          #fcOnboardingModal .fc-onboarding-actions { display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; }
+          #fcOnboardingModal .fc-onboarding-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: #0f172a;
+            color: #ffffff;
+            border: none;
+            border-radius: 10px;
+            padding: 0.85rem 1.75rem;
+            font-size: 1rem;
+            font-weight: 600;
+            text-decoration: none;
+            min-width: 200px;
+            cursor: pointer;
+          }
+          #fcOnboardingModal .fc-onboarding-btn:hover { background: #1e293b; }
+          #fcOnboardingModal .fc-onboarding-btn-secondary {
+            background: #ffffff;
+            color: #0f172a;
+            border: 1px solid #cbd5e1;
+          }
+          #fcOnboardingModal .fc-onboarding-btn-secondary:hover { background: #f8fafc; }
+        </style>
+        <div id="fcOnboardingModal" class="fc-onboarding-modal" aria-hidden="false">
+          <div class="fc-onboarding-overlay" id="fcOnboardingOverlay"></div>
+          <div class="fc-onboarding-card" role="dialog" aria-modal="true" aria-labelledby="fcOnboardingTitle" aria-describedby="fcOnboardingMessage">
+            <div class="fc-onboarding-header">
+              <h2 id="fcOnboardingTitle">Complete your shop setup</h2>
+            </div>
+            <p id="fcOnboardingMessage" class="fc-onboarding-message">
+              Your shop <strong id="fcOnboardingShopName">{{ show_draft_vendor_popup }}</strong> is still a draft. Complete your application before your shop can be approved and you can start selling.
+            </p>
+            <div class="fc-onboarding-actions">
+              <a id="fcOnboardingContinueBtn" href="{% url 'stores_vendor:application' %}" class="fc-onboarding-btn">Continue application</a>
+              <button type="button" id="fcOnboardingDismissBtn" class="fc-onboarding-btn fc-onboarding-btn-secondary">Dismiss for now</button>
+            </div>
+          </div>
+        </div>
+        <script>
+          (function () {
+            var modal = document.getElementById('fcOnboardingModal');
+            var dismiss = document.getElementById('fcOnboardingDismissBtn');
+            if (!modal) return;
+            document.body.style.overflow = 'hidden';
+            if (dismiss) {
+              dismiss.addEventListener('click', function () {
+                modal.style.display = 'none';
+                modal.setAttribute('aria-hidden', 'true');
+                document.body.style.overflow = '';
+              });
+            }
+          })();
+        </script>
+        {% endif %}
+
+
 
     <script>
     (function () {
@@ -1408,10 +1502,10 @@
 
         const LAST_SEEN_KEY = 'fc_last_seen';
 
-        // ── Teaser bubble ─────────────────────────────────────
+        // â”€â”€ Teaser bubble â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         function showTeaser() {
             if (!teaser) return;
-            if (localStorage.getItem(STORAGE_KEY)) return;   // active conv → no teaser
+            if (localStorage.getItem(STORAGE_KEY)) return;   // active conv â†’ no teaser
             if (sessionStorage.getItem(TEASER_KEY)) return;   // dismissed this session
             teaser.classList.add('visible');
         }
@@ -1444,7 +1538,7 @@
             });
         }
 
-        // ── Role-aware onboarding prompts and admin context ──
+        // â”€â”€ Role-aware onboarding prompts and admin context â”€â”€
         const audience = panel.dataset.audience || 'guest';
         const modeSwitcher = document.getElementById('fcChatModeSwitcher');
         const modeButtons = modeSwitcher
@@ -1486,9 +1580,9 @@
             ],
         };
         const MODE_TITLES = {
-            admin: 'GEM · Admin Assistant',
-            vendor: 'GEM · Vendor Assistant',
-            customer: 'GEM · Shopping Assistant',
+            admin: 'GEM Â· Admin Assistant',
+            vendor: 'GEM Â· Vendor Assistant',
+            customer: 'GEM Â· Shopping Assistant',
         };
         const MODE_WELCOME = {
             admin: 'Get help navigating platform management, shops, orders, and support workflows.',
@@ -1536,7 +1630,7 @@
             }
             if (audience === 'admin' && welcomeBanner) {
                 const heading = document.createElement('strong');
-                heading.textContent = 'GEM · ' + mode.charAt(0).toUpperCase() + mode.slice(1) + ' mode';
+                heading.textContent = 'GEM Â· ' + mode.charAt(0).toUpperCase() + mode.slice(1) + ' mode';
                 welcomeBanner.replaceChildren(
                     heading,
                     document.createTextNode(MODE_WELCOME[mode] || MODE_WELCOME.customer),
@@ -1570,7 +1664,7 @@
             });
         }
 
-        // ── Toggle panel ─────────────────────────────────────
+        // â”€â”€ Toggle panel â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         fab.addEventListener('click', function () {
             isPanelOpen ? closePanel() : openPanel();
         });
@@ -1622,7 +1716,7 @@
             if (convId) startBgPolling();
         }
 
-        // ── Close interactions ──────────────────────────────
+        // â”€â”€ Close interactions â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape' && isPanelOpen) {
                 e.preventDefault();
@@ -1638,7 +1732,7 @@
             closePanel();
         });
 
-        // ── Unread badge ──────────────────────────────────────
+        // â”€â”€ Unread badge â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         function clearUnread() {
             unreadCount = 0;
             fab.classList.remove('has-unread');
@@ -1655,7 +1749,7 @@
             }
         }
 
-        // ── Load full history ─────────────────────────────────
+        // â”€â”€ Load full history â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         function loadHistory() {
             fetch('/chat/history/' + convId + '/')
                 .then(r => {
@@ -1679,7 +1773,7 @@
                 .catch(resetToStart);
         }
 
-        // ── Show/hide screens ─────────────────────────────────
+        // â”€â”€ Show/hide screens â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         function showMessagesScreen() {
             startScreen.style.display = 'none';
             messagesScreen.style.display = 'flex';
@@ -1701,7 +1795,7 @@
             addQuickReplies();
         }
 
-        // ── Append a message bubble ───────────────────────────
+        // â”€â”€ Append a message bubble â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         function appendMessage(m) {
             // Deduplication guard: never render the same message twice.
             // Server messages carry a stable `id`; optimistic (client-only)
@@ -1797,7 +1891,7 @@
             messagesBody.scrollTop = messagesBody.scrollHeight;
         }
 
-        // ── Update status (open/closed) ───────────────────────
+        // â”€â”€ Update status (open/closed) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         function updateConvStatus(status) {
             if (status === 'closed') {
                 fcFooter.style.display = 'none';
@@ -1808,7 +1902,7 @@
             }
         }
 
-        // ── Start new conversation ────────────────────────────
+        // â”€â”€ Start new conversation â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         function startChat() {
             startError.style.display = 'none';
             // Reset any stale conversation state so a new chat always starts.
@@ -1825,7 +1919,7 @@
             }
 
             startBtn.disabled = true;
-            startBtnLabel.textContent = 'Sending…';
+            startBtnLabel.textContent = 'Sendingâ€¦';
 
             fetch('/chat/start/', {
                 method: 'POST',
@@ -1878,7 +1972,7 @@
         startBtn.addEventListener('click', startChat);
         window.fcStartChatClick = function (btn) { startChat(); };
 
-        // ── Send reply ────────────────────────────────────────
+        // â”€â”€ Send reply â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         replySendBtn.addEventListener('click', sendReply);
         replyInput.addEventListener('keydown', function (e) {
             if (e.key === 'Enter' && !e.shiftKey) {
@@ -1945,7 +2039,7 @@
             this.style.height = Math.min(this.scrollHeight, 100) + 'px';
         });
 
-        // ── Polling ───────────────────────────────────────────
+        // â”€â”€ Polling â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         function resetChat() {
             // Clear stale state so polling never repeats against a dead conv id.
             stopPolling();
@@ -1978,7 +2072,7 @@
             if (bgPollInterval) { clearInterval(bgPollInterval); bgPollInterval = null; }
         }
 
-        // Background poll — only bumps badge, does not render messages
+        // Background poll â€” only bumps badge, does not render messages
         function bgPollMessages() {
             if (!convId || isPanelOpen) return;
             const after = localStorage.getItem(LAST_SEEN_KEY + convId) || '';
@@ -2003,7 +2097,7 @@
 
         function pollMessages() {
             if (!convId) return;
-            // Skip while a poll is already in flight — overlapping polls with the
+            // Skip while a poll is already in flight â€” overlapping polls with the
             // same cursor are the root cause of duplicate bot/user messages.
             if (isPolling) return;
             isPolling = true;
@@ -2030,7 +2124,7 @@
                 .finally(function () { isPolling = false; });
         }
 
-        // ── Start new conversation from closed state ──────────
+        // â”€â”€ Start new conversation from closed state â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         newConvBtn && newConvBtn.addEventListener('click', function () {
             localStorage.removeItem(STORAGE_KEY);
             convId = null;
@@ -2044,7 +2138,7 @@
             addQuickReplies();
         });
 
-        // ── Resume polling when page becomes visible ──────────
+        // â”€â”€ Resume polling when page becomes visible â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         document.addEventListener('visibilitychange', function () {
             if (!document.hidden && convId) {
                 if (isPanelOpen) startPolling();
@@ -2055,7 +2149,7 @@
             }
         });
 
-        // ── On page load: check for unread messages ────────────
+        // â”€â”€ On page load: check for unread messages â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         (function initBadge() {
             const saved = localStorage.getItem(STORAGE_KEY);
             if (!saved) return;
@@ -2083,7 +2177,7 @@
             setTimeout(openPanel, 0);
         }
 
-        // ── Clear chat state on logout ─────────────────────────
+        // â”€â”€ Clear chat state on logout â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         var logoutForm = document.getElementById('logoutForm');
         if (logoutForm) {
             logoutForm.addEventListener('submit', function() {
@@ -2205,7 +2299,7 @@
                     navMenu.classList.remove('active');
                     navMenu.style.zIndex = '';
                     // Only hidden from assistive tech while it really is a
-                    // closed drawer — never on the visible desktop bar.
+                    // closed drawer â€” never on the visible desktop bar.
                     if (isDrawerMode()) navMenu.setAttribute('aria-hidden', 'true');
 
                     if (navMenu.__focusTrap) {
@@ -2232,7 +2326,7 @@
                 }
 
                 // The hamburger morphs to an X purely in CSS via this
-                // attribute — swapping innerHTML here used to delete the
+                // attribute â€” swapping innerHTML here used to delete the
                 // first-visit hint node nested inside the button.
                 if (mobileMenuButton) {
                     mobileMenuButton.setAttribute('aria-expanded', 'false');
@@ -2332,7 +2426,7 @@
                     });
                 }
 
-                // Navigating away closes the drawer — but only in drawer mode,
+                // Navigating away closes the drawer â€” but only in drawer mode,
                 // so desktop link clicks keep their normal focus behaviour.
                 const navLinks = navMenu.querySelectorAll('.nav-link');
                 navLinks.forEach(function (link) {
@@ -2363,7 +2457,7 @@
                 var hint = document.getElementById('hamburgerHint');
                 if (!hint) return;
                 // The hamburger (and therefore the hint) is only rendered below
-                // 992px, so that — not 768 — is the width to bail out at.
+                // 992px, so that â€” not 768 â€” is the width to bail out at.
                 if (!isDrawerMode()) return;
                 var STORAGE_KEY = 'hamburgerHintDismissed';
                 if (localStorage.getItem(STORAGE_KEY)) return;
@@ -2533,11 +2627,11 @@
                 const scrolled = window.pageYOffset;
                 backToTop.classList.add('visible'); // always visible
                 if (scrolled < 300) {
-                    // Near top — offer to scroll DOWN
+                    // Near top â€” offer to scroll DOWN
                     if (backToTopIcon) backToTopIcon.className = 'bi bi-chevron-down';
                     backToTop.title = 'Scroll to bottom';
                 } else {
-                    // Scrolled down — offer to scroll UP
+                    // Scrolled down â€” offer to scroll UP
                     if (backToTopIcon) backToTopIcon.className = 'bi bi-chevron-up';
                     backToTop.title = 'Back to top';
                 }
@@ -2651,7 +2745,7 @@
                     const temp = current.temp_C;
                     if (!desc.trim() || temp === undefined) throw new Error('no condition');
 
-                    const text = desc.trim() + ' +' + temp + '°C';
+                    const text = desc.trim() + ' +' + temp + 'Â°C';
                     weatherInfo.textContent = text;
 
                     // Update icon based on weather condition
@@ -2718,7 +2812,7 @@
             
             window.calculateResult = function() {
                 try {
-                    const result = eval(calcValue.replace('×', '*'));
+                    const result = eval(calcValue.replace('Ã—', '*'));
                     calcValue = result.toString();
                     document.getElementById('calcDisplay').value = calcValue;
                 } catch (error) {
@@ -2874,7 +2968,7 @@
                                 addBtn.classList.remove('disabled');
                             }
                         } else {
-                            // plenty in stock — ensure button enabled and no badge
+                            // plenty in stock â€” ensure button enabled and no badge
                             if (addBtn) {
                                 addBtn.disabled = false;
                                 addBtn.removeAttribute('aria-disabled');
@@ -2957,7 +3051,7 @@
                 });
             };
 
-            // Toast close button handler — Bootstrap's data-bs-dismiss="toast" looks for a
+            // Toast close button handler â€” Bootstrap's data-bs-dismiss="toast" looks for a
             // .toast ancestor, but our toasts use the .toast-notification class. This
             // delegation handler finds the parent toast-notification and hides/removes it.
             document.addEventListener('click', function(e) {
@@ -3194,7 +3288,7 @@
                 }
             }, { passive: true });
             
-            // Header scroll effect — passive + RAF so it never blocks scroll
+            // Header scroll effect â€” passive + RAF so it never blocks scroll
             var _headerScrollRAF = null;
             var _headerEl = document.querySelector('.main-header');
             window.addEventListener('scroll', function() {
@@ -3238,7 +3332,7 @@
             html.setAttribute('data-theme', currentTheme);
             updateIcon(currentTheme === 'dark');
             
-            // Toggle dark mode — attach handler to ALL .dark-mode-toggle-btn elements
+            // Toggle dark mode â€” attach handler to ALL .dark-mode-toggle-btn elements
             // (header button + mobile nav button)
             document.querySelectorAll('.dark-mode-toggle-btn').forEach(function(btn) {
                 btn.addEventListener('click', function() {
@@ -3372,7 +3466,7 @@
     if (!destinationShop) return;
     destinationShop = decodeURIComponent(destinationShop).replace(/^\/+|\/+$/g, '').toLowerCase();
 
-    // Clicking the shop that is already current — including from the shops page — must not ask.
+    // Clicking the shop that is already current â€” including from the shops page â€” must not ask.
     if (currentShop && destinationShop === currentShop) return;
 
     event.preventDefault();

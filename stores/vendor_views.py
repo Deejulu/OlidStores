@@ -844,7 +844,7 @@ def vendor_delivery_settings(request):
 					is_active=True,
 				)
 			messages.success(request, 'Saved. Your additional delivery states are updated.')
-			return redirect('stores_vendor:delivery_settings')
+			return redirect('stores_vendor:delivery_settings' + ('?next=application' if request.POST.get('next') == 'application' else ''))
 
 		if 'save_delivery_towns' in request.POST:
 			coverage_states = set(
@@ -853,6 +853,18 @@ def vendor_delivery_settings(request):
 				).values_list('name', flat=True)
 			)
 			coverage_states.add(settings_obj.base_state)
+
+			# Check if town catalog is sufficiently populated (needs ~5000+ towns
+			# for full Nigeria coverage). If not, the background seed may still
+			# be running; reject the save to avoid silently dropping selections.
+			town_catalog_count = Town.objects.filter(is_active=True).count()
+			if town_catalog_count < 5000:
+				messages.error(
+					request,
+					f'Cannot save: town catalog is still loading ({town_catalog_count:,} towns). '
+					f'Please wait a moment and try again.'
+				)
+				return redirect('stores_vendor:delivery_settings')
 
 			wanted_ids = set(request.POST.getlist('delivery_towns'))
 			allowed = Town.objects.filter(
@@ -863,13 +875,59 @@ def vendor_delivery_settings(request):
 				needs_decision=False,
 			)
 
-			StoreTownDelivery.objects.filter(store=settings_obj.store).delete()
+			if wanted_ids and not allowed.exists():
+				messages.error(
+					request,
+					'No towns could be saved. The town catalog may still be seeding — please wait a moment and try again.',
+				)
+				return redirect('stores_vendor:delivery_settings')
+
+			# Merge instead of wipe: remove only towns no longer selected,
+			# add newly selected ones. This preserves coverage for other states.
+			existing_ids = set(
+				StoreTownDelivery.objects.filter(
+					store=settings_obj.store,
+				).values_list('town_id', flat=True)
+			)
+			allowed_ids = set(allowed.values_list('id', flat=True))
+			StoreTownDelivery.objects.filter(
+				store=settings_obj.store,
+			).exclude(town_id__in=allowed_ids).delete()
 			StoreTownDelivery.objects.bulk_create([
 				StoreTownDelivery(store=settings_obj.store, town=town, is_active=True)
 				for town in allowed
-			])
+				if town.id not in existing_ids
+			], ignore_conflicts=True)
+
+			# When every rendered town in a coverage state is selected, treat
+			# that state as covered at state level too (used by checkout).
+			from collections import defaultdict
+			state_town_ids = defaultdict(set)
+			for town in allowed:
+				state_town_ids[town.city.state].add(town.id)
+			for state_name in list(coverage_states):
+				state_town_pks = set(
+					Town.objects.filter(
+						city__state=state_name,
+						is_active=True,
+						is_reviewed=True,
+						needs_decision=False,
+					).values_list('id', flat=True)
+				)
+				submitted = state_town_ids.get(state_name, set())
+				if state_town_pks and state_town_pks == submitted:
+					StoreDeliveryState.objects.get_or_create(
+						store=settings_obj.store, name=state_name,
+						defaults={'is_active': True},
+					)
+				elif not submitted and state_name != settings_obj.base_state:
+					# Keep the state selection itself (managed by the
+					# "Additional delivery states" form). Saving towns should
+					# not silently remove a state the vendor selected.
+					pass
+
 			messages.success(request, 'Saved. Your covered towns are updated.')
-			return redirect('stores_vendor:delivery_settings')
+			return redirect('stores_vendor:delivery_settings' + ('?next=application' if request.POST.get('next') == 'application' else ''))
 
 		base_state = (request.POST.get('base_state') or '').strip()
 		base_lga = (request.POST.get('base_lga') or '').strip()
@@ -948,24 +1006,30 @@ def vendor_delivery_settings(request):
 				f'"{base_lga}" is not a known LGA in {base_state}.',
 			)
 			return redirect('stores_vendor:delivery_settings')
-		elif base_city and not Town.objects.filter(
-			city__state__iexact=base_state,
-			lga__lga__iexact=base_lga,
-			name__iexact=base_city,
-			is_active=True,
-			is_reviewed=True,
-			needs_decision=False,
-		).exists():
-			messages.error(
-				request,
-				f'"{base_city}" is not a reviewed town in {base_lga}, {base_state}.',
-			)
-			return redirect('stores_vendor:delivery_settings')
 		else:
 			settings_obj.base_state = base_state
 			settings_obj.base_lga = base_lga
 			if base_city:
-				settings_obj.base_city = base_city
+				base_city_valid = Town.objects.filter(
+					city__state__iexact=base_state,
+					lga__lga__iexact=base_lga,
+					name__iexact=base_city,
+					is_active=True,
+					is_reviewed=True,
+					needs_decision=False,
+				).exists()
+				if base_city_valid:
+					settings_obj.base_city = base_city
+				else:
+					# Base city/town is optional; don't block saving location/pricing
+					# because of a stale or unmatched town value.
+					settings_obj.base_city = ''
+					messages.warning(
+						request,
+						f'Base town "{base_city}" was not found in {base_lga}, {base_state}, so it was cleared. You can select a town from the Towns section below.',
+					)
+			else:
+				settings_obj.base_city = ''
 			settings_obj.base_price = base_price
 			settings_obj.base_price_medium = base_price_medium
 			settings_obj.base_price_large = base_price_large
@@ -1001,6 +1065,8 @@ def vendor_delivery_settings(request):
 				messages.success(
 					request, 'Saved. Delivery location and pricing updated.'
 				)
+		if request.POST.get('next') == 'application':
+			return redirect('stores_vendor:application')
 		return redirect('stores_vendor:delivery_settings')
 
 	# Shown read-only, so the vendor can see which states are on offer without
@@ -1052,6 +1118,10 @@ def vendor_delivery_settings(request):
 			'city__state', 'lga__lga', 'city__sort_order', 'sort_order', 'name'
 		)
 	cms_towns = list(cms_towns_qs)
+
+	# Check if town catalog is sufficiently populated for full Nigeria coverage.
+	# Used to warn vendor if towns aren't available yet (background seed running).
+	town_catalog_ready = Town.objects.filter(is_active=True).count() >= 5000
 	cms_town_groups = []
 	base_lga_lower = (settings_obj.base_lga or '').lower()
 	for state_name in sorted(coverage_states, key=lambda value: value.lower()):
@@ -1104,4 +1174,5 @@ def vendor_delivery_settings(request):
 		'zones': StoreDeliveryBand.objects.filter(store=settings_obj.store),
 		'base_coords': resolve_base_coordinates(settings_obj),
 		'read_only': False,
+		'town_catalog_ready': town_catalog_ready,
 	})

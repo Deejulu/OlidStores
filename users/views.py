@@ -338,6 +338,17 @@ class UserLoginView(LoginView):
 		context['banner_background_video'] = banner.background_video if banner else None
 		return context
 
+	def form_valid(self, form):
+		response = super().form_valid(form)
+		try:
+			from stores.models import Store, StoreStatus
+			draft = Store.objects.filter(owner=self.request.user, status=StoreStatus.DRAFT).order_by('-created_at').first()
+			if draft:
+				self.request.session['show_draft_vendor_popup'] = draft.name
+		except Exception:
+			pass
+		return response
+
 class UserLogoutView(LogoutView):
 	template_name = 'users/logout.html'
 
