@@ -234,7 +234,7 @@
             {% for s in cms_states %}
             <label class="dlv-state">
                 <input type="checkbox" name="delivery_states" value="{{ s }}"
-                       {% if s in extra_states %}checked{% endif %}
+                       {% if s in vendor_delivery_states %}checked{% endif %}
                        {% if s == delivery_settings.base_state %}disabled checked{% endif %}>
                 <span>{{ s }}{% if s == delivery_settings.base_state %} <small class="text-muted">(base)</small>{% endif %}</span>
             </label>
