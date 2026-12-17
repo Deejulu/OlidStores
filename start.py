@@ -10,7 +10,7 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "e_stores.settings")
 import django
 django.setup()
 
-# Ensure critical missing column exists first (fast). Do not block startup on
+# Ensure critical missing columns exist first (fast). Do not block startup on
 # full migrate because a long/timed-out data migration on Render can prevent
 # the port from binding and cause restart loops.
 try:
@@ -20,9 +20,13 @@ try:
             ALTER TABLE stores_store
             ADD COLUMN IF NOT EXISTS commission_override numeric(5,2) NULL;
         """)
-    print("[start] commission_override column ensured", flush=True)
+        cursor.execute("""
+            ALTER TABLE stores_store
+            ADD COLUMN IF NOT EXISTS onboarding_tour_completed boolean NOT NULL DEFAULT false;
+        """)
+    print("[start] critical store columns ensured", flush=True)
 except Exception as exc:
-    print(f"[start] commission_override column check failed (continuing): {exc}", flush=True)
+    print(f"[start] critical column check failed (continuing): {exc}", flush=True)
 
 # Run pending migrations and town seeding in background so the server can start
 # immediately. Seed runs independently of migrate (migrate can be slow/timeout on
