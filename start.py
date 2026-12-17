@@ -40,7 +40,9 @@ def _run_migrate():
 def _run_seed_towns():
     try:
         from delivery.models import Town
-        if not Town.objects.exists():
+        # Seed when town catalog is missing/incomplete (Render dashboard build may
+        # skip seed_nigeria_towns). Full catalog has thousands of rows.
+        if Town.objects.count() < 5000:
             from django.core.management import call_command
             call_command('seed_nigeria_towns')
             print("[start] seed_nigeria_towns completed", flush=True)
