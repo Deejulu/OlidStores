@@ -24,7 +24,9 @@ try:
 except Exception as exc:
     print(f"[start] commission_override column check failed (continuing): {exc}", flush=True)
 
-# Run pending migrations in background so the server can start immediately.
+# Run pending migrations and town seeding in background so the server can start
+# immediately. Seed runs independently of migrate (migrate can be slow/timeout on
+# Render) because the Town/DeliveryLocation tables already exist.
 import threading
 
 def _run_migrate():
@@ -35,7 +37,7 @@ def _run_migrate():
     except Exception as exc:
         print(f"[start] migrate failed (continuing): {exc}", flush=True)
 
-    # Seed Nigeria towns on live if missing (Render dashboard build may skip it).
+def _run_seed_towns():
     try:
         from delivery.models import Town
         if not Town.objects.exists():
@@ -46,6 +48,7 @@ def _run_migrate():
         print(f"[start] seed_nigeria_towns failed (continuing): {exc}", flush=True)
 
 threading.Thread(target=_run_migrate, daemon=True).start()
+threading.Thread(target=_run_seed_towns, daemon=True).start()
 
 
 from django.core.wsgi import get_wsgi_application
