@@ -10,18 +10,9 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "e_stores.settings")
 import django
 django.setup()
 
-# Run pending migrations before the server accepts requests. Render's build
-# command already ran migrate, so this is normally a fast no-op on deploy.
-# Do NOT let a migration timeout/failure prevent the server from starting.
-from django.core.management import call_command
-try:
-    call_command('migrate', '--noinput', verbosity=0)
-except Exception as exc:
-    print(f"[start] migrate failed (continuing): {exc}", flush=True)
-
-# Defensive: migration 0019 may be recorded as applied while its column was
-# never actually created (partial migration state). Ensure it exists directly,
-# regardless of what django_migrations says, so the first request won't 500.
+# Ensure critical missing column exists first (fast). Do not block startup on
+# full migrate because a long/timed-out data migration on Render can prevent
+# the port from binding and cause restart loops.
 try:
     from django.db import connection
     with connection.cursor() as cursor:
@@ -32,6 +23,19 @@ try:
     print("[start] commission_override column ensured", flush=True)
 except Exception as exc:
     print(f"[start] commission_override column check failed (continuing): {exc}", flush=True)
+
+# Run pending migrations in background so the server can start immediately.
+import threading
+
+def _run_migrate():
+    try:
+        from django.core.management import call_command
+        call_command('migrate', '--noinput', verbosity=0)
+        print("[start] migrate completed", flush=True)
+    except Exception as exc:
+        print(f"[start] migrate failed (continuing): {exc}", flush=True)
+
+threading.Thread(target=_run_migrate, daemon=True).start()
 
 
 from django.core.wsgi import get_wsgi_application
