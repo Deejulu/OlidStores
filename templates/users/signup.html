@@ -7,153 +7,155 @@
 <style>
     :root {
         --as-earth-deep: #140c06;
-        --as-clay: #c15a3c;
+        --as-clay: #b85c3c;
         --as-ochre: #c98a2d;
         --as-gold: #d4a017;
         --as-sun: #e5b03a;
-        --as-ivory: #fbf6ee;
-        --as-sand: #e8dcc8;
-        --as-ink: #3b2412;
-        --as-warm-shadow: 0 20px 60px rgba(20, 12, 6, 0.5);
-        --as-radius: 24px;
-        --as-transition: 200ms cubic-bezier(.2,.8,.2,1);
+        --as-ivory: #fbf7f1;
+        --as-sand: #eadfce;
+        --as-ink: #1f140d;
+        --as-ink-soft: #6a5647;
+        --as-warm-shadow: 0 24px 70px rgba(20, 12, 6, 0.16);
+        --as-radius: 28px;
+        --as-transition: 180ms cubic-bezier(.2,.8,.2,1);
     }
 
     .auth-page {
-        min-height: 100vh;
+        min-height: calc(100vh - 120px);
         display: flex;
-        align-items: center;
-        padding: 2rem 0;
+        align-items: flex-start;
+        padding: clamp(1rem, 3vw, 2.5rem) 0;
         position: relative;
         overflow: hidden;
-        background: linear-gradient(160deg, #140c06 0%, #2b1a12 45%, #3b2412 100%);
+        background:
+            radial-gradient(ellipse 900px 500px at 10% -10%, rgba(212,160,23,.16), transparent 60%),
+            radial-gradient(ellipse 700px 500px at 90% 100%, rgba(193,90,60,.12), transparent 60%),
+            linear-gradient(180deg, #f6f1e8 0%, #efe6d7 100%);
     }
-
-    .auth-page::before,
-    .auth-page::after {
-        content: '';
-        position: absolute;
-        border-radius: 50%;
-        opacity: .55;
-        pointer-events: none;
-        z-index: 0;
-        animation: as-pulse 8s ease-in-out infinite;
-    }
-
-    .auth-page::before {
-        width: 700px; height: 700px;
-        background: radial-gradient(circle, #c15a3c26 0%, transparent 55%);
-        top: -260px; left: -220px;
-        animation-delay: -2s;
-    }
-
-    .auth-page::after {
-        width: 600px; height: 600px;
-        background: radial-gradient(circle, #d4a01722 0%, transparent 55%);
-        bottom: -220px; right: -160px;
-        animation-delay: -5s;
-    }
+    .auth-page::before, .auth-page::after { display: none; }
 
     .auth-container {
         position: relative;
         z-index: 2;
         width: 100%;
-        max-width: 560px;
+        max-width: 1280px;
         margin: 0 auto;
         padding: 0 1rem;
+        display: grid;
+        grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+        gap: 1.75rem;
+        align-items: start;
     }
 
+    .auth-side {
+        position: sticky;
+        top: 1.25rem;
+        padding: clamp(1.75rem, 3vw, 2.75rem);
+        border-radius: 28px;
+        background:
+            linear-gradient(165deg, rgba(20,12,6,.78) 0%, rgba(43,26,18,.68) 45%, rgba(20,12,6,.84) 100%),
+            url('{% static "images/hero/login-hero.svg" %}') center/cover no-repeat;
+        color: #fbf6ee;
+        min-height: 520px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        box-shadow: 0 20px 60px rgba(20,12,6,.2);
+        overflow: hidden;
+    }
+    .auth-side-kicker { display:inline-flex; align-items:center; gap:.5rem; font-size:.74rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#f0d78a; margin-bottom:1rem; }
+    .auth-side-kicker::before { content:''; width:28px; height:2px; background:#d4a017; border-radius:2px; }
+    .auth-side h2 { font-size: clamp(2rem, 4vw, 3rem); line-height:1.08; font-weight:800; margin:0 0 1rem; letter-spacing:-.02em; max-width:520px; }
+    .auth-side p { font-size:1rem; line-height:1.75; color:rgba(251,246,238,.84); max-width:440px; margin:0; }
+    .auth-side-features { display:grid; gap:.9rem; margin-top:2rem; max-width:420px; }
+    .auth-side-feature { display:flex; gap:.85rem; align-items:flex-start; font-size:.9rem; color:rgba(251,246,238,.88); line-height:1.5; }
+    .auth-side-feature i { width:34px; height:34px; flex:0 0 34px; border-radius:10px; background:rgba(212,160,23,.16); border:1px solid rgba(212,160,23,.22); color:#f0d78a; display:flex; align-items:center; justify-content:center; }
+
     .auth-card {
-        max-width: 460px;
+        max-width: none;
         width: 100%;
-        margin: 0 auto;
-        background: var(--as-ivory);
+        margin: 0;
+        background: #fff;
         border-radius: var(--as-radius);
         box-shadow: var(--as-warm-shadow);
         overflow: hidden;
-        border: 1px solid var(--as-sand);
+        border: 1px solid rgba(59,36,18,.08);
     }
     .auth-trust-strip {
-        max-width: 460px;
-        margin: 1.5rem auto 0;
-        padding: 1rem 1.5rem 0;
-        display: flex;
-        justify-content: space-around;
-        gap: 0.5rem;
-        text-align: center;
-        flex-wrap: wrap;
-        border-top: 1px solid var(--as-sand);
+        margin: 0;
+        padding: 1.25rem 2rem 0;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0,1fr));
+        gap: .75rem;
+        text-align: left;
+        border-top: 1px solid #eee5d8;
+        background: #fffaf4;
     }
     .auth-trust-item {
         display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 0.35rem;
-        color: rgba(59,36,18,0.7);
-        font-size: 0.72rem;
-        padding: 0.5rem;
-        flex: 1 1 0;
-        min-width: 90px;
+        flex-direction: row;
+        align-items: flex-start;
+        gap: 0.65rem;
+        color: #6a5647;
+        font-size: 0.78rem;
+        line-height: 1.45;
+        padding: 0.25rem 0;
+        min-width: 0;
     }
     .auth-trust-item i {
-        font-size: 1.3rem;
-        color: var(--as-sun, #e5b03a);
+        font-size: 1rem;
+        color: #b8860b;
+        margin-top: .1rem;
     }
     .auth-trust-protected {
-        max-width: 460px;
-        margin: 0.75rem auto 0;
-        padding: 0 1.5rem 1rem;
-        text-align: center;
-        font-size: 0.7rem;
-        color: rgba(59,36,18,0.45);
+        margin: 0;
+        padding: .9rem 2rem 1.25rem;
+        text-align: left;
+        font-size: 0.74rem;
+        color: #7a695d;
+        background: #fffaf4;
     }
-    @media (max-width: 400px) {
-        .auth-trust-strip { flex-direction: column; align-items: center; }
+    @media (max-width: 1100px) {
+        .auth-container { grid-template-columns: 1fr; max-width: 920px; gap: 1.25rem; }
+        .auth-side { position: static; min-height: auto; }
+    }
+    @media (max-width: 640px) {
+        .auth-page { padding: .75rem 0; }
+        .auth-container { padding: 0 .75rem; gap: 1rem; }
+        .auth-side { padding: 1.25rem; border-radius: 20px; }
+        .auth-card { border-radius: 20px; }
+        .auth-header { padding: 1.25rem 1rem 0; }
+        .auth-body { padding: 1rem; }
+        .auth-trust-strip { grid-template-columns: 1fr; padding: 1rem 1rem 0; }
+        .auth-trust-protected { padding: .75rem 1rem 1rem; }
+        .as-signup-card { padding: 1rem; }
     }
     .auth-trust-protected i { color: var(--as-gold, #d4a017); }
 
     .auth-header {
-        text-align: center;
-        padding: 2.5rem 2rem 1.5rem;
-        background: linear-gradient(135deg, #b5542d 0%, #c15a3c 40%, #c98a2d 100%);
-        color: #fff;
+        text-align: left;
+        padding: 2rem 2rem 0;
+        background: transparent;
+        color: var(--as-ink);
         position: relative;
-        overflow: hidden;
     }
-
-    .auth-header::before {
-        content: '';
-        position: absolute;
-        inset: 0;
-        background: url("data:image/svg+xml,%3Csvg width='28' height='28' viewBox='0 0 28 28' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M14 2a12 12 0 1 0 0 24 12 12 0 0 0 0-24zm0 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20zm0-18a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm0 14a6 6 0 1 1 0-12 6 6 0 0 1 0 12zm0-10a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 6a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm0-2a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM7 7a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm14 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm0 14a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM7 21a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm14 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2z' fill='%23ffffff' fill-opacity='.16'/%3E%3C/svg%3E");
-        opacity: .25;
-    }
-
-    .auth-header::after {
-        content: '';
-        position: absolute;
-        bottom: 0; left: 0; right: 0;
-        height: 14px;
-        background: repeating-linear-gradient(90deg, transparent, transparent 12px, rgba(255,255,255,.35) 12px, rgba(255,255,255,.35) 16px);
-    }
-
+    .auth-header::before, .auth-header::after { display:none; }
+    .auth-header-top { display:flex; align-items:center; gap:1rem; margin-bottom:1.25rem; }
     .auth-icon {
-        width: 72px; height: 72px;
-        background: rgba(255,255,255,.18);
-        border-radius: 50%;
+        width: 56px; height: 56px;
+        background: linear-gradient(135deg, rgba(212,160,23,.18), rgba(193,90,60,.12));
+        border-radius: 16px;
         display: flex; align-items: center; justify-content: center;
-        margin: 0 auto 1rem;
-        border: 3px solid rgba(255,255,255,.35);
-        box-shadow: 0 8px 24px rgba(20,12,6,.35);
+        margin: 0;
+        border: 1px solid rgba(212,160,23,.22);
+        box-shadow: none;
+        flex: 0 0 56px;
     }
-
-    .auth-icon i { font-size: 2rem; color: #f4e4c1; }
-
-    .auth-title { font-size: 1.75rem; font-weight: 800; margin: 0 0 .5rem; letter-spacing: -.5px; color: #fff; }
-
-    .auth-subtitle { font-size: .95rem; opacity: .95; margin: 0; color: #f4e4c1; }
-
-    .auth-body { padding: 2rem; }
+    .auth-icon i { font-size: 1.5rem; color: #b8860b; }
+    .auth-eyebrow { font-size:.74rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:#b8860b; margin-bottom:.35rem; display:block; }
+    .auth-title { font-size: clamp(1.8rem, 3vw, 2.35rem); font-weight: 800; margin: 0 0 .35rem; letter-spacing: -.02em; color: var(--as-ink); line-height:1.15; }
+    .auth-subtitle { font-size: .98rem; opacity: 1; margin: 0; color: var(--as-ink-soft); line-height:1.7; max-width: 520px; }
+    .auth-body { padding: 2rem 2.25rem 2.25rem; }
 
     .form-floating { margin-bottom: 1.25rem; }
 
@@ -219,62 +221,257 @@
     .strength-fill { height: 100%; transition: all .3s; border-radius: 2px; }
 
     .delivery-prices {
-        padding: 1.25rem; border: 1px solid var(--as-sand);
-        border-radius: 18px; background: rgba(251,246,238,.7);
+        padding: 1.25rem;
+        border: 1px solid rgba(212, 160, 23, 0.2);
+        border-radius: 20px;
+        background: linear-gradient(180deg, rgba(251,246,238,0.05), rgba(20,12,6,0.12));
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
     }
 
+    .delivery-prices__heading { flex: 1 1 auto; min-width: 0; }
     .delivery-prices__header {
-        display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1rem;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 1rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid rgba(212,160,23,0.12);
     }
 
     .delivery-prices__eyebrow {
-        display: block; margin-bottom: .2rem; color: #6b5744;
-        font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
+        display: inline-flex;
+        align-items: center;
+        gap: .5rem;
+        margin-bottom: .35rem;
+        color: #e5c46a;
+        font-size: .7rem;
+        font-weight: 800;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+    }
+    .delivery-prices__eyebrow::before {
+        content: "";
+        width: 1.5rem;
+        height: 2px;
+        border-radius: 2px;
+        background: linear-gradient(90deg, #d4a017, #e5b03a);
     }
 
-    .delivery-prices__title { margin: 0; color: var(--as-ink); font-size: 1.05rem; font-weight: 800; }
+    .delivery-prices__title {
+        margin: 0;
+        color: var(--as-ivory, #fbf6ee);
+        font-size: 1.3rem;
+        font-weight: 800;
+        letter-spacing: -.01em;
+        line-height: 1.2;
+    }
 
-    .delivery-prices__description { margin: .3rem 0 0; color: #6b5744; font-size: .85rem; }
+    .delivery-prices__description {
+        margin: .45rem 0 0;
+        color: rgba(251,246,238,0.72);
+        font-size: .88rem;
+        line-height: 1.55;
+        max-width: 38rem;
+    }
 
-    .delivery-prices__currency {
-        flex: 0 0 auto; padding: .35rem .6rem; border: 1px solid var(--as-sand);
-        border-radius: 999px; background: #fff; color: #6b5744; font-size: .72rem; font-weight: 800; letter-spacing: .04em;
+    .delivery-prices__badge {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        gap: .35rem;
+        padding: .55rem .9rem;
+        border: 1px solid rgba(212,160,23,0.24);
+        border-radius: 999px;
+        background: rgba(212,160,23,0.1);
+        color: #f3d489;
+        font-size: .72rem;
+        font-weight: 700;
+        white-space: nowrap;
     }
 
     .delivery-price-card {
-        display: flex; flex-direction: column; align-items: center; text-align: center;
-        gap: 0.75rem; height: 100%;
-        padding: 1.5rem 1rem; border: 1.5px solid rgba(212,160,23,0.25);
-        border-radius: 18px; background: rgba(20,12,6,0.35);
-        transition: border-color .2s, box-shadow .2s, transform .2s;
-        backdrop-filter: blur(4px);
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: .9rem;
+        height: 100%;
+        padding: 1.1rem;
+        border: 1px solid rgba(255,255,255,0.1);
+        border-radius: 16px;
+        background: rgba(20,12,6,0.28);
+        transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease, background .2s ease;
+        overflow: hidden;
     }
-    .delivery-price-card:hover { border-color: var(--as-gold, #d4a017); box-shadow: 0 8px 24px rgba(212,160,23,0.15); transform: translateY(-2px); }
-    .delivery-price-card:focus-within { border-color: var(--as-gold, #d4a017); box-shadow: 0 0 0 3px rgba(212,160,23,0.2); }
+    .delivery-price-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: var(--card-accent);
+        opacity: .95;
+    }
+    .delivery-price-card:hover {
+        transform: translateY(-2px);
+        border-color: rgba(255,255,255,0.18);
+        background: rgba(20,12,6,0.38);
+        box-shadow: 0 12px 28px rgba(0,0,0,0.2);
+    }
+    .delivery-price-card:focus-within {
+        border-color: rgba(212,160,23,0.5);
+        box-shadow: 0 0 0 3px rgba(212,160,23,0.12);
+    }
+
+    .delivery-price-card--small { --card-accent: #60a5fa; --card-soft: rgba(96,165,250,0.14); --card-soft-strong: rgba(96,165,250,0.22); }
+    .delivery-price-card--medium { --card-accent: #fbbf24; --card-soft: rgba(251,191,36,0.14); --card-soft-strong: rgba(251,191,36,0.22); }
+    .delivery-price-card--large { --card-accent: #34d399; --card-soft: rgba(52,211,153,0.14); --card-soft-strong: rgba(52,211,153,0.22); }
+
+    .delivery-price-card__top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: .75rem;
+    }
 
     .delivery-price-card__icon {
-        display: inline-flex; width: 3.5rem; height: 3.5rem; flex: 0 0 auto;
-        align-items: center; justify-content: center; border-radius: 16px;
-        font-size: 1.6rem; margin-bottom: 0.25rem;
+        display: inline-flex;
+        width: 2.75rem;
+        height: 2.75rem;
+        flex: 0 0 auto;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        background: var(--card-soft);
+        color: var(--card-accent);
+        font-size: 1.2rem;
+        box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06);
     }
-    .delivery-price-card--small .delivery-price-card__icon { background: linear-gradient(135deg, rgba(59,130,246,0.2), rgba(96,165,250,0.15)); color: #60a5fa; }
-    .delivery-price-card--medium .delivery-price-card__icon { background: linear-gradient(135deg, rgba(245,158,11,0.2), rgba(251,191,36,0.15)); color: #fbbf24; }
-    .delivery-price-card--large .delivery-price-card__icon { background: linear-gradient(135deg, rgba(16,185,129,0.2), rgba(52,211,153,0.15)); color: #34d399; }
 
-    .delivery-price-card__size { font-size: 1.2rem; font-weight: 800; color: var(--as-ivory, #fbf6ee); margin: 0; }
-    .delivery-price-card__detail { font-size: 0.8rem; color: rgba(251,246,238,0.6); margin-bottom: 0.75rem; }
+    .delivery-price-card__meta {
+        display: flex;
+        flex-direction: column;
+        gap: .15rem;
+        min-width: 0;
+    }
 
-    .delivery-price-card__field { width: 100%; }
-    .delivery-price-card__label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: rgba(251,246,238,0.6); margin-bottom: 0.4rem; display: block; }
-    .delivery-price-input-group .input-group-text { background: rgba(20,12,6,0.4); border: 1.5px solid rgba(212,160,23,0.25); color: var(--as-sun, #e5b03a); border-right: none; border-radius: 12px 0 0 12px; }
-    .delivery-price-input-group input { background: rgba(20,12,6,0.4); border: 1.5px solid rgba(212,160,23,0.25); color: var(--as-ivory, #fbf6ee); border-left: none; border-radius: 0 12px 12px 0; }
-    .delivery-price-input-group input:focus { border-color: var(--as-gold, #d4a017); box-shadow: 0 0 0 3px rgba(212,160,23,0.2); background: rgba(20,12,6,0.55); }
-    .delivery-price-card__hint { margin-top: 0.5rem; color: rgba(251,246,238,0.45); font-size: 0.75rem; line-height: 1.4; }
+    .delivery-price-card__size {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 800;
+        color: var(--as-ivory, #fbf6ee);
+        letter-spacing: -.01em;
+    }
 
-    [data-theme="dark"] .delivery-price-card { background: rgba(20,12,6,0.5); border-color: rgba(212,160,23,0.2); }
+    .delivery-price-card__detail {
+        margin: 0;
+        font-size: .78rem;
+        color: rgba(251,246,238,0.66);
+        line-height: 1.45;
+    }
+
+    .delivery-price-card__pill {
+        padding: .3rem .55rem;
+        border-radius: 8px;
+        background: var(--card-soft);
+        color: var(--card-accent);
+        font-size: .68rem;
+        font-weight: 800;
+        letter-spacing: .04em;
+        white-space: nowrap;
+        border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .delivery-price-card__field { width: 100%; margin-top: auto; }
+
+    .delivery-price-card__label {
+        display: block;
+        margin-bottom: .5rem;
+        font-size: .7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .08em;
+        color: rgba(251,246,238,0.62);
+    }
+
+    .delivery-price-input-group {
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.12);
+    }
+    .delivery-price-input-group .input-group-text {
+        min-width: 3.1rem;
+        justify-content: center;
+        background: rgba(0,0,0,0.22);
+        border: 1px solid rgba(255,255,255,0.12);
+        border-right: 0;
+        color: #f3d489;
+        font-weight: 800;
+        font-size: .95rem;
+    }
+    .delivery-price-input-group input {
+        min-height: 3rem;
+        background: rgba(0,0,0,0.22);
+        border: 1px solid rgba(255,255,255,0.12);
+        border-left: 0;
+        color: var(--as-ivory, #fbf6ee);
+        font-size: 1rem;
+        font-weight: 600;
+        padding-left: .35rem;
+    }
+    .delivery-price-input-group input::placeholder {
+        color: rgba(251,246,238,0.32);
+    }
+    .delivery-price-input-group input:focus {
+        background: rgba(0,0,0,0.32);
+        border-color: rgba(212,160,23,0.5);
+        box-shadow: none;
+        color: var(--as-ivory, #fbf6ee);
+    }
+    .delivery-price-input-group:focus-within .input-group-text {
+        border-color: rgba(212,160,23,0.5);
+        background: rgba(0,0,0,0.32);
+    }
+
+    .delivery-price-card__hint {
+        margin-top: .6rem;
+        color: rgba(251,246,238,0.54);
+        font-size: .74rem;
+        line-height: 1.45;
+        display: flex;
+        align-items: flex-start;
+        gap: .45rem;
+    }
+    .delivery-price-card__hint i {
+        color: rgba(251,246,238,0.42);
+        font-size: .78rem;
+        margin-top: .1rem;
+    }
+
+    .delivery-prices__footnote {
+        margin: .85rem 0 0;
+        display: flex;
+        align-items: center;
+        gap: .45rem;
+        color: rgba(251,246,238,0.6);
+        font-size: .78rem;
+        line-height: 1.5;
+    }
+    .delivery-prices__footnote i { color: #d4a017; font-size: .8rem; }
+
+    [data-theme="dark"] .delivery-prices {
+        background: linear-gradient(180deg, rgba(251,246,238,0.04), rgba(20,12,6,0.14));
+        border-color: rgba(212,160,23,0.2);
+    }
+    [data-theme="dark"] .delivery-price-card {
+        background: rgba(20,12,6,0.28);
+        border-color: rgba(255,255,255,0.1);
+    }
     [data-theme="dark"] .delivery-price-card__size { color: var(--as-ivory, #fbf6ee); }
-    [data-theme="dark"] .delivery-price-card__detail, [data-theme="dark"] .delivery-price-card__hint { color: rgba(251,246,238,0.55); }
-    [data-theme="dark"] .delivery-price-card__label { color: rgba(251,246,238,0.55); }
+    [data-theme="dark"] .delivery-price-card__detail { color: rgba(251,246,238,0.66); }
+    [data-theme="dark"] .delivery-price-card__hint { color: rgba(251,246,238,0.54); }
+    [data-theme="dark"] .delivery-price-card__label { color: rgba(251,246,238,0.62); }
 
 
     [data-theme="dark"] .auth-card { background: #1c1008; border-color: #4a321f; box-shadow: 0 20px 50px rgba(0,0,0,.6); }
@@ -288,10 +485,16 @@
     [data-theme="dark"] .question-box { background: rgba(28,16,8,.6); border-color: #4a321f; color: #fbf6ee; }
     [data-theme="dark"] .login-link { color: #c9b594; }
 
+    @media (max-width: 767px) {
+        .delivery-prices { padding: 1rem; border-radius: 16px; }
+        .delivery-prices__header { flex-direction: column; align-items: flex-start; gap: .75rem; }
+        .delivery-prices__badge { align-self: flex-start; }
+        .delivery-prices__title { font-size: 1.15rem; }
+        .delivery-prices__description { font-size: .84rem; }
+    }
     @media (max-width: 576px) {
-        .delivery-prices { padding: 1rem; }
-        .delivery-price-card { align-items: stretch; flex-direction: column; gap: .75rem; padding: .9rem; }
-        .delivery-price-card__field { width: 100%; }
+        .delivery-price-card { padding: 1rem; }
+        .delivery-price-card__icon { width: 2.5rem; height: 2.5rem; font-size: 1.1rem; }
     }
 </style>
 {% endblock %}
@@ -305,77 +508,119 @@
     }
     .form-floating label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: calc(100% - 2rem); }
     #bank_search { text-overflow: ellipsis; }
+    .as-signup-card {
+        background: #fcfaf6;
+        border: 1px solid #ece3d3;
+        border-radius: 18px;
+        padding: 1.75rem 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+    .as-signup-card h6 { font-weight: 800; font-size: 1.05rem; color: #1f140d; margin-bottom: 0.25rem; }
+    .as-signup-card .as-sub { color: #6a5647; font-size: 0.86rem; margin-bottom: 1.25rem; line-height: 1.6; }
+    .as-signup-divider { height: 1px; background: linear-gradient(90deg, transparent, rgba(212,160,23,0.35), transparent); margin: 1.25rem 0; }
+    .auth-page .as-signup-card .form-floating > .form-control,
+    .auth-page .as-signup-card .form-floating > .form-select,
+    .auth-page .auth-body .form-floating > .form-control,
+    .auth-page .auth-body .form-floating > .form-select,
+    .auth-page .auth-body .form-select,
+    .auth-page .auth-body .form-control {
+        background: #fff;
+        border: 1.5px solid #ddd0bf;
+        color: #1f140d;
+        border-radius: 12px;
+    }
+    .auth-page .auth-body .form-floating > .form-control,
+    .auth-page .auth-body .form-floating > .form-select { min-height: 56px; }
+    .auth-page .auth-body .form-control:focus,
+    .auth-page .auth-body .form-select:focus {
+        border-color: #d4a017;
+        box-shadow: 0 0 0 4px rgba(212,160,23,0.12);
+        background: #fff;
+        color: #1f140d;
+    }
+    .auth-page .form-floating > label { color: #6a5647; }
+
+    /* Restore original delivery-prices dark component styling (do not override) */
+    .auth-page .delivery-prices .form-control,
+    .auth-page .delivery-prices .form-select,
+    .auth-page .delivery-prices .form-floating > .form-control {
+        background: rgba(0,0,0,0.22);
+        border: 1px solid rgba(255,255,255,0.12);
+        color: #fbf6ee;
+        border-radius: 0;
+        min-height: 3rem;
+        box-shadow: none;
+    }
+    .auth-page .delivery-price-input-group .form-control { border-left: 0; }
+    .auth-page .delivery-prices .form-control:focus {
+        background: rgba(0,0,0,0.32);
+        border-color: rgba(212,160,23,0.5);
+        box-shadow: none;
+        color: #fbf6ee;
+    }
+    .auth-page .delivery-prices .input-group-text {
+        min-width: 3.1rem;
+        justify-content: center;
+        background: rgba(0,0,0,0.22);
+        border: 1px solid rgba(255,255,255,0.12);
+        border-right: 0;
+        color: #f3d489;
+        font-weight: 800;
+        font-size: .95rem;
+    }
+    .auth-page .delivery-prices .delivery-price-card__label { color: rgba(251,246,238,0.62); }
+    .auth-page .form-text { color: #7a695d !important; font-size: 0.78rem; }
+    .auth-page .form-label { color: #3b2a1d; font-weight: 600; font-size: .86rem; }
+    .auth-page .alert-info { background: #fffaf0; border-color: #eadfb8; color: #5a4528; }
+    .as-signup-btn {
+        background: linear-gradient(135deg, #b85c3c 0%, #c98a2d 100%);
+        color: #fff; font-weight: 800; border: none; border-radius: 14px;
+        padding: 0.95rem 2rem; font-size: 1rem;
+        box-shadow: 0 10px 24px rgba(184,92,60,.24);
+        transition: transform .18s, box-shadow .18s;
+    }
+    .as-signup-btn:hover { transform: translateY(-1px); box-shadow: 0 14px 30px rgba(184,92,60,.3); color: #fff; }
+    .as-signup-btn:disabled { opacity: 0.6; transform: none; }
+    .as-section-kicker{display:inline-block;font-size:.68rem;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#b8860b;margin-bottom:.35rem}
+    .as-choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem}
+    .as-choice{position:relative;display:flex;gap:.85rem;align-items:flex-start;padding:1rem;border:1.5px solid #ddd0bf;border-radius:16px;background:#fff;cursor:pointer;transition:border-color .18s,box-shadow .18s,transform .18s;margin:0}
+    .as-choice:hover{border-color:#c9a86a;transform:translateY(-1px)}
+    .as-choice input{margin-top:.25rem;accent-color:#b85c3c;flex:0 0 auto}
+    .as-choice:has(input:checked){border-color:#d4a017;box-shadow:0 0 0 4px rgba(212,160,23,.10);background:#fffaf0}
+    .as-choice-title{display:block;font-weight:800;color:#1f140d;font-size:.95rem;line-height:1.3}
+    .as-choice-desc{display:block;color:#6a5647;font-size:.8rem;line-height:1.55;margin-top:.2rem}
+    .as-info-note{display:flex;gap:.75rem;align-items:flex-start;padding:1rem 1rem;border-radius:14px;background:#f8faf6;border:1px solid #e7ddd0;color:#5a4a3d;font-size:.88rem;line-height:1.6}
+    .as-info-note i{color:#b8860b;margin-top:.1rem}
+    .as-submit-note{margin:.9rem 0 0;color:#7a695d;font-size:.78rem;text-align:center}
+    @media (max-width: 767.98px) { .as-signup-card { padding: 1.1rem 1rem; border-radius: 14px; } .as-signup-btn { width: 100%; } .as-choice-grid{grid-template-columns:1fr;} .auth-body{padding:1.25rem;} }
 </style>
-<style>
-/* Signup page UI polish */
-.as-signup-card {
-    background: rgba(251,246,238,0.04);
-    border: 1px solid rgba(212,160,23,0.18);
-    border-radius: 18px;
-    padding: 1.5rem 1.25rem;
-    margin-bottom: 1.25rem;
-    backdrop-filter: blur(6px);
-}
-.as-signup-card h6 {
-    color: var(--as-sun, #e5b03a);
-    font-weight: 800;
-    letter-spacing: 0.02em;
-    margin-bottom: 1rem;
-    padding-bottom: 0.5rem;
-    border-bottom: 1px solid rgba(212,160,23,0.15);
-}
-.as-signup-card .form-floating input,
-.as-signup-card .form-floating select {
-    background: rgba(20,12,6,0.4);
-    border: 1.5px solid rgba(212,160,23,0.25);
-    color: var(--as-ivory, #fbf6ee);
-    border-radius: 12px;
-}
-.as-signup-card .form-floating input:focus,
-.as-signup-card .form-floating select:focus {
-    border-color: var(--as-gold, #d4a017);
-    box-shadow: 0 0 0 3px rgba(212,160,23,0.2);
-    background: rgba(20,12,6,0.55);
-}
-.as-signup-card .form-floating label { color: rgba(251,246,238,0.7); }
-.as-signup-card .form-floating input::placeholder { color: rgba(251,246,238,0.4); }
-.as-signup-card .form-text { color: rgba(251,246,238,0.5); font-size: 0.8rem; }
-.as-signup-card .invalid-feedback { color: #ff6b6b; }
-.as-bank-search {
-    background: rgba(20,12,6,0.4) !important;
-    border: 1.5px solid rgba(212,160,23,0.25) !important;
-    color: var(--as-ivory, #fbf6ee) !important;
-    border-radius: 12px !important;
-}
-.as-bank-search:focus {
-    border-color: var(--as-gold, #d4a017) !important;
-    box-shadow: 0 0 0 3px rgba(212,160,23,0.2) !important;
-}
-.as-signup-btn {
-    background: linear-gradient(135deg, var(--as-gold, #d4a017), var(--as-ochre, #c98a2d));
-    color: #140c06;
-    font-weight: 800;
-    border: none;
-    border-radius: 14px;
-    padding: 0.9rem 2rem;
-    font-size: 1.05rem;
-    box-shadow: 0 8px 24px rgba(212,160,23,0.35);
-    transition: transform .2s, box-shadow .2s;
-}
-.as-signup-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(212,160,23,0.45); color: #140c06; }
-.as-signup-btn:disabled { opacity: 0.6; transform: none; }
-@media (max-width: 767.98px) {
-    .as-signup-card { padding: 1.1rem 1rem; border-radius: 14px; }
-    .as-signup-btn { width: 100%; }
-}
-</style>
+<div class="auth-page">
+    <div class="auth-container">
+        <aside class="auth-side" aria-label="Create your account">
+            <div>
+                <div class="auth-side-kicker">Join Olid Stores</div>
+                <h2>Start shopping. Build your shop.</h2>
+                <p>Create one account to buy from trusted sellers, or open a vendor shop and reach more customers.</p>
+            </div>
+            <div class="auth-side-features">
+                <div class="auth-side-feature"><i class="bi bi-bag-check"></i><span>Shop securely and track your orders in one place.</span></div>
+                <div class="auth-side-feature"><i class="bi bi-shop"></i><span>Vendors can set up a shop and submit for review.</span></div>
+                <div class="auth-side-feature"><i class="bi bi-shield-lock"></i><span>Your details are used to protect and manage your account.</span></div>
+            </div>
+        </aside>
+
         <div class="auth-card">
             <div class="auth-header">
-                <div class="auth-icon">
-                    <i class="bi bi-person-plus-fill"></i>
+                <div class="auth-header-top">
+                    <div class="auth-icon">
+                        <i class="bi bi-person-plus-fill"></i>
+                    </div>
+                    <div>
+                        <span class="auth-eyebrow">Account setup</span>
+                        <h1 class="auth-title">Create your account</h1>
+                    </div>
                 </div>
-                <h1 class="auth-title">Create Account</h1>
-                <p class="auth-subtitle">Join Olid Stores today</p>
+                <p class="auth-subtitle">It only takes a few minutes. Choose how you want to use Olid Stores.</p>
             </div>
 
             <div class="auth-body">
@@ -413,32 +658,34 @@
                         </div>
                     {% endif %}
 
-                    <fieldset class="mb-4">
-                        <legend class="h6 text-muted mb-2" style="color: var(--as-ink); font-weight: 800;">What brings you here?</legend>
-                        <p class="form-text small text-muted mb-2" style="color: #6b5744;">Choose "I want to sell" to create a vendor shop; "I want to buy" for a buyer account.</p>
-                        <div class="d-flex flex-column gap-2">
+                    <div class="as-signup-card">
+                        <span class="as-section-kicker">Step 1</span>
+                        <h6>How will you use Olid Stores?</h6>
+                        <p class="as-sub">Choose a buyer account to shop, or a vendor account to open your own shop.</p>
+                        <div class="as-choice-grid">
                             {% for radio in form.account_type %}
-                                <div class="form-check">
+                                <label class="as-choice" for="{{ radio.id_for_label }}">
                                     {{ radio.tag }}
-                                    <label class="form-check-label" for="{{ radio.id_for_label }}">{{ radio.choice_label }}</label>
-                                </div>
+                                    <span class="as-choice-body">
+                                        <span class="as-choice-title">{% if radio.choice_label == 'I want to sell' %}<i class="bi bi-shop me-2"></i>Sell on Olid Stores{% else %}<i class="bi bi-bag me-2"></i>Shop on Olid Stores{% endif %}</span>
+                                        <span class="as-choice-desc">{% if radio.choice_label == 'I want to sell' %}Create a vendor shop and submit it for review.{% else %}Browse products, buy securely, and track orders.{% endif %}</span>
+                                    </span>
+                                </label>
                             {% endfor %}
                         </div>
-                    </fieldset>
+                    </div>
 
-                    <div id="customer-fields" class="alert alert-light border small mb-3" style="background: var(--as-ivory); border-color: var(--as-sand); color: var(--as-ink);">
-                        Browse the marketplace, add products to your cart, and check out securely.
-                        Your account will be set up for shopping.
+                    <div id="customer-fields" class="as-info-note mb-3">
+                        <i class="bi bi-bag-check"></i>
+                        <div><strong>Buyer account.</strong> You can browse the marketplace, add products to cart, and check out securely.</div>
                     </div>
 
                     <div id="vendor-fields" hidden>
-                        <div class="alert alert-info small mb-3" role="note" style="background: rgba(201,138,45,.1); border-color: var(--as-ochre); color: var(--as-ink);">
-                            <i class="bi bi-info-circle me-1"></i>
-                            <strong>New vendor guide:</strong> Fill in your shop details below. After signup your account starts as a draft —
-                            complete your product listings and submit for review from your dashboard to go live.
-                            Hover the <i class="bi bi-question-circle"></i> icons for a quick explanation of each field.
-                        </div>
-                        <p class="text-muted small mb-3" style="color: #6b5744;">
+                        <div class="as-signup-card" style="margin-bottom:1rem;">
+                            <span class="as-section-kicker">Vendor setup</span>
+                            <h6>Tell us about your shop</h6>
+                            <p class="as-sub">Your account starts as a draft after signup. Complete delivery setup and submit for review when you're ready.</p>
+<p class="text-muted small mb-3" style="color: #6b5744;">
                             We will review your shop before it goes live. These details are how
                             customers and the platform will reach you.
                         </p>
@@ -503,67 +750,93 @@
                             </div>
                             <div class="col-12 mb-4">
                                 <section class="delivery-prices" aria-labelledby="delivery-prices-title">
-                                    <div class="delivery-prices__header mb-3">
-                                        <div>
+                                    <div class="delivery-prices__header">
+                                        <div class="delivery-prices__heading">
                                             <span class="delivery-prices__eyebrow">Delivery setup</span>
                                             <h2 class="delivery-prices__title" id="delivery-prices-title">Base delivery prices</h2>
-                                            <p class="delivery-prices__description">Set your starting delivery charge by item size.</p>
+                                            <p class="delivery-prices__description">Set your starting delivery charge for each item size. You can fine-tune distance-based pricing later from your dashboard.</p>
                                         </div>
-                                        <span class="delivery-prices__currency">₦</span>
+                                        <span class="delivery-prices__badge"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i>From your base location</span>
                                     </div>
+
                                     <div class="row g-3">
                                         <div class="col-md-4">
                                             <div class="delivery-price-card delivery-price-card--small">
-                                                <div class="delivery-price-card__icon"><i class="bi bi-box"></i></div>
-                                                <div class="delivery-price-card__size">Small</div>
-                                                <div class="delivery-price-card__detail">Small items</div>
+                                                <div class="delivery-price-card__top">
+                                                    <div class="d-flex align-items-start gap-3">
+                                                        <div class="delivery-price-card__icon" aria-hidden="true"><i class="bi bi-box"></i></div>
+                                                        <div class="delivery-price-card__meta">
+                                                            <p class="delivery-price-card__size">Small</p>
+                                                            <p class="delivery-price-card__detail">Accessories, cosmetics, small parcels.</p>
+                                                        </div>
+                                                    </div>
+                                                    <span class="delivery-price-card__pill" aria-label="Small size">S</span>
+                                                </div>
                                                 <div class="delivery-price-card__field">
-                                                    <label class="delivery-price-card__label" for="{{ form.base_price.id_for_label }}">Base price</label>
+                                                    <label class="delivery-price-card__label" for="{{ form.base_price.id_for_label }}">Starting price</label>
                                                     <div class="input-group delivery-price-input-group">
                                                         <span class="input-group-text">₦</span>
                                                         {{ form.base_price }}
                                                     </div>
-                                                    {% if form.base_price.errors %}<div class="text-danger small mt-2" style="color: #c15a3c;">{{ form.base_price.errors|join:", " }}</div>{% endif %}
-                                                    <div class="delivery-price-card__hint">From your base location.</div>
+                                                    {% if form.base_price.errors %}<div class="text-danger small mt-2" style="color: #ff9a7a;">{{ form.base_price.errors|join:", " }}</div>{% endif %}
+                                                    <div class="delivery-price-card__hint"><i class="bi bi-info-circle" aria-hidden="true"></i><span>Base charge for small deliveries from your location.</span></div>
                                                 </div>
                                             </div>
                                         </div>
+
                                         <div class="col-md-4">
                                             <div class="delivery-price-card delivery-price-card--medium">
-                                                <div class="delivery-price-card__icon"><i class="bi bi-box-seam"></i></div>
-                                                <div class="delivery-price-card__size">Medium</div>
-                                                <div class="delivery-price-card__detail">Medium-sized items</div>
+                                                <div class="delivery-price-card__top">
+                                                    <div class="d-flex align-items-start gap-3">
+                                                        <div class="delivery-price-card__icon" aria-hidden="true"><i class="bi bi-box-seam"></i></div>
+                                                        <div class="delivery-price-card__meta">
+                                                            <p class="delivery-price-card__size">Medium</p>
+                                                            <p class="delivery-price-card__detail">Shoes, bags, clothing bundles, boxed items.</p>
+                                                        </div>
+                                                    </div>
+                                                    <span class="delivery-price-card__pill" aria-label="Medium size">M</span>
+                                                </div>
                                                 <div class="delivery-price-card__field">
-                                                    <label class="delivery-price-card__label" for="{{ form.base_price_medium.id_for_label }}">Base price</label>
+                                                    <label class="delivery-price-card__label" for="{{ form.base_price_medium.id_for_label }}">Starting price</label>
                                                     <div class="input-group delivery-price-input-group">
                                                         <span class="input-group-text">₦</span>
                                                         {{ form.base_price_medium }}
                                                     </div>
-                                                    {% if form.base_price_medium.errors %}<div class="text-danger small mt-2" style="color: #c15a3c;">{{ form.base_price_medium.errors|join:", " }}</div>{% endif %}
-                                                    <div class="delivery-price-card__hint">From your base location.</div>
+                                                    {% if form.base_price_medium.errors %}<div class="text-danger small mt-2" style="color: #ff9a7a;">{{ form.base_price_medium.errors|join:", " }}</div>{% endif %}
+                                                    <div class="delivery-price-card__hint"><i class="bi bi-info-circle" aria-hidden="true"></i><span>For mid-size items that need extra handling.</span></div>
                                                 </div>
                                             </div>
                                         </div>
+
                                         <div class="col-md-4">
                                             <div class="delivery-price-card delivery-price-card--large">
-                                                <div class="delivery-price-card__icon"><i class="bi bi-boxes"></i></div>
-                                                <div class="delivery-price-card__size">Large</div>
-                                                <div class="delivery-price-card__detail">Large or bulky items</div>
+                                                <div class="delivery-price-card__top">
+                                                    <div class="d-flex align-items-start gap-3">
+                                                        <div class="delivery-price-card__icon" aria-hidden="true"><i class="bi bi-boxes"></i></div>
+                                                        <div class="delivery-price-card__meta">
+                                                            <p class="delivery-price-card__size">Large</p>
+                                                            <p class="delivery-price-card__detail">Bulk orders, appliances, oversized packages.</p>
+                                                        </div>
+                                                    </div>
+                                                    <span class="delivery-price-card__pill" aria-label="Large size">L</span>
+                                                </div>
                                                 <div class="delivery-price-card__field">
-                                                    <label class="delivery-price-card__label" for="{{ form.base_price_large.id_for_label }}">Base price</label>
+                                                    <label class="delivery-price-card__label" for="{{ form.base_price_large.id_for_label }}">Starting price</label>
                                                     <div class="input-group delivery-price-input-group">
                                                         <span class="input-group-text">₦</span>
                                                         {{ form.base_price_large }}
                                                     </div>
-                                                    {% if form.base_price_large.errors %}<div class="text-danger small mt-2" style="color: #c15a3c;">{{ form.base_price_large.errors|join:", " }}</div>{% endif %}
-                                                    <div class="delivery-price-card__hint">From your base location.</div>
+                                                    {% if form.base_price_large.errors %}<div class="text-danger small mt-2" style="color: #ff9a7a;">{{ form.base_price_large.errors|join:", " }}</div>{% endif %}
+                                                    <div class="delivery-price-card__hint"><i class="bi bi-info-circle" aria-hidden="true"></i><span>For bulky items or higher delivery effort.</span></div>
                                                 </div>
                                             </div>
                                         </div>
                                     </div>
+                                    <p class="delivery-prices__footnote"><i class="bi bi-lightbulb" aria-hidden="true"></i><span>You can leave these at 0 and set them later in your Vendor Dashboard.</span></p>
                                 </section>
                             </div>
-                            <div class="col-12"><h6 class="mb-3" style="color: var(--as-ink); font-weight: 800;">Payout details</h6></div>
+
+                            <div class="col-12"><div class="as-signup-divider"></div><h6 class="mb-3" style="color: var(--as-ink); font-weight: 800;">Payout details</h6></div>
                             <div class="col-md-6 mb-3">
                                 <div class="form-floating">
                                     <input type="text" name="bank_name" id="{{ form.bank_name.id_for_label }}" class="form-control form-control-lg" readonly placeholder=" " value="{{ form.bank_name.value|default:'' }}">
@@ -595,7 +868,7 @@
                                     <label for="{{ form.account_number.id_for_label }}">Account number</label>
                                 </div>
                                 {% if form.account_number.errors %}<div class="text-danger small mt-1" style="color: #c15a3c;">{{ form.account_number.errors|join:", " }}</div>{% endif %}
-                                <div class="form-text small text-muted">Your account number for receiving payouts.</div>
+                                <div class="form-text small text-muted">Enter your 10-digit account number.</div>
                             </div>
                             <div class="col-md-6 mb-3">
                                 <div class="form-floating">
@@ -603,13 +876,16 @@
                                     <label for="{{ form.account_holder_name.id_for_label }}">Account holder name</label>
                                 </div>
                                 {% if form.account_holder_name.errors %}<div class="text-danger small mt-1" style="color: #c15a3c;">{{ form.account_holder_name.errors|join:", " }}</div>{% endif %}
-                                <div class="form-text small text-muted">Name on the bank account (must match your ID).</div>
+                                <div id="accountNameStatus" class="form-text small text-muted">Select a bank and enter your account number — we’ll confirm the account name automatically.</div>
                             </div>
                         </div>
-                        <hr style="border-color: var(--as-sand);">
                     </div>
 
-                    <div class="row">
+                    <div class="as-signup-card">
+                        <span class="as-section-kicker">Step 2</span>
+                        <h6>Your details</h6>
+                        <p class="as-sub">Create your login and add a recovery option so you can always access your account.</p>
+                        <div class="row">
                         <div class="col-6">
                             <div class="form-floating">
                                 {{ form.first_name }}
@@ -706,15 +982,19 @@
                         </div>
                     </div>
 
-                    <button type="submit" class="btn btn-submit" id="signup-submit-button">
-                        <i class="bi bi-check2-circle me-2"></i>Create My Account
-                    </button>
-                </form>
+                    </div>
 
-                <p class="info-text">
-                    <i class="bi bi-info-circle me-1"></i>
-                    Your username will be auto-generated after signup.
-                </p>
+                    <p class="info-text" style="margin-top:.25rem;">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Your username will be generated after signup.
+                    </p>
+
+                    <button type="submit" class="btn btn-submit as-signup-btn" id="signup-submit-button">
+                        <span>Create account</span>
+                        <i class="bi bi-arrow-right ms-2"></i>
+                    </button>
+                    <p class="as-submit-note"><i class="bi bi-shield-check me-1"></i>Your details are protected and used only for your account.</p>
+                </form>
 
                 <script>
                 document.addEventListener('DOMContentLoaded', function() {
@@ -753,13 +1033,18 @@
                         const state = stateSelect.value;
                         const lga = lgaSelect.value;
                         const savedValue = citySelect.value;
-                        citySelect.replaceChildren(new Option('Select town (optional)', ''));
-                        if (!state || !lga) return;
+                        if (!state || !lga) {
+                            citySelect.replaceChildren(new Option('Select state and L.G.A. first', ''));
+                            citySelect.disabled = true;
+                            return;
+                        }
+                        citySelect.disabled = false;
+                        citySelect.replaceChildren(new Option('Loading towns...', ''));
                         fetch('/delivery/towns/by-lga/?' + new URLSearchParams({state: state, lga: lga}))
                             .then(function (r) { return r.json(); })
                             .then(function (data) {
                                 const towns = data.towns || [];
-                                citySelect.replaceChildren(new Option('Select town (optional)', ''));
+                                citySelect.replaceChildren(new Option(towns.length ? 'Select town (optional)' : 'No towns found (you can continue)', ''));
                                 towns.forEach(function (name) {
                                     citySelect.add(new Option(name, name));
                                 });
@@ -767,7 +1052,9 @@
                                     citySelect.value = savedValue;
                                 }
                             })
-                            .catch(function () { /* keep the placeholder option */ });
+                            .catch(function () {
+                                citySelect.replaceChildren(new Option('Could not load towns (you can continue)', ''));
+                            });
                     }
 
                     if (stateSelect && lgaSelect) {
@@ -783,35 +1070,101 @@
                         });
                         lgaSelect.addEventListener('change', signupLoadTowns);
                     }
+                    // When vendor mode is selected, ensure towns load for the current LGA.
+                    vendorRadios.forEach(function(radio) {
+                        radio.addEventListener('change', function () {
+                            if (radio.checked && radio.value === 'vendor') signupLoadTowns();
+                        });
+                    });
                     signupLoadTowns();
 
                     const bankSelect = document.getElementById('{{ form.bank_code.id_for_label }}');
                     const bankNameInput = document.getElementById('{{ form.bank_name.id_for_label }}');
                     const bankSearch = document.getElementById('bank_search');
+                    const accountNumberInput = document.getElementById('{{ form.account_number.id_for_label }}');
+                    const accountNameInput = document.getElementById('{{ form.account_holder_name.id_for_label }}');
+                    const accountNameStatus = document.getElementById('accountNameStatus');
+                    let resolveTimer = null;
+                    let lastResolvedKey = '';
+                    const allBanks = bankSelect ? Array.from(bankSelect.options).filter(function (o) { return o.value; }).map(function (o) {
+                        return { code: o.value, name: (o.dataset.bankName || o.textContent || '').trim() };
+                    }) : [];
+
+                    function setAccountStatus(msg, kind) {
+                        if (!accountNameStatus) return;
+                        accountNameStatus.textContent = msg;
+                        accountNameStatus.style.color = kind === 'error' ? '#c15a3c' : (kind === 'ok' ? '#2f6b3a' : '#7a695d');
+                    }
+                    function resolveAccountName() {
+                        if (!bankSelect || !accountNumberInput) return;
+                        const bankCode = (bankSelect.value || '').trim();
+                        const accountNumber = (accountNumberInput.value || '').trim();
+                        if (!/^\d{10}$/.test(accountNumber) || !bankCode) {
+                            lastResolvedKey = '';
+                            if (accountNumber && !/^\d{10}$/.test(accountNumber)) setAccountStatus('Enter a valid 10-digit account number.', 'error');
+                            else setAccountStatus('Select a bank and enter your account number — we’ll confirm the account name automatically.', 'muted');
+                            return;
+                        }
+                        const key = bankCode + '|' + accountNumber;
+                        if (key === lastResolvedKey) return;
+                        lastResolvedKey = key;
+                        setAccountStatus('Checking account name...', 'muted');
+                        fetch('{% url "users:resolve_bank_account" %}?' + new URLSearchParams({account_number: accountNumber, bank_code: bankCode}), {
+                            headers: {'X-Requested-With': 'XMLHttpRequest'}
+                        })
+                        .then(function (r) { return r.json().then(function (d) { return {okHttp: r.ok, data: d}; }); })
+                        .then(function (res) {
+                            const data = res.data || {};
+                            if (data.ok && data.account_name) {
+                                if (accountNameInput) accountNameInput.value = data.account_name;
+                                setAccountStatus('Account name confirmed: ' + data.account_name, 'ok');
+                            } else {
+                                setAccountStatus(data.error || 'Could not confirm this account. Check the number and bank.', 'error');
+                            }
+                        })
+                        .catch(function () {
+                            setAccountStatus('Could not confirm account name right now. You can still continue.', 'error');
+                        });
+                    }
+                    function scheduleResolve() { clearTimeout(resolveTimer); resolveTimer = setTimeout(resolveAccountName, 450); }
+
+                    function renderBankOptions(filter) {
+                        if (!bankSelect) return;
+                        const q = (filter || '').toLowerCase().trim();
+                        const current = bankSelect.value;
+                        bankSelect.innerHTML = '';
+                        const placeholder = document.createElement('option');
+                        placeholder.value = '';
+                        placeholder.textContent = q ? 'Select matching bank' : 'Select bank';
+                        bankSelect.appendChild(placeholder);
+                        allBanks.forEach(function (b) {
+                            if (q && b.name.toLowerCase().indexOf(q) === -1) return;
+                            const opt = document.createElement('option');
+                            opt.value = b.code;
+                            opt.textContent = b.name;
+                            opt.dataset.bankName = b.name;
+                            if (b.code === current) opt.selected = true;
+                            bankSelect.appendChild(opt);
+                        });
+                    }
+
                     if (bankSelect && bankNameInput) {
+                        renderBankOptions('');
                         if (bankSearch) {
-                            const opts = Array.from(bankSelect.options).slice(1);
                             bankSearch.addEventListener('input', function() {
-                                const q = bankSearch.value.toLowerCase().trim();
-                                let visibleCount = 0;
-                                opts.forEach(o => {
-                                    const name = (o.dataset.bankName || o.textContent).toLowerCase();
-                                    const show = (q === '' || name.includes(q));
-                                    o.style.display = show ? '' : 'none';
-                                    if (show) visibleCount++;
-                                });
-                                // auto-open the dropdown to show filtered results
-                                if (q !== '' && visibleCount > 0 && visibleCount <= 20) {
-                                    bankSelect.size = Math.min(visibleCount + 1, 8);
-                                } else {
-                                    bankSelect.size = 1;
-                                }
+                                renderBankOptions(bankSearch.value);
                             });
                         }
                         bankSelect.addEventListener('change', function() {
                             const opt = bankSelect.options[bankSelect.selectedIndex];
                             if (opt && opt.dataset.bankName) bankNameInput.value = opt.dataset.bankName;
+                            else if (bankNameInput) bankNameInput.value = '';
+                            scheduleResolve();
                         });
+                    }
+                    if (accountNumberInput) {
+                        accountNumberInput.addEventListener('input', scheduleResolve);
+                        accountNumberInput.addEventListener('blur', resolveAccountName);
                     }
                     form.addEventListener('submit', function() {
                         submitBtn.disabled = true;

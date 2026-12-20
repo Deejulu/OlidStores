@@ -1,6 +1,6 @@
 
 from django.urls import path
-from .views import test_users, UserLoginView, UserLogoutView, profile, customer_dashboard, order_history, wishlist_view, wishlist_add_view, wishlist_remove_view, activity_view, notifications_view, mark_notification_read, mark_all_notifications_read, feedback_view, CustomPasswordChangeView, addresses_view, address_edit_view, address_delete_view, chat_history, chat_conversation_detail
+from .views import test_users, UserLoginView, UserLogoutView, profile, customer_dashboard, order_history, wishlist_view, wishlist_add_view, wishlist_remove_view, activity_view, notifications_view, mark_notification_read, mark_all_notifications_read, feedback_view, CustomPasswordChangeView, addresses_view, address_edit_view, address_delete_view, chat_history, chat_conversation_detail, resolve_bank_account
 from .views_verification import (
     signup as security_question_signup, credentials_download, credentials_download_file,
     account_recovery, recovery_success, set_new_password, email_recovery, verify_recovery_email, resend_recovery_email
@@ -57,6 +57,7 @@ urlpatterns = [
 	path('password-reset/', account_recovery, name='password_reset'),
 	path('recovery/', account_recovery, name='account_recovery'),
 	path('set-new-password/', set_new_password, name='set_new_password'),
+	path('resolve-bank-account/', resolve_bank_account, name='resolve_bank_account'),
 	path('recovery/success/', recovery_success, name='recovery_success'),
 path('email-recovery/<str:username>/', email_recovery, name='email_recovery'),
 path('verify-recovery-email/', verify_recovery_email, name='verify_recovery_email'),

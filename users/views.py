@@ -16,7 +16,7 @@ def feedback_view(request):
 		form = FeedbackForm()
 	return render(request, 'users/feedback.html', {'form': form})
 from django.contrib.auth.decorators import login_required
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_POST, require_GET
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import HttpResponse
 from django.contrib.auth.views import LoginView, LogoutView
@@ -326,6 +326,29 @@ def test_users(request):
 	return HttpResponse('Users app is working!')
 
 from .forms import EmailOrUsernameAuthenticationForm
+from django.views.decorators.http import require_GET
+from django.conf import settings as django_settings
+
+
+@require_GET
+def resolve_bank_account(request):
+    """Resolve an account holder name from account number + bank code (Paystack)."""
+    account_number = (request.GET.get('account_number') or '').strip()
+    bank_code = (request.GET.get('bank_code') or '').strip()
+    if len(account_number) != 10 or not account_number.isdigit():
+        return JsonResponse({'ok': False, 'error': 'Enter a valid 10-digit account number.'}, status=400)
+    if not bank_code:
+        return JsonResponse({'ok': False, 'error': 'Select a bank first.'}, status=400)
+    try:
+        from paystack.client import PaystackClient
+        client = PaystackClient(secret_key=getattr(django_settings, 'PAYSTACK_SECRET_KEY', None) or getattr(django_settings, 'PAYSTACK_SECRET', None))
+        ok, account_name, reason = client.verify_bank_account(account_number, bank_code)
+    except Exception as exc:
+        return JsonResponse({'ok': False, 'error': 'Could not verify account right now.'}, status=200)
+    if not ok:
+        return JsonResponse({'ok': False, 'error': reason or 'Could not verify this account.'}, status=200)
+    return JsonResponse({'ok': True, 'account_name': account_name})
+
 
 class UserLoginView(LoginView):
 	template_name = 'users/login.html'

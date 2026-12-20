@@ -1,197 +1,302 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Login - Olid Stores{% endblock %}
+{% block title %}Sign in - Olid Stores{% endblock %}
 
 {% block extra_css %}
 <style>
     :root {
-        --as-earth-deep: #140c06;
-        --as-clay: #c15a3c;
-        --as-ochre: #c98a2d;
-        --as-gold: #d4a017;
-        --as-sun: #e5b03a;
-        --as-ivory: #fbf6ee;
-        --as-sand: #e8dcc8;
-        --as-ink: #3b2412;
-        --as-warm-shadow: 0 20px 60px rgba(20, 12, 6, 0.5);
-        --as-radius: 24px;
-        --as-transition: 200ms cubic-bezier(.2,.8,.2,1);
+        --au-ink: #1f140d;
+        --au-ink-soft: #6a5647;
+        --au-cream: #fbf7f1;
+        --au-sand: #eadfce;
+        --au-line: rgba(59, 36, 18, 0.12);
+        --au-gold: #d4a017;
+        --au-gold-deep: #b8860b;
+        --au-clay: #b85c3c;
+        --au-shadow: 0 24px 70px rgba(20, 12, 6, 0.28);
+        --au-radius: 28px;
+        --au-transition: 180ms cubic-bezier(.2,.8,.2,1);
     }
-
-    .auth-page {
-        min-height: 100vh;
+    .au-page {
+        min-height: calc(100vh - 120px);
+        padding: clamp(1rem, 3vw, 2.5rem);
         display: flex;
         align-items: center;
-        padding: 2rem 0;
-        position: relative;
-        overflow: hidden;
-        background: linear-gradient(160deg, #140c06 0%, #2b1a12 45%, #3b2412 100%);
+        background:
+            radial-gradient(ellipse 900px 500px at 10% -10%, rgba(212,160,23,.18), transparent 60%),
+            radial-gradient(ellipse 700px 500px at 90% 100%, rgba(193,90,60,.14), transparent 60%),
+            linear-gradient(180deg, #f6f1e8 0%, #efe6d7 100%);
     }
-
-    .auth-page::before,
-    .auth-page::after {
-        content: '';
-        position: absolute;
-        border-radius: 50%;
-        opacity: .55;
-        pointer-events: none;
-        z-index: 0;
-        animation: as-pulse 8s ease-in-out infinite;
-    }
-
-    .auth-page::before {
-        width: 700px; height: 700px;
-        background: radial-gradient(circle, #c15a3c26 0%, transparent 55%);
-        top: -260px; left: -220px;
-        animation-delay: -2s;
-    }
-
-    .auth-page::after {
-        width: 600px; height: 600px;
-        background: radial-gradient(circle, #d4a01722 0%, transparent 55%);
-        bottom: -220px; right: -160px;
-        animation-delay: -5s;
-    }
-
-    .auth-container {
-        position: relative;
-        z-index: 2;
+    .au-shell {
         width: 100%;
-        max-width: 480px;
+        max-width: 1120px;
         margin: 0 auto;
-        padding: 0 1rem;
-    }
-
-    .auth-card {
-        background: var(--as-ivory);
-        border-radius: var(--as-radius);
-        box-shadow: var(--as-warm-shadow);
+        display: grid;
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+        border-radius: var(--au-radius);
         overflow: hidden;
-        border: 1px solid var(--as-sand);
+        background: #fff;
+        box-shadow: var(--au-shadow);
+        border: 1px solid rgba(255,255,255,.7);
     }
-
-    .auth-header {
-        text-align: center;
-        padding: 3rem 2rem 2rem;
-        background: linear-gradient(135deg, #b5542d 0%, #c15a3c 40%, #c98a2d 100%);
-        color: #fff;
+    .au-panel {
         position: relative;
-        overflow: hidden;
+        padding: clamp(2rem, 4vw, 3.5rem);
+        background:
+            linear-gradient(165deg, rgba(20,12,6,.72) 0%, rgba(43,26,18,.62) 45%, rgba(20,12,6,.78) 100%),
+            url('{% static "images/hero/login-hero.svg" %}') center/cover no-repeat;
+        color: #fbf6ee;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-height: 620px;
     }
-
-    .auth-header::before {
+    .au-panel::after {
         content: '';
         position: absolute;
         inset: 0;
-        background: url("data:image/svg+xml,%3Csvg width='28' height='28' viewBox='0 0 28 28' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M14 2a12 12 0 1 0 0 24 12 12 0 0 0 0-24zm0 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20zm0-18a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm0 14a6 6 0 1 1 0-12 6 6 0 0 1 0 12zm0-10a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 6a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm0-2a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM7 7a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm14 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm0 14a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM7 21a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm14 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2z' fill='%23ffffff' fill-opacity='.16'/%3E%3C/svg%3E");
-        opacity: .25;
+        background: linear-gradient(180deg, rgba(212,160,23,.08), transparent 35%, rgba(0,0,0,.18));
+        pointer-events: none;
     }
-
-    .auth-header::after {
-        content: '';
-        position: absolute;
-        bottom: 0; left: 0; right: 0;
-        height: 14px;
-        background: repeating-linear-gradient(90deg, transparent, transparent 12px, rgba(255,255,255,.35) 12px, rgba(255,255,255,.35) 16px);
+    .au-panel-inner { position: relative; z-index: 1; }
+    .au-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: .75rem;
+        text-decoration: none;
+        color: #fbf6ee;
+        margin-bottom: 3rem;
     }
-
-    .auth-icon {
-        width: 80px; height: 80px;
-        background: rgba(255,255,255,.18);
-        border-radius: 50%;
+    .au-brand-mark {
+        width: 48px; height: 48px;
+        border-radius: 14px;
+        background: rgba(255,255,255,.12);
+        border: 1px solid rgba(255,255,255,.2);
         display: flex; align-items: center; justify-content: center;
-        margin: 0 auto 1.5rem;
-        border: 3px solid rgba(255,255,255,.35);
-        box-shadow: 0 8px 24px rgba(20,12,6,.35);
+        font-size: 1.35rem; color: #f0d78a;
+        backdrop-filter: blur(6px);
     }
-
-    .auth-icon i { font-size: 2.5rem; color: #f4e4c1; }
-
-    .auth-title { font-size: 2rem; font-weight: 800; margin: 0 0 .5rem; letter-spacing: -.5px; }
-
-    .auth-subtitle { font-size: 1rem; opacity: .95; margin: 0; color: #f4e4c1; }
-
-    .auth-body { padding: 2.5rem 2rem; }
-
-    .form-group { margin-bottom: 1.5rem; }
-
-    .form-label {
-        display: block; font-weight: 700; color: var(--as-ink);
-        margin-bottom: .5rem; font-size: .875rem; text-transform: uppercase; letter-spacing: .5px;
+    .au-brand-name { font-size: 1.1rem; font-weight: 800; letter-spacing: .01em; }
+    .au-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: .5rem;
+        font-size: .74rem;
+        font-weight: 800;
+        letter-spacing: .14em;
+        text-transform: uppercase;
+        color: #f0d78a;
+        margin-bottom: 1rem;
     }
-
-    .form-control {
-        width: 100%; padding: .875rem 1rem; border: 2px solid var(--as-sand);
-        border-radius: 12px; font-size: 1rem; transition: var(--as-transition); background: #fff; color: var(--as-ink);
+    .au-kicker::before { content: ''; width: 28px; height: 2px; background: #d4a017; border-radius: 2px; }
+    .au-panel h2 {
+        font-size: clamp(2rem, 4vw, 3.2rem);
+        line-height: 1.08;
+        font-weight: 800;
+        margin: 0 0 1rem;
+        letter-spacing: -.02em;
+        max-width: 520px;
     }
-
-    #id_password { padding-right: 2.75rem; }
-
-    .form-control:focus {
-        outline: none; border-color: var(--as-ochre);
-        box-shadow: 0 0 0 4px var(--as-gold)1A;
+    .au-panel p {
+        font-size: 1rem;
+        line-height: 1.75;
+        color: rgba(251,246,238,.84);
+        max-width: 440px;
+        margin: 0;
     }
-
-    .form-control.is-invalid { border-color: #c15a3c; }
-
-    .invalid-feedback { color: #c15a3c; font-size: .875rem; margin-top: .25rem; }
-
-    .helptext { font-size: .8125rem; color: #6b5744; margin-top: .25rem; }
-
-    .btn-auth {
-        width: 100%; padding: 1rem;
-        background: linear-gradient(135deg, var(--as-clay) 0%, var(--as-ochre) 100%);
-        color: #fff; border: none; border-radius: 12px; font-weight: 700; font-size: 1rem;
-        text-transform: uppercase; letter-spacing: .5px; cursor: pointer;
-        transition: transform var(--as-transition), box-shadow var(--as-transition);
-        display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+    .au-features {
+        position: relative; z-index: 1;
+        display: grid;
+        gap: .9rem;
+        margin-top: 2.5rem;
+        max-width: 420px;
     }
-
-    .btn-auth:hover { transform: translateY(-2px); box-shadow: 0 8px 24px #c15a3c88; }
-
-    .btn-auth:active { transform: translateY(0); }
-
-    .auth-divider { border: 0; border-top: 1px solid var(--as-sand); margin: 2rem 0; }
-
-    .auth-links { text-align: center; }
-
-    .auth-link {
-        color: var(--as-clay); text-decoration: none; font-weight: 700;
-        transition: color var(--as-transition); display: inline-flex; align-items: center; gap: .375rem;
+    .au-feature {
+        display: flex;
+        align-items: flex-start;
+        gap: .85rem;
+        font-size: .9rem;
+        color: rgba(251,246,238,.88);
+        line-height: 1.5;
     }
-
-    .auth-link:hover { color: var(--as-ochre); text-decoration: underline; }
-
-    .alert-modern {
-        padding: 1rem 1.25rem; border-radius: 12px; border: none; margin-bottom: 1.5rem;
-        display: flex; align-items: center; gap: .75rem;
+    .au-feature i {
+        width: 34px; height: 34px; flex: 0 0 34px;
+        border-radius: 10px;
+        background: rgba(212,160,23,.16);
+        border: 1px solid rgba(212,160,23,.22);
+        color: #f0d78a;
+        display: flex; align-items: center; justify-content: center;
+        font-size: .95rem;
     }
-
-    .alert-modern.alert-danger {
-        background: rgba(193,90,60,.12); color: #c15a3c; border: 1px solid rgba(193,90,60,.25);
+    .au-form-wrap {
+        padding: clamp(2rem, 4vw, 3.5rem);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        background: var(--au-cream);
     }
-
-    .alert-modern.alert-success {
-        background: rgba(61,90,63,.12); color: #3d5a3f; border: 1px solid rgba(61,90,63,.25);
+    .au-form-head { margin-bottom: 2rem; }
+    .au-form-head .au-eyebrow {
+        font-size: .74rem;
+        font-weight: 800;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+        color: var(--au-gold-deep);
+        margin-bottom: .75rem;
+        display: block;
     }
-
-    [data-theme="dark"] .auth-card { background: #1c1008; border-color: #4a321f; box-shadow: 0 20px 50px rgba(0,0,0,.6); }
-    [data-theme="dark"] .auth-body { background: transparent; }
-    [data-theme="dark"] .form-label { color: #e8dcc8; }
-    [data-theme="dark"] .form-control { background: #1c1008; border-color: #4a321f; color: #fbf6ee; }
-    [data-theme="dark"] .form-control::placeholder { color: #a6855c; }
-    [data-theme="dark"] .form-control:focus { border-color: #d4a017; box-shadow: 0 0 0 4px rgba(212,160,23,.25); }
-    [data-theme="dark"] .helptext { color: #a6855c; }
-    [data-theme="dark"] .auth-divider { border-top-color: #4a321f; }
-    [data-theme="dark"] .auth-links p { color: #c9b594 !important; }
-    [data-theme="dark"] .auth-link { color: #e5b03a; }
-    [data-theme="dark"] .auth-link:hover { color: #f4e4c1; }
-
-    @keyframes as-pulse {
-        0%,100% { transform: translate(0,0) scale(1); opacity: .55; }
-        50% { transform: translate(30px,-30px) scale(1.08); opacity: .4; }
+    .au-form-head h1 {
+        font-size: clamp(1.8rem, 3vw, 2.35rem);
+        line-height: 1.15;
+        color: var(--au-ink);
+        margin: 0 0 .6rem;
+        font-weight: 800;
+        letter-spacing: -.02em;
     }
+    .au-form-head p { margin: 0; color: var(--au-ink-soft); font-size: .98rem; line-height: 1.7; }
+    .au-alert {
+        padding: .9rem 1rem;
+        border-radius: 14px;
+        margin-bottom: 1.25rem;
+        font-size: .9rem;
+        display: flex;
+        gap: .65rem;
+        align-items: flex-start;
+        line-height: 1.5;
+    }
+    .au-alert-danger { background: #fdf2ef; color: #a63f2a; border: 1px solid #f2d6ce; }
+    .au-alert-success { background: #f1f8f2; color: #2f5a3a; border: 1px solid #d8e8da; }
+    .au-field { margin-bottom: 1.15rem; }
+    .au-label {
+        display: block;
+        font-size: .8rem;
+        font-weight: 700;
+        color: var(--au-ink);
+        margin-bottom: .5rem;
+        letter-spacing: .01em;
+    }
+    .au-input-wrap { position: relative; }
+    .au-input-icon {
+        position: absolute;
+        left: 1rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #8a7668;
+        font-size: 1rem;
+        pointer-events: none;
+    }
+    .au-input {
+        width: 100%;
+        min-height: 52px;
+        padding: .85rem 1rem .85rem 2.85rem;
+        border-radius: 14px;
+        border: 1.5px solid #ddd0bf;
+        background: #fff;
+        color: var(--au-ink);
+        font-size: .96rem;
+        transition: border-color var(--au-transition), box-shadow var(--au-transition), background-color var(--au-transition);
+    }
+    .au-input::placeholder { color: #a89a8d; }
+    .au-input:hover { border-color: #c9b28f; }
+    .au-input:focus {
+        outline: none;
+        border-color: var(--au-gold);
+        box-shadow: 0 0 0 4px rgba(212,160,23,.12);
+    }
+    .au-input.is-invalid { border-color: #d46a55; background: #fffaf9; }
+    .au-input-password { padding-right: 3rem; }
+    .au-toggle {
+        position: absolute;
+        right: .75rem;
+        top: 50%;
+        transform: translateY(-50%);
+        border: 0;
+        background: transparent;
+        color: #7a695d;
+        width: 36px; height: 36px;
+        border-radius: 10px;
+        cursor: pointer;
+        display: inline-flex; align-items: center; justify-content: center;
+    }
+    .au-toggle:hover { color: var(--au-ink); background: #f6f1ea; }
+    .au-error { margin-top: .45rem; font-size: .8rem; color: #b84a36; line-height: 1.45; }
+    .au-meta {
+        display: flex;
+        justify-content: flex-end;
+        margin: -.1rem 0 1.4rem;
+    }
+    .au-link {
+        color: var(--au-gold-deep);
+        font-weight: 700;
+        text-decoration: none;
+        font-size: .86rem;
+    }
+    .au-link:hover { color: var(--au-clay); text-decoration: underline; }
+    .au-submit {
+        width: 100%;
+        min-height: 52px;
+        border: 0;
+        border-radius: 14px;
+        padding: .9rem 1.25rem;
+        background: linear-gradient(135deg, #b85c3c 0%, #c98a2d 100%);
+        color: #fff;
+        font-size: .96rem;
+        font-weight: 800;
+        letter-spacing: .01em;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: .6rem;
+        box-shadow: 0 10px 24px rgba(184,92,60,.24);
+        transition: transform var(--au-transition), box-shadow var(--au-transition), filter var(--au-transition);
+    }
+    .au-submit:hover { transform: translateY(-1px); box-shadow: 0 14px 30px rgba(184,92,60,.3); filter: saturate(1.03); }
+    .au-submit:active { transform: translateY(0); }
+    .au-divider {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        margin: 1.6rem 0;
+        color: #8a7a6d;
+        font-size: .78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .08em;
+    }
+    .au-divider::before, .au-divider::after { content: ''; height: 1px; background: #ddd0bf; flex: 1; }
+    .au-alt { text-align: center; font-size: .92rem; color: var(--au-ink-soft); }
+    .au-alt p { margin: 0 0 .75rem; }
+    .au-alt-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: .55rem;
+        width: 100%;
+        min-height: 50px;
+        padding: .8rem 1.2rem;
+        border-radius: 14px;
+        border: 1.5px solid #d8c9b3;
+        background: transparent;
+        color: var(--au-ink);
+        font-weight: 700;
+        text-decoration: none;
+        transition: all var(--au-transition);
+    }
+    .au-alt-btn:hover { background: #fff; border-color: #c9a86a; color: var(--au-ink); }
+    .au-trust {
+        margin-top: 1.75rem;
+        padding-top: 1.25rem;
+        border-top: 1px solid #e6dacc;
+        display: flex;
+        flex-wrap: wrap;
+        gap: .75rem 1.25rem;
+        color: #7a695d;
+        font-size: .76rem;
+    }
+    .au-trust span { display: inline-flex; align-items: center; gap: .45rem; }
+    .au-trust i { color: var(--au-gold-deep); }
 
     .auth-loader-overlay { position: fixed; inset: 0; z-index: 300000; display: flex; align-items: center; justify-content: center; background: rgba(20,12,6,.96); opacity: 0; pointer-events: none; transition: opacity 200ms ease; overflow: hidden; }
     .auth-loader-overlay.show { opacity: 1; pointer-events: auto; }
@@ -213,118 +318,142 @@
     .auth-loader-dots span:nth-child(3) { animation-delay: .44s; }
     @keyframes as-dotBounce { 0%,80%,100% { transform: scale(.5); opacity: .28; } 40% { transform: scale(1.15); opacity: 1; } }
 
-    @media (max-width: 480px) {
-        .auth-page { padding: 1rem 0; }
-        .auth-container { padding: 0 .75rem; }
-        .auth-card { border-radius: 16px; }
-        .auth-header { padding: 1.5rem 1rem 1rem; }
-        .auth-icon { width: 60px; height: 60px; margin-bottom: 1rem; }
-        .auth-icon i { font-size: 2rem; }
-        .auth-title { font-size: 1.375rem; margin-bottom: .25rem; }
-        .auth-subtitle { font-size: .875rem; }
-        .auth-body { padding: 1.5rem 1rem; }
-        .form-group { margin-bottom: 1.25rem; }
-        .form-label { font-size: .8125rem; margin-bottom: .375rem; }
-        .form-control { padding: .75rem .875rem; font-size: .9375rem; border-radius: 10px; min-height: 44px; }
-        .btn-auth { padding: .875rem; font-size: .9375rem; border-radius: 10px; min-height: 48px; }
-        .invalid-feedback { font-size: .8125rem; }
-        .auth-divider { margin: 1.5rem 0; }
+    @media (max-width: 980px) {
+        .au-shell { grid-template-columns: 1fr; max-width: 720px; }
+        .au-panel { min-height: auto; padding: 2rem; }
+        .au-features { grid-template-columns: 1fr; }
     }
+    @media (max-width: 640px) {
+        .au-page { padding: .75rem; min-height: auto; }
+        .au-shell { border-radius: 22px; }
+        .au-panel { padding: 1.5rem; }
+        .au-panel h2 { font-size: 1.9rem; }
+        .au-form-wrap { padding: 1.5rem; }
+        .au-form-head h1 { font-size: 1.75rem; }
+        .au-trust { flex-direction: column; gap: .65rem; }
+    }
+    [data-theme="dark"] .au-page { background: linear-gradient(180deg, #140f0b 0%, #1a120d 100%); }
+    [data-theme="dark"] .au-shell { background: #1a1410; border-color: #3a2a1f; }
+    [data-theme="dark"] .au-form-wrap { background: #1a1410; }
+    [data-theme="dark"] .au-form-head h1, [data-theme="dark"] .au-label, [data-theme="dark"] .au-alt { color: #f5efe7; }
+    [data-theme="dark"] .au-form-head p, [data-theme="dark"] .au-alt p, [data-theme="dark"] .au-trust { color: #cbbba8; }
+    [data-theme="dark"] .au-input { background: #120d09; border-color: #4a3728; color: #f5efe7; }
+    [data-theme="dark"] .au-input:focus { border-color: #d4a017; box-shadow: 0 0 0 4px rgba(212,160,23,.16); }
+    [data-theme="dark"] .au-divider::before, [data-theme="dark"] .au-divider::after, [data-theme="dark"] .au-trust { border-color: #3a2a1f; }
+    [data-theme="dark"] .au-alt-btn { border-color: #4a3728; color: #f5efe7; }
+    [data-theme="dark"] .au-alt-btn:hover { background: #221812; }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="auth-page">
-    <div class="auth-container">
-        <div class="auth-card">
-            <div class="auth-header">
-                <div class="auth-icon">
-                    <i class="bi bi-moon-stars-fill"></i>
-                </div>
-                <h1 class="auth-title">Welcome Back</h1>
-                <p class="auth-subtitle">Sign in to continue shopping</p>
+<div class="au-page">
+    <div class="au-shell">
+        <aside class="au-panel" aria-label="Olid Stores welcome">
+            <div class="au-panel-inner">
+                <a class="au-brand" href="{% url 'core:home' %}">
+                    <span class="au-brand-mark"><i class="bi bi-shop"></i></span>
+                    <span class="au-brand-name">{{ site_name|default:'Olid Stores' }}</span>
+                </a>
+                <div class="au-kicker">Welcome back</div>
+                <h2>Your marketplace, ready when you are.</h2>
+                <p>Sign in to track orders, manage your account, and pick up right where you left off.</p>
+            </div>
+            <div class="au-features">
+                <div class="au-feature"><i class="bi bi-bag-check"></i><span>Track orders and manage purchases in one place.</span></div>
+                <div class="au-feature"><i class="bi bi-shield-lock"></i><span>Secure sign-in with your account protected.</span></div>
+                <div class="au-feature"><i class="bi bi-chat-dots"></i><span>Get support and updates when you need them.</span></div>
+            </div>
+        </aside>
+
+        <main class="au-form-wrap">
+            <div class="au-form-head">
+                <span class="au-eyebrow">Account access</span>
+                <h1>Sign in</h1>
+                <p>Enter your details to access your Olid Stores account.</p>
             </div>
 
-            <div class="auth-body">
-                {% if messages %}
-                    {% for message in messages %}
-                        <div class="alert-modern alert-{{ message.tags }}">
-                            <i class="bi bi-{% if message.tags == 'error' or message.tags == 'danger' %}exclamation-circle-fill{% else %}check-circle-fill{% endif %}"></i>
-                            <span>{{ message }}</span>
-                        </div>
-                    {% endfor %}
-                {% endif %}
-
-                {% if form.non_field_errors %}
-                    <div class="alert-modern alert-danger">
-                        <i class="bi bi-exclamation-circle-fill"></i>
-                        <span>{{ form.non_field_errors }}</span>
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="au-alert au-alert-{{ message.tags }}" role="alert">
+                        <i class="bi bi-{% if message.tags == 'error' or message.tags == 'danger' %}exclamation-circle-fill{% else %}check-circle-fill{% endif %}"></i>
+                        <span>{{ message }}</span>
                     </div>
-                {% endif %}
+                {% endfor %}
+            {% endif %}
 
-                <form method="post" action="" id="authLoginForm" data-skip-loader="true">
-                    {% csrf_token %}
+            {% if form.non_field_errors %}
+                <div class="au-alert au-alert-danger" role="alert">
+                    <i class="bi bi-exclamation-circle-fill"></i>
+                    <span>{{ form.non_field_errors }}</span>
+                </div>
+            {% endif %}
 
-                    <div class="form-group">
-                        <label for="id_username" class="form-label">
-                            <i class="bi bi-person"></i> Username
-                        </label>
+            <form method="post" action="" id="authLoginForm" data-skip-loader="true" novalidate>
+                {% csrf_token %}
+
+                <div class="au-field">
+                    <label for="id_username" class="au-label">Username</label>
+                    <div class="au-input-wrap">
+                        <span class="au-input-icon"><i class="bi bi-person"></i></span>
                         <input type="text"
                                name="username"
                                id="id_username"
-                               class="form-control {% if form.username.errors %}is-invalid{% endif %}"
-                                placeholder="Enter your username"
+                               class="au-input {% if form.username.errors %}is-invalid{% endif %}"
+                               placeholder="Enter your username"
+                               autocomplete="username"
                                required
                                autofocus>
-                        {% if form.username.errors %}
-                            <div class="invalid-feedback">{{ form.username.errors }}</div>
-                        {% endif %}
                     </div>
-
-                    <div class="form-group" style="position: relative;">
-                        <label for="id_password" class="form-label">
-                            <i class="bi bi-lock"></i> Password
-                        </label>
-                        <div style="position: relative;">
-                            <input type="password"
-                                   name="password"
-                                   id="id_password"
-                                   class="form-control {% if form.password.errors %}is-invalid{% endif %}"
-                                   placeholder="Enter your password"
-                                   required>
-                            <button type="button" class="password-toggle" data-target="id_password" aria-label="Toggle password visibility" style="position:absolute; right:0.9rem; top:50%; transform:translateY(-50%); border:none; background:transparent; color:#6b7280; cursor:pointer; padding:.25rem;">
-                                <i class="bi bi-eye-slash-fill"></i>
-                            </button>
-                        </div>
-                        {% if form.password.errors %}
-                            <div class="invalid-feedback">{{ form.password.errors }}</div>
-                        {% endif %}
-                    </div>
-
-                    <button type="submit" class="btn-auth">
-                        <i class="bi bi-box-arrow-in-right"></i>
-                        <span>Sign In</span>
-                    </button>
-                </form>
-
-                <div class="auth-links mt-3">
-                    <a href="{% url 'users:account_recovery' %}" class="auth-link">
-                        <i class="bi bi-key"></i>
-                        <span>Forgot Password?</span>
-                    </a>
+                    {% if form.username.errors %}
+                        <div class="au-error">{{ form.username.errors }}</div>
+                    {% endif %}
                 </div>
 
-                <hr class="auth-divider">
-
-                <div class="auth-links">
-                    <p class="mb-2" style="color: #6b5744;">Don't have an account?</p>
-                    <a href="{% url 'users:signup' %}" class="auth-link">
-                        <i class="bi bi-person-plus"></i>
-                        <span>Create Account</span>
-                    </a>
+                <div class="au-field">
+                    <label for="id_password" class="au-label">Password</label>
+                    <div class="au-input-wrap">
+                        <span class="au-input-icon"><i class="bi bi-lock"></i></span>
+                        <input type="password"
+                               name="password"
+                               id="id_password"
+                               class="au-input au-input-password {% if form.password.errors %}is-invalid{% endif %}"
+                               placeholder="Enter your password"
+                               autocomplete="current-password"
+                               required>
+                        <button type="button" class="au-toggle password-toggle" data-target="id_password" aria-label="Show password">
+                            <i class="bi bi-eye-slash-fill"></i>
+                        </button>
+                    </div>
+                    {% if form.password.errors %}
+                        <div class="au-error">{{ form.password.errors }}</div>
+                    {% endif %}
                 </div>
+
+                <div class="au-meta">
+                    <a href="{% url 'users:account_recovery' %}" class="au-link">Forgot password?</a>
+                </div>
+
+                <button type="submit" class="au-submit">
+                    <span>Sign in</span>
+                    <i class="bi bi-arrow-right"></i>
+                </button>
+            </form>
+
+            <div class="au-divider">New to Olid Stores</div>
+
+            <div class="au-alt">
+                <p>Create an account to shop or sell on the marketplace.</p>
+                <a href="{% url 'users:signup' %}" class="au-alt-btn">
+                    <i class="bi bi-person-plus"></i>
+                    <span>Create an account</span>
+                </a>
             </div>
-        </div>
+
+            <div class="au-trust" aria-label="Trust signals">
+                <span><i class="bi bi-shield-check"></i>Secure account access</span>
+                <span><i class="bi bi-lock"></i>Private credentials</span>
+            </div>
+        </main>
     </div>
 </div>
 
@@ -336,10 +465,6 @@
                 <img src="{% static 'images/logo.svg' %}?v=3" alt="Olid Stores logo">
             </div>
         </div>
-        <div class="auth-loader-brand" style="display:none;">
-            <span class="auth-loader-brand-olid">{{ site_name|default:'Olid Stores' }}</span>
-            <span class="auth-loader-brand-stores">Stores</span>
-        </div>
         <div class="auth-loader-divider"></div>
         <p class="auth-loader-title" id="authLoaderTitle">Welcome back</p>
         <p class="auth-loader-sub">Signing you in securely</p>
@@ -350,7 +475,7 @@
 </div>
 
 <script>
-    document.querySelectorAll('.password-toggle').forEach(button => {
+    document.querySelectorAll('.password-toggle').forEach(function (button) {
         button.addEventListener('click', function() {
             const targetId = this.dataset.target;
             const input = document.getElementById(targetId);
@@ -359,9 +484,11 @@
             if (input.type === 'password') {
                 input.type = 'text';
                 if (icon) icon.className = 'bi bi-eye-fill';
+                this.setAttribute('aria-label', 'Hide password');
             } else {
                 input.type = 'password';
                 if (icon) icon.className = 'bi bi-eye-slash-fill';
+                this.setAttribute('aria-label', 'Show password');
             }
         });
     });
@@ -371,12 +498,9 @@
         const loader = document.getElementById('authLoader');
         const loaderTitle = document.getElementById('authLoaderTitle');
         const usernameInput = document.getElementById('id_username');
-
         if (!form || !loader || !loaderTitle) return;
-
         form.addEventListener('submit', function () {
             if (!form.checkValidity()) return;
-
             const rawName = usernameInput ? usernameInput.value.trim() : '';
             const cleanName = rawName ? rawName.replace(/\s+/g, ' ').slice(0, 40) : 'there';
             loaderTitle.textContent = 'Welcome back, ' + cleanName;
