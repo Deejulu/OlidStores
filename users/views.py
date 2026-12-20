@@ -343,10 +343,13 @@ def resolve_bank_account(request):
         from paystack.client import PaystackClient
         client = PaystackClient(secret_key=getattr(django_settings, 'PAYSTACK_SECRET_KEY', None) or getattr(django_settings, 'PAYSTACK_SECRET', None))
         ok, account_name, reason = client.verify_bank_account(account_number, bank_code)
-    except Exception as exc:
-        return JsonResponse({'ok': False, 'error': 'Could not verify account right now.'}, status=200)
+    except Exception:
+        return JsonResponse({'ok': False, 'error': 'Could not verify account right now. You can still enter the name manually.'}, status=200)
     if not ok:
-        return JsonResponse({'ok': False, 'error': reason or 'Could not verify this account.'}, status=200)
+        msg = (reason or '').strip()
+        if '404' in msg or 'not found' in msg.lower():
+            msg = 'Could not confirm this account. Check that the bank and 10-digit account number are correct.'
+        return JsonResponse({'ok': False, 'error': msg or 'Could not confirm this account. Check the bank and account number.'}, status=200)
     return JsonResponse({'ok': True, 'account_name': account_name})
 
 
