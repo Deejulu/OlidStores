@@ -1002,13 +1002,12 @@
                         if (qs.some(function (el) { return !el; })) return;
 
                         function syncChoices() {
+                            qs.forEach(function (el) { el.disabled = false; });
                             qs.forEach(function (el, index) {
                                 const earlier = qs.slice(0, index).map(function (e) { return e.value; });
                                 Array.from(el.options).forEach(function (opt) {
                                     if (opt.value && earlier.indexOf(opt.value) !== -1 && opt.value !== el.value) {
                                         opt.disabled = true;
-                                    } else {
-                                        opt.disabled = false;
                                     }
                                 });
                             });
