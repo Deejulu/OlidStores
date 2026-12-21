@@ -335,7 +335,10 @@ logger = logging.getLogger(__name__)
 
 @require_GET
 def resolve_bank_account(request):
-    """Resolve an account holder name from account number + bank code (Paystack)."""
+    """Resolve an account holder name from account number + bank code (Paystack).
+
+    Read-only lookup only. Never creates a Paystack subaccount.
+    """
     account_number = (request.GET.get('account_number') or '').strip()
     bank_code = (request.GET.get('bank_code') or '').strip()
     if len(account_number) != 10 or not account_number.isdigit():
@@ -347,29 +350,6 @@ def resolve_bank_account(request):
         secret = (getattr(django_settings, 'PAYSTACK_SECRET_KEY', None) or getattr(django_settings, 'PAYSTACK_SECRET', None) or '').strip()
         client = PaystackClient(secret_key=secret)
         ok, account_name, reason = client.verify_bank_account(account_number, bank_code)
-        # Fallback for Paystack bank/resolve 404 on some live bank codes: verify via subaccount lookup.
-        if not ok and ('404' in (reason or '') or 'not found' in (reason or '').lower()):
-            try:
-                result = client.verify_settlement_account(
-                    business_name='Signup account check',
-                    settlement_bank=bank_code,
-                    account_number=account_number,
-                    percentage_charge=0,
-                )
-                if result.ok and (result.account_name or '').strip():
-                    ok = True
-                    account_name = result.account_name.strip()
-                    reason = ''
-                elif result.account_name:
-                    # name was returned but verification failed on other fields
-                    account_name = (result.account_name or '').strip()
-            except Exception as exc2:
-                logger.warning(
-                    'resolve_bank_account fallback exception bank_code=%s account_number=****%s: %s',
-                    bank_code,
-                    account_number[-4:] if len(account_number) >= 4 else '****',
-                    exc2,
-                )
     except Exception as exc:
         logger.warning(
             'resolve_bank_account exception bank_code=%s account_number=****%s: %s',
@@ -388,8 +368,8 @@ def resolve_bank_account(request):
         )
         msg = (reason or '').strip()
         if '404' in msg or 'not found' in msg.lower():
-            msg = 'Could not confirm this account. Check that the bank and 10-digit account number are correct.'
-        return JsonResponse({'ok': False, 'error': msg or 'Could not confirm this account. Check the bank and account number.'}, status=200)
+            msg = 'Could not confirm this account. Check that the bank and 10-digit account number are correct, then enter the name manually.'
+        return JsonResponse({'ok': False, 'error': msg or 'Could not confirm this account. Check the bank and account number, then enter the name manually.'}, status=200)
     logger.info(
         'resolve_bank_account ok bank_code=%s account_number=****%s',
         bank_code,

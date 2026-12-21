@@ -123,10 +123,8 @@ def payout_banks(request):
 def payout_verify(request):
 	"""Ask Paystack whether this payout account is real, and tick or cross it.
 
-	Returns the reason Paystack gave on failure rather than a generic "invalid",
-	because "account number not recognised" and "business name does not match
-	the account" are different things to a vendor and only one of them is their
-	fault.
+	Read-only name resolution only. This must not create a Paystack subaccount;
+	subaccount creation happens during vendor onboarding/payout setup flows.
 	"""
 	if not vendor_mode_enabled():
 		return JsonResponse(
@@ -145,7 +143,6 @@ def payout_verify(request):
 		label for label, value in (
 			('account number', account_number),
 			('bank', bank_code),
-			('account name', holder),
 		) if not value
 	]
 	if missing:
@@ -173,51 +170,20 @@ def payout_verify(request):
 		)
 
 	try:
-		result = _client().verify_settlement_account(
-			business_name=holder or 'Pending',
-			settlement_bank=bank_code,
-			account_number=account_number,
-			# What Paystack stores is what the VENDOR keeps, which is the
-			# complement of the platform's commission.
-			percentage_charge=vendor_share_percent(),
-		)
+		ok, paystack_name, reason = _client().verify_bank_account(account_number, bank_code)
 	except Exception as exc:
 		return JsonResponse(
 			{'ok': False, 'error': 'Could not reach Paystack: {}'.format(exc)},
 			status=200,
 		)
 
-	if not result.ok:
-		# On test keys Paystack refuses subaccount creation outright, which is an
-		# unavailable sandbox rather than a bad account number. Saying "invalid"
-		# there would make it look like the vendor's fault.
-		if _is_test_key() and (
-			'cannot add subaccount' in result.reason.lower()
-			or 'http 404' in result.reason.lower()
-		):
-			return JsonResponse({
-				'ok': False,
-				'unavailable': True,
-				'error': (
-					'Paystack cannot register payout accounts on test keys, so the '
-					'check cannot run here. The form works; it needs live Paystack '
-					'keys to give a real answer.'
-				),
-			}, status=200)
-		return JsonResponse({'ok': False, 'error': result.reason}, status=200)
+	if not ok:
+		return JsonResponse({'ok': False, 'error': reason or 'Could not confirm this account.'}, status=200)
 
-	# Paystack holds the account under its own name, and that is the name a
-	# payout is made to. Handing it back lets the form fill itself in, and shows
-	# the vendor straight away if the account is not in the name they expected.
-	subaccount = getattr(result, 'subaccount', None) or {}
-	paystack_name = subaccount.get('account_name') or ''
 	return JsonResponse({
 		'ok': True,
 		'account_name': paystack_name,
-		'subaccount_code': result.code or '',
-		# True when Paystack's name matches what the vendor typed. A mismatch is
-		# not fatal but it is the single most common cause of a payout landing
-		# nowhere, so it is reported rather than smoothed over.
+		'subaccount_code': '',
 		'name_matches': (
 			not holder or not paystack_name
 			or holder.strip().upper() == paystack_name.strip().upper()

@@ -820,7 +820,7 @@ class PaystackClient:
     def verify_bank_account(self, account_number, bank_code):
         """Confirm an account number belongs to a real bank account.
 
-        A PURE CHECK. Paystack's `/bank/verify` reads the account back and
+        A PURE CHECK. Paystack's resolve-account endpoint reads the account back and
         returns the name it is held under, and creates nothing. That distinction
         matters:
 
@@ -844,7 +844,7 @@ class PaystackClient:
 
         try:
             data = self._request(
-                'GET', '/bank/verify',
+                'GET', '/bank/resolve',
                 query={'account_number': account_number, 'bank_code': bank_code},
             )
         except ValidationError as exc:
