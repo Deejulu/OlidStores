@@ -1092,50 +1092,9 @@
                     const bankSearch = document.getElementById('bank_search');
                     const accountNumberInput = document.getElementById('{{ form.account_number.id_for_label }}');
                     const accountNameInput = document.getElementById('{{ form.account_holder_name.id_for_label }}');
-                    const accountNameStatus = document.getElementById('accountNameStatus');
-                    let resolveTimer = null;
-                    let lastResolvedKey = '';
                     const allBanks = bankSelect ? Array.from(bankSelect.options).filter(function (o) { return o.value; }).map(function (o) {
                         return { code: o.value, name: (o.dataset.bankName || o.textContent || '').trim() };
                     }) : [];
-
-                    function setAccountStatus(msg, kind) {
-                        if (!accountNameStatus) return;
-                        accountNameStatus.textContent = msg;
-                        accountNameStatus.style.color = kind === 'error' ? '#c15a3c' : (kind === 'ok' ? '#2f6b3a' : '#7a695d');
-                    }
-                    function resolveAccountName() {
-                        if (!bankSelect || !accountNumberInput) return;
-                        const bankCode = (bankSelect.value || '').trim();
-                        const accountNumber = (accountNumberInput.value || '').trim();
-                        if (!/^\d{10}$/.test(accountNumber) || !bankCode) {
-                            lastResolvedKey = '';
-                            if (accountNumber && !/^\d{10}$/.test(accountNumber)) setAccountStatus('Enter a valid 10-digit account number.', 'error');
-                            else setAccountStatus('Select a bank and enter your account number — we’ll confirm the account name automatically.', 'muted');
-                            return;
-                        }
-                        const key = bankCode + '|' + accountNumber;
-                        if (key === lastResolvedKey) return;
-                        lastResolvedKey = key;
-                        setAccountStatus('Checking account name...', 'muted');
-                        fetch('{% url "users:resolve_bank_account" %}?' + new URLSearchParams({account_number: accountNumber, bank_code: bankCode}), {
-                            headers: {'X-Requested-With': 'XMLHttpRequest'}
-                        })
-                        .then(function (r) { return r.json().then(function (d) { return {okHttp: r.ok, data: d}; }); })
-                        .then(function (res) {
-                            const data = res.data || {};
-                            if (data.ok && data.account_name) {
-                                if (accountNameInput) accountNameInput.value = data.account_name;
-                                setAccountStatus('Account name confirmed: ' + data.account_name, 'ok');
-                            } else {
-                                setAccountStatus(data.error || 'Could not confirm this account. Check the number and bank.', 'error');
-                            }
-                        })
-                        .catch(function () {
-                            setAccountStatus('Could not confirm account name right now. You can still continue.', 'error');
-                        });
-                    }
-                    function scheduleResolve() { clearTimeout(resolveTimer); resolveTimer = setTimeout(resolveAccountName, 450); }
 
                     function renderBankOptions(filter) {
                         if (!bankSelect) return;
@@ -1168,12 +1127,7 @@
                             const opt = bankSelect.options[bankSelect.selectedIndex];
                             if (opt && opt.dataset.bankName) bankNameInput.value = opt.dataset.bankName;
                             else if (bankNameInput) bankNameInput.value = '';
-                            scheduleResolve();
                         });
-                    }
-                    if (accountNumberInput) {
-                        accountNumberInput.addEventListener('input', scheduleResolve);
-                        accountNumberInput.addEventListener('blur', resolveAccountName);
                     }
                     form.addEventListener('submit', function() {
                         submitBtn.disabled = true;
