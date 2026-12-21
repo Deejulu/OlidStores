@@ -1014,16 +1014,31 @@
                             });
                         }
 
-                        qs.forEach(function (el, index) {
-                            if (index === 0) return;
+                        qs.forEach(function (el) {
                             el.addEventListener('change', function () {
                                 syncChoices();
-                                const answers = [document.getElementById('id_security_answer_1'),
-                                    document.getElementById('id_security_answer_2'),
-                                    document.getElementById('id_security_answer_3')];
-                                answers.forEach(function (a) { if (a) a.value = ''; });
                             });
                         });
+
+                        const signupForm = document.getElementById('signup-form');
+                        if (signupForm) {
+                            signupForm.addEventListener('submit', function (event) {
+                                syncChoices();
+                                const values = qs.map(function (el) { return el.value; });
+                                if (new Set(values).size !== 3) {
+                                    event.preventDefault();
+                                    const emptyIndex = values.indexOf('');
+                                    const target = emptyIndex >= 0 ? qs[emptyIndex] : qs[0];
+                                    target.focus();
+                                    const note = document.getElementById('signup-submit-note');
+                                    if (note) {
+                                        note.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-1"></i>Please choose 3 different security questions.';
+                                        note.style.color = '#c15a3c';
+                                    }
+                                }
+                            });
+                        }
+
                         syncChoices();
                     });
                     </script>
