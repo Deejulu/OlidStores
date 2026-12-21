@@ -927,7 +927,10 @@ def vendor_delivery_settings(request):
 					pass
 
 			messages.success(request, 'Saved. Your covered towns are updated.')
-			return redirect('stores_vendor:delivery_settings' + ('?next=application' if request.POST.get('next') == 'application' else ''))
+			_url = reverse('stores_vendor:delivery_settings')
+			if request.POST.get('next') == 'application':
+				_url += '?next=application'
+			return redirect(_url)
 
 		base_state = (request.POST.get('base_state') or '').strip()
 		base_lga = (request.POST.get('base_lga') or '').strip()
