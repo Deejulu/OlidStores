@@ -992,6 +992,42 @@
                         </div>
                     </div>
 
+                    <script>
+                    document.addEventListener('DOMContentLoaded', function () {
+                        const qs = [
+                            document.getElementById('id_security_question_1'),
+                            document.getElementById('id_security_question_2'),
+                            document.getElementById('id_security_question_3'),
+                        ];
+                        if (qs.some(function (el) { return !el; })) return;
+
+                        function syncChoices() {
+                            qs.forEach(function (el, index) {
+                                const earlier = qs.slice(0, index).map(function (e) { return e.value; });
+                                Array.from(el.options).forEach(function (opt) {
+                                    if (opt.value && earlier.indexOf(opt.value) !== -1 && opt.value !== el.value) {
+                                        opt.disabled = true;
+                                    } else {
+                                        opt.disabled = false;
+                                    }
+                                });
+                            });
+                        }
+
+                        qs.forEach(function (el, index) {
+                            if (index === 0) return;
+                            el.addEventListener('change', function () {
+                                syncChoices();
+                                const answers = [document.getElementById('id_security_answer_1'),
+                                    document.getElementById('id_security_answer_2'),
+                                    document.getElementById('id_security_answer_3')];
+                                answers.forEach(function (a) { if (a) a.value = ''; });
+                            });
+                        });
+                        syncChoices();
+                    });
+                    </script>
+
                     </div>
 
                     <p class="info-text" style="margin-top:.25rem;">
