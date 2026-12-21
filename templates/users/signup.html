@@ -882,7 +882,7 @@
                         </div>
                     </div>
 
-                    <div id="account-details-fields" class="as-signup-card" hidden>
+                    <div id="account-details-fields" class="as-signup-card">
                         <span class="as-section-kicker">Step 2</span>
                         <h6>Your details</h6>
                         <p class="as-sub">Create your login and add a recovery option so you can always access your account.</p>
@@ -990,11 +990,11 @@
                         Your username will be generated after signup.
                     </p>
 
-                    <button type="submit" class="btn btn-submit as-signup-btn" id="signup-submit-button" style="display:none;">
+                    <button type="submit" class="btn btn-submit as-signup-btn" id="signup-submit-button">
                         <span>Create account</span>
                         <i class="bi bi-arrow-right ms-2"></i>
                     </button>
-                    <p class="as-submit-note" id="signup-submit-note" style="display:none;"><i class="bi bi-shield-check me-1"></i>Your details are protected and used only for your account.</p>
+                    <p class="as-submit-note" id="signup-submit-note"><i class="bi bi-shield-check me-1"></i>Your details are protected and used only for your account.</p>
                 </form>
 
                 <script>
@@ -1014,12 +1014,12 @@
                     function syncVendorFields() {
                         const chosen = form.querySelector('input[name="account_type"]:checked');
                         const isVendor = chosen && chosen.value === 'vendor';
-                        const hasChoice = !!chosen;
+                        const isCustomer = chosen && chosen.value === 'customer';
                         if (vendorBlock) vendorBlock.hidden = !isVendor;
-                        if (customerBlock) customerBlock.hidden = !hasChoice || isVendor;
-                        if (detailsBlock) detailsBlock.hidden = !hasChoice;
-                        if (submitButton) submitButton.style.display = hasChoice ? '' : 'none';
-                        if (submitNote) submitNote.style.display = hasChoice ? '' : 'none';
+                        if (customerBlock) customerBlock.hidden = !isCustomer;
+                        if (detailsBlock) detailsBlock.hidden = false;
+                        if (submitButton) submitButton.style.display = '';
+                        if (submitNote) submitNote.style.display = '';
                         vendorInputs.forEach(function(input) {
                             input.disabled = !isVendor;
                             input.setAttribute('placeholder', ' ');
