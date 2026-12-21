@@ -675,9 +675,10 @@
                         </div>
                     </div>
 
-                    <div id="customer-fields" class="as-info-note mb-3">
-                        <i class="bi bi-bag-check"></i>
-                        <div><strong>Buyer account.</strong> You can browse the marketplace, add products to cart, and check out securely.</div>
+                    <div id="customer-fields" class="as-signup-card mb-3">
+                        <span class="as-section-kicker">Buyer account</span>
+                        <h6>Ready to shop</h6>
+                        <p class="as-sub" style="margin-bottom:0;">Fill in your details below to create your buyer account. You can browse products, add to cart, and check out securely.</p>
                     </div>
 
                     <div id="vendor-fields" hidden>
@@ -881,7 +882,7 @@
                         </div>
                     </div>
 
-                    <div class="as-signup-card">
+                    <div id="account-details-fields" class="as-signup-card" hidden>
                         <span class="as-section-kicker">Step 2</span>
                         <h6>Your details</h6>
                         <p class="as-sub">Create your login and add a recovery option so you can always access your account.</p>
@@ -989,11 +990,11 @@
                         Your username will be generated after signup.
                     </p>
 
-                    <button type="submit" class="btn btn-submit as-signup-btn" id="signup-submit-button">
+                    <button type="submit" class="btn btn-submit as-signup-btn" id="signup-submit-button" style="display:none;">
                         <span>Create account</span>
                         <i class="bi bi-arrow-right ms-2"></i>
                     </button>
-                    <p class="as-submit-note"><i class="bi bi-shield-check me-1"></i>Your details are protected and used only for your account.</p>
+                    <p class="as-submit-note" id="signup-submit-note" style="display:none;"><i class="bi bi-shield-check me-1"></i>Your details are protected and used only for your account.</p>
                 </form>
 
                 <script>
@@ -1007,11 +1008,18 @@
                     const vendorRadios = form.querySelectorAll('input[name="account_type"]');
                     const vendorInputs = vendorBlock ? Array.from(vendorBlock.querySelectorAll('input, select')) : [];
 
+                    const detailsBlock = document.getElementById('account-details-fields');
+                    const submitButton = document.getElementById('signup-submit-button');
+                    const submitNote = document.getElementById('signup-submit-note');
                     function syncVendorFields() {
                         const chosen = form.querySelector('input[name="account_type"]:checked');
                         const isVendor = chosen && chosen.value === 'vendor';
+                        const hasChoice = !!chosen;
                         if (vendorBlock) vendorBlock.hidden = !isVendor;
-                        if (customerBlock) customerBlock.hidden = isVendor;
+                        if (customerBlock) customerBlock.hidden = !hasChoice || isVendor;
+                        if (detailsBlock) detailsBlock.hidden = !hasChoice;
+                        if (submitButton) submitButton.style.display = hasChoice ? '' : 'none';
+                        if (submitNote) submitNote.style.display = hasChoice ? '' : 'none';
                         vendorInputs.forEach(function(input) {
                             input.disabled = !isVendor;
                             input.setAttribute('placeholder', ' ');

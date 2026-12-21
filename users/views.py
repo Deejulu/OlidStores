@@ -344,8 +344,32 @@ def resolve_bank_account(request):
         return JsonResponse({'ok': False, 'error': 'Select a bank first.'}, status=400)
     try:
         from paystack.client import PaystackClient
-        client = PaystackClient(secret_key=getattr(django_settings, 'PAYSTACK_SECRET_KEY', None) or getattr(django_settings, 'PAYSTACK_SECRET', None))
+        secret = (getattr(django_settings, 'PAYSTACK_SECRET_KEY', None) or getattr(django_settings, 'PAYSTACK_SECRET', None) or '').strip()
+        client = PaystackClient(secret_key=secret)
         ok, account_name, reason = client.verify_bank_account(account_number, bank_code)
+        # Fallback for Paystack bank/resolve 404 on some live bank codes: verify via subaccount lookup.
+        if not ok and ('404' in (reason or '') or 'not found' in (reason or '').lower()):
+            try:
+                result = client.verify_settlement_account(
+                    business_name='Signup account check',
+                    settlement_bank=bank_code,
+                    account_number=account_number,
+                    percentage_charge=0,
+                )
+                if result.ok and (result.account_name or '').strip():
+                    ok = True
+                    account_name = result.account_name.strip()
+                    reason = ''
+                elif result.account_name:
+                    # name was returned but verification failed on other fields
+                    account_name = (result.account_name or '').strip()
+            except Exception as exc2:
+                logger.warning(
+                    'resolve_bank_account fallback exception bank_code=%s account_number=****%s: %s',
+                    bank_code,
+                    account_number[-4:] if len(account_number) >= 4 else '****',
+                    exc2,
+                )
     except Exception as exc:
         logger.warning(
             'resolve_bank_account exception bank_code=%s account_number=****%s: %s',
