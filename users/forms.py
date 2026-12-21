@@ -164,7 +164,17 @@ class SignupForm(forms.Form):
     )
 
     def clean_vendor_social(self):
+        # The template renders visible per-row inputs named ``social_link_input``
+        # and mirrors them into a hidden ``vendor_social`` field with JavaScript.
+        # Fall back to the raw inputs so the form still validates when JS is
+        # unavailable, the mirror did not run, or a stale page is submitted.
         raw = (self.cleaned_data.get('vendor_social') or '').strip()
+        if not raw:
+            raw_inputs = self.data.get('social_link_input')
+            if isinstance(raw_inputs, str):
+                raw = raw_inputs.strip()
+            elif isinstance(raw_inputs, (list, tuple)):
+                raw = '\n'.join(str(v).strip() for v in raw_inputs if str(v).strip())
         if not raw:
             return ''
         links = []

@@ -1222,6 +1222,11 @@
                         collect();
                     });
 
+                    const signupForm = document.getElementById('signup-form');
+                    if (signupForm) {
+                        signupForm.addEventListener('submit', collect);
+                    }
+
                     collect();
                 });
                 </script>
