@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+from django.http import JsonResponse
 from django.views.generic import TemplateView
 from django.shortcuts import render, redirect
 from django.db.models import Count, Prefetch, Avg
@@ -11,6 +12,10 @@ from core.models import SiteContent
 from core.chat_roles import get_chat_role
 
 logger = logging.getLogger('core.chat')
+
+
+def keepalive(request):
+    return JsonResponse({'status': 'ok'})
 
 
 CACHE_TTL = int(os.getenv('CACHE_TTL', '300'))

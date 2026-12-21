@@ -1,4 +1,6 @@
 from django import forms
+from django.core.exceptions import ValidationError
+from django.core.validators import URLValidator
 from .models import Feedback
 
 class FeedbackForm(forms.ModelForm):
@@ -151,14 +153,33 @@ class SignupForm(forms.Form):
             'placeholder': ' ',
         }),
     )
-    vendor_social = forms.URLField(
+    vendor_social = forms.CharField(
         required=False,
-        label='Social or website',
-        widget=forms.URLInput(attrs={
+        label='Social or website links',
+        widget=forms.Textarea(attrs={
             'class': 'form-control form-control-lg',
-            'placeholder': ' ',
+            'rows': 3,
+            'placeholder': 'https://instagram.com/your_shop, https://facebook.com/your_shop',
         }),
     )
+
+    def clean_vendor_social(self):
+        raw = (self.cleaned_data.get('vendor_social') or '').strip()
+        if not raw:
+            return ''
+        links = []
+        for part in raw.replace('\n', ',').split(','):
+            link = part.strip()
+            if not link:
+                continue
+            if not link.startswith(('http://', 'https://')):
+                link = 'https://' + link
+            try:
+                URLValidator()(link)
+            except ValidationError:
+                raise ValidationError(f"Enter a valid link: {link}")
+            links.append(link)
+        return '\n'.join(links)
     vendor_shop_name = forms.CharField(
         max_length=120,
         required=False,

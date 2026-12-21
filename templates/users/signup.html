@@ -722,14 +722,22 @@
                                 <div class="form-text small text-muted">A phone number buyers can reach you on for orders and support.</div>
                             </div>
                             <div class="col-12 mb-3">
-                                <div class="form-floating">
-                                    {{ form.vendor_social }}
-                                    <label for="{{ form.vendor_social.id_for_label }}">
-                                        <i class="bi bi-link-45deg me-2"></i>Social or Website
-                                    </label>
+                                <label class="form-label" for="social-link-input-0">
+                                    <i class="bi bi-link-45deg me-2"></i>Social or Website links
+                                </label>
+                                <div id="social-links-container">
+                                    <div class="input-group mb-2 social-link-row">
+                                        <span class="input-group-text"><i class="bi bi-link-45deg"></i></span>
+                                        <input type="url" class="form-control form-control-lg social-link-input" id="social-link-input-0" name="social_link_input" placeholder="https://instagram.com/your_shop">
+                                        <button type="button" class="btn btn-outline-danger remove-social-link" style="display:none;" aria-label="Remove link"><i class="bi bi-trash"></i></button>
+                                    </div>
                                 </div>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" id="add-social-link">
+                                    <i class="bi bi-plus-lg me-1"></i>Add another link
+                                </button>
+                                <input type="hidden" name="{{ form.vendor_social.name }}" id="{{ form.vendor_social.id_for_label }}" value="{{ form.vendor_social.value|default:'' }}">
                                 {% if form.vendor_social.errors %}<div class="text-danger small mt-1" style="color: #c15a3c;">{{ form.vendor_social.errors|join:", " }}</div>{% endif %}
-                                <div class="form-text small text-muted">Optional link to your social page or website (Instagram, Facebook, etc.).</div>
+                                <div class="form-text small text-muted">Add one or more links (website, Instagram, Facebook, etc.). Click “Add another link” for more.</div>
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label" for="{{ form.base_state.id_for_label }}">Delivery base state</label>
@@ -1166,6 +1174,153 @@
                             strengthText.style.color = colors[Math.min(score, 4)];
                         });
                     }
+                });
+                </script>
+
+                <script>
+                document.addEventListener('DOMContentLoaded', function () {
+                    const container = document.getElementById('social-links-container');
+                    const addBtn = document.getElementById('add-social-link');
+                    const hidden = document.getElementById('{{ form.vendor_social.id_for_label }}');
+                    if (!container || !addBtn || !hidden) return;
+
+                    function collect() {
+                        const values = Array.from(container.querySelectorAll('.social-link-input'))
+                            .map(function (input) { return input.value.trim(); })
+                            .filter(function (value) { return value !== ''; });
+                        hidden.value = values.join('\n');
+                    }
+
+                    function addRow(value, removeable) {
+                        const row = document.createElement('div');
+                        row.className = 'input-group mb-2 social-link-row';
+                        row.innerHTML = '<span class="input-group-text"><i class="bi bi-link-45deg"></i></span>' +
+                            '<input type="url" class="form-control form-control-lg social-link-input" name="social_link_input" placeholder="https://instagram.com/your_shop">' +
+                            '<button type="button" class="btn btn-outline-danger remove-social-link"' + (removeable ? '' : ' style="display:none;"') + ' aria-label="Remove link"><i class="bi bi-trash"></i></button>';
+                        const input = row.querySelector('.social-link-input');
+                        input.value = value || '';
+                        input.addEventListener('input', collect);
+                        const removeBtn = row.querySelector('.remove-social-link');
+                        removeBtn.addEventListener('click', function () {
+                            row.remove();
+                            collect();
+                        });
+                        container.appendChild(row);
+                    }
+
+                    const existing = (hidden.value || '').split(/[\n,]+/).map(function (value) { return value.trim(); }).filter(function (value) { return value !== ''; });
+                    if (existing.length === 0) {
+                        addRow('', false);
+                    } else {
+                        existing.forEach(function (value, index) { addRow(value, index > 0); });
+                    }
+
+                    addBtn.addEventListener('click', function () {
+                        addRow('', true);
+                        const rows = container.querySelectorAll('.social-link-input');
+                        if (rows.length) rows[rows.length - 1].focus();
+                        collect();
+                    });
+
+                    collect();
+                });
+                </script>
+
+                <script>
+                document.addEventListener('DOMContentLoaded', function () {
+                    const bankSelect = document.getElementById('{{ form.bank_code.id_for_label }}');
+                    const bankNameInput = document.getElementById('{{ form.bank_name.id_for_label }}');
+                    const accountNumberInput = document.getElementById('{{ form.account_number.id_for_label }}');
+                    const accountNameInput = document.getElementById('{{ form.account_holder_name.id_for_label }}');
+                    const accountNameStatus = document.getElementById('accountNameStatus');
+                    if (!bankSelect || !accountNumberInput) return;
+
+                    let resolveTimer = null;
+
+                    const allBanks = Array.from(bankSelect.options)
+                        .filter(function (o) { return o.value; })
+                        .map(function (o) {
+                            return { code: o.value, name: (o.dataset.bankName || o.textContent || '').trim() };
+                        });
+
+                    function setAccountStatus(msg, kind) {
+                        if (!accountNameStatus) return;
+                        accountNameStatus.textContent = msg;
+                        accountNameStatus.style.color = kind === 'error' ? '#c15a3c' : (kind === 'ok' ? '#2f6b3a' : '#7a695d');
+                    }
+
+                    function resolveAccountName() {
+                        const bankCode = (bankSelect.value || '').trim();
+                        const accountNumber = (accountNumberInput.value || '').trim();
+                        if (!/^\d{10}$/.test(accountNumber) || !bankCode) {
+                            if (accountNumber && !/^\d{10}$/.test(accountNumber)) {
+                                setAccountStatus('Enter a valid 10-digit account number.', 'error');
+                            } else {
+                                setAccountStatus('Select a bank and enter your account number — we’ll confirm the account name automatically.', 'muted');
+                            }
+                            return;
+                        }
+                        setAccountStatus('Checking account name...', 'muted');
+                        fetch('{% url "users:resolve_bank_account" %}?' + new URLSearchParams({account_number: accountNumber, bank_code: bankCode}), {
+                            headers: {'X-Requested-With': 'XMLHttpRequest'}
+                        })
+                        .then(function (r) { return r.json().then(function (d) { return {okHttp: r.ok, data: d}; }); })
+                        .then(function (res) {
+                            const data = res.data || {};
+                            if (data.ok && data.account_name) {
+                                if (accountNameInput) accountNameInput.value = data.account_name;
+                                setAccountStatus('Account name confirmed: ' + data.account_name, 'ok');
+                            } else {
+                                setAccountStatus(data.error || 'Could not confirm this account. Check the number and bank.', 'error');
+                            }
+                        })
+                        .catch(function () {
+                            setAccountStatus('Could not confirm account name right now. You can still continue.', 'error');
+                        });
+                    }
+
+                    function scheduleResolve() {
+                        clearTimeout(resolveTimer);
+                        resolveTimer = setTimeout(resolveAccountName, 450);
+                    }
+
+                    function renderBankOptions(filter) {
+                        const q = (filter || '').toLowerCase().trim();
+                        const current = bankSelect.value;
+                        bankSelect.innerHTML = '';
+                        const placeholder = document.createElement('option');
+                        placeholder.value = '';
+                        placeholder.textContent = q ? 'Select matching bank' : 'Select bank';
+                        bankSelect.appendChild(placeholder);
+                        allBanks.forEach(function (b) {
+                            if (q && b.name.toLowerCase().indexOf(q) === -1) return;
+                            const opt = document.createElement('option');
+                            opt.value = b.code;
+                            opt.textContent = b.name;
+                            opt.dataset.bankName = b.name;
+                            if (b.code === current) opt.selected = true;
+                            bankSelect.appendChild(opt);
+                        });
+                    }
+
+                    if (bankNameInput) {
+                        renderBankOptions('');
+                        const bankSearch = document.getElementById('bank_search');
+                        if (bankSearch) {
+                            bankSearch.addEventListener('input', function() {
+                                renderBankOptions(bankSearch.value);
+                            });
+                        }
+                        bankSelect.addEventListener('change', function() {
+                            const opt = bankSelect.options[bankSelect.selectedIndex];
+                            if (opt && opt.dataset.bankName) bankNameInput.value = opt.dataset.bankName;
+                            else if (bankNameInput) bankNameInput.value = '';
+                            scheduleResolve();
+                        });
+                    }
+
+                    accountNumberInput.addEventListener('input', scheduleResolve);
+                    accountNumberInput.addEventListener('blur', resolveAccountName);
                 });
                 </script>
             </div>

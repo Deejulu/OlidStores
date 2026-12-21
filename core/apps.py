@@ -1,8 +1,32 @@
 import os
 import logging
+import threading
+import time
 
 from django.apps import AppConfig
 from django.conf import settings
+
+
+def _start_keepalive():
+    if settings.DEBUG:
+        return
+    url = os.environ.get('KEEPALIVE_URL') or os.environ.get('SITE_URL') or 'https://olidstores.onrender.com/'
+    try:
+        import requests
+    except Exception:
+        return
+    interval = int(os.environ.get('KEEPALIVE_INTERVAL', '780'))
+
+    def loop():
+        while True:
+            try:
+                requests.get(url, timeout=10)
+            except Exception:
+                pass
+            time.sleep(interval)
+
+    thread = threading.Thread(target=loop, name='keepalive', daemon=True)
+    thread.start()
 
 
 class CoreConfig(AppConfig):
@@ -16,6 +40,8 @@ class CoreConfig(AppConfig):
 		configured bucket (S3/Supabase) or the local `MEDIA_ROOT`. Only enable
 		temporarily in production to diagnose media issues.
 		"""
+		_start_keepalive()
+
 		# Import signals to register them
 		import core.signals  # noqa: F401
 		

@@ -4,6 +4,7 @@ No email/OTP verification required.
 """
 import secrets
 from concurrent.futures import ThreadPoolExecutor
+from urllib.parse import urlparse
 from django.shortcuts import render, redirect
 from django.contrib.auth import login
 from django.contrib import messages
@@ -17,6 +18,27 @@ from .models import CustomUser, SecurityQuestion, SecurityAnswer, OTPVerificatio
 from .forms import SignupForm, OTPVerifyForm
 from .username_utils import generate_unique_username_with_id
 from .otp_utils import send_email_otp, send_sms_otp
+
+
+def _parse_social_links(raw):
+    links = {}
+    for line in (raw or '').replace('\n', ',').split(','):
+        link = line.strip()
+        if not link:
+            continue
+        if not link.startswith(('http://', 'https://')):
+            link = 'https://' + link
+        try:
+            host = urlparse(link).netloc.lower()
+        except ValueError:
+            continue
+        if host.startswith('www.'):
+            host = host[4:]
+        if host.endswith('.com'):
+            host = host[:-4]
+        network = host or 'link'
+        links[network] = link
+    return links
 
 
 def _create_user_while_hashing_answers(security_answer_inputs, **user_fields):
@@ -94,10 +116,7 @@ def signup(request):
                     account_holder_name=form.cleaned_data['account_holder_name'].strip(),
                 )
                 if social:
-                    from urllib.parse import urlparse
-                    network = (urlparse(social).netloc or social
-                               ).replace('www.', '').replace('.com', '').lower()
-                    store.social_links = {network: social}
+                    store.social_links = _parse_social_links(social)
                 store.save()
 
                 StoreMembership.objects.create(

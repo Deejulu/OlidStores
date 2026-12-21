@@ -7,6 +7,7 @@ from django.template.loader import render_to_string
 
 urlpatterns = [
 	path('', HomeView.as_view(), name='home'),
+	path('keepalive/', core_views.keepalive, name='keepalive'),
 	path('about/', AboutView.as_view(), name='about'),
 	path('contact/', ContactPageView.as_view(), name='contact'),
 	path('gallery/', GalleryView.as_view(), name='gallery'),
