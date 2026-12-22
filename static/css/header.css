@@ -680,6 +680,11 @@ html[data-theme='dark'] .main-header .view-shop-btn-mobile { background: #f5f5f5
     box-shadow: none;
 }
 
+/* Only the icon itself should be clickable so taps just below the icon
+   don't accidentally open the chat widget. */
+.main-header #fcFab { pointer-events: none; }
+.main-header #fcFab .action-icon,
+.main-header #fcFab .fc-unread-dot { pointer-events: auto; }
 /* Chat pill gets a soft brand halo so it reads as the "talk to us" affordance */
 .main-header #fcFab { color: var(--hdr-accent-deep); }
 .main-header #fcFab .action-icon { color: color-mix(in srgb, var(--theme-accent, #D4AF37) 85%, var(--hdr-accent-deep)); }

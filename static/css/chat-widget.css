@@ -50,6 +50,7 @@
 
 /* ── Panel ── */
 .fc-panel {
+  visibility: hidden;
   position: fixed;
   --fc-panel-offset: clamp(180px, 22vh, 200px);
   --fc-panel-available-height: calc(100dvh - var(--fc-panel-offset) - 16px);
@@ -76,6 +77,7 @@
   isolation: isolate;
 }
 .fc-panel.open {
+  visibility: visible;
   transform: translateY(0) scale(1);
   opacity: 1;
   pointer-events: auto;
