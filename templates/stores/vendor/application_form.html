@@ -2,43 +2,84 @@
 {% block title %}{% if payout_retry %}Correct payout details{% else %}Vendor application{% endif %}{% endblock %}
 {% block content %}
 <style>
-.va-wrap{max-width:980px;margin:0 auto;padding:1.5rem 1rem 3rem}
-.va-hero{background:linear-gradient(135deg,#1f2937 0%,#3a2a12 55%,#6b4f1d 100%);color:#fff;border-radius:20px;padding:2rem 1.75rem;margin-bottom:1.25rem;box-shadow:0 10px 30px rgba(31,41,55,.18)}
-.va-hero h1{font-size:1.75rem;font-weight:800;margin:0 0 .35rem;color:#fff}
-.va-hero p{margin:0;color:rgba(255,255,255,.86);max-width:720px}
-.va-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.85rem;margin:1.25rem 0 0}
-.va-step{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:.9rem .95rem}
-.va-step-num{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:999px;background:#D4AF37;color:#1f2937;font-weight:800;font-size:.8rem;margin-bottom:.45rem}
+:root{
+  --va-gold:#D4AF37; --va-gold-dark:#B8860B; --va-bronze:#CD7F32;
+  --va-ink:#1f2937; --va-ink-soft:#4b5563; --va-muted:#6b7280;
+  --va-line:#e5e7eb; --va-surface:#fafaf9; --va-tint:rgba(212,175,55,.10);
+}
+.va-wrap{max-width:1080px;margin:0 auto;padding:1.25rem 1rem 3rem}
+.va-hero{
+  background:linear-gradient(135deg,#1f2937 0%,#3a2a12 55%,#6b4f1d 100%);
+  color:#fff;border-radius:20px;padding:1.9rem 1.6rem 1.7rem;margin-bottom:1.1rem;
+  box-shadow:0 14px 34px rgba(31,41,55,.20);position:relative;overflow:hidden;
+}
+.va-hero::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 85% 15%,rgba(212,175,55,.35),transparent 55%);pointer-events:none}
+.va-hero>*{position:relative;z-index:1}
+.va-hero h1{font-size:clamp(1.4rem,3.4vw,1.9rem);font-weight:800;margin:0 0 .4rem;color:#fff}
+.va-hero p{margin:0;color:rgba(255,255,255,.86);max-width:720px;font-size:.98rem;line-height:1.55}
+.va-progress{display:flex;flex-wrap:wrap;gap:.5rem;list-style:none;padding:0;margin:1.1rem 0 0}
+.va-progress li{display:flex;align-items:center;gap:.5rem;font-size:.8rem;font-weight:600;color:rgba(255,255,255,.8);background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:.4rem .8rem}
+.va-progress li .pn{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:999px;background:#D4AF37;color:#1f2937;font-weight:800;font-size:.72rem}
+.va-progress li.done{background:rgba(52,211,153,.18);border-color:rgba(52,211,153,.5);color:#d1fae5}
+.va-progress li.done .pn{background:#34d399;color:#062e1f}
+.va-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem;margin:1.1rem 0 0}
+.va-step{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:.85rem .95rem}
+.va-step-num{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:999px;background:#D4AF37;color:#1f2937;font-weight:800;font-size:.78rem;margin-bottom:.4rem}
 .va-step strong{display:block;font-size:.92rem;margin-bottom:.15rem}
-.va-step span{display:block;font-size:.78rem;color:rgba(255,255,255,.8);line-height:1.45}
-.va-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,.9fr);gap:1.1rem;align-items:start}
-.va-card{background:#fff;border:1px solid #e5e7eb;border-radius:16px;box-shadow:0 4px 16px rgba(0,0,0,.04);overflow:hidden}
-.va-card-head{padding:1rem 1.2rem;border-bottom:1px solid #f0f0ee;background:#fcfcfa}
-.va-card-head h2{margin:0;font-size:1rem;font-weight:800;color:#1f2937}
-.va-card-head p{margin:.2rem 0 0;font-size:.84rem;color:#6b7280}
-.va-card-body{padding:1.2rem}
-.va-section{margin-bottom:1.25rem;padding-bottom:1.25rem;border-bottom:1px solid #f0f0ee}
-.va-section:last-child{margin-bottom:0;padding-bottom:0;border-bottom:0}
-.va-section-title{font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.7px;color:#8a6a1f;margin:0 0 .85rem}
+.va-step span{display:block;font-size:.78rem;color:rgba(255,255,255,.82);line-height:1.45}
+.va-alert{border-radius:12px;font-size:.88rem}
+.va-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:1.1rem;align-items:start}
+.va-col{min-width:0}
+.va-card{background:#fff;border:1px solid var(--va-line);border-radius:16px;box-shadow:0 4px 16px rgba(0,0,0,.04);overflow:hidden;margin-bottom:1.1rem}
+.va-card-head{padding:1rem 1.2rem;border-bottom:1px solid #f0f0ee;background:linear-gradient(180deg,#fcfcfa,#fdfdfb)}
+.va-card-head h2{margin:0;font-size:1.02rem;font-weight:800;color:var(--va-ink);display:flex;align-items:center;gap:.5rem}
+.va-card-head p{margin:.25rem 0 0;font-size:.83rem;color:var(--va-muted);line-height:1.5}
+.va-card-body{padding:1.15rem 1.2rem}
+.va-section{margin-bottom:1.35rem;padding-bottom:1.35rem;border-bottom:1px dashed #ececea}
+.va-section:last-of-type{margin-bottom:0;padding-bottom:0;border-bottom:0}
+.va-section-head{display:flex;gap:.7rem;align-items:flex-start;margin:0 0 .9rem}
+.va-section-badge{flex:0 0 auto;width:30px;height:30px;border-radius:10px;background:var(--va-tint);color:var(--va-gold-dark);display:flex;align-items:center;justify-content:center;font-size:1rem}
+.va-section h3{margin:0;font-size:.95rem;font-weight:800;color:var(--va-ink)}
+.va-section p.hint{margin:.2rem 0 0;font-size:.8rem;color:var(--va-muted);line-height:1.5}
 .va-field{margin-bottom:1rem}
-.va-field label,.va-field .form-label{display:block;font-weight:700;font-size:.86rem;color:#374151;margin-bottom:.35rem}
-.va-field input[type="text"],.va-field input[type="email"],.va-field input[type="tel"],.va-field input:not([type="checkbox"]),.va-field select,.va-field textarea{width:100%;padding:.72rem .85rem;border:1.5px solid #e5e7eb;border-radius:10px;font-size:.92rem;background:#fff;transition:border-color .15s,box-shadow .15s}
-.va-field input:focus,.va-field select:focus,.va-field textarea:focus{outline:none;border-color:#D4AF37;box-shadow:0 0 0 3px rgba(212,175,55,.14)}
-.va-field .form-text,.va-help{font-size:.78rem;color:#6b7280;margin-top:.35rem;line-height:1.45}
+.va-field label,.va-field .form-label{display:block;font-weight:700;font-size:.85rem;color:#374151;margin-bottom:.35rem}
+.va-field .form-control,.va-field input[type="text"],.va-field input[type="email"],.va-field input[type="tel"],.va-field input:not([type]),.va-field select,.va-field textarea{width:100%;padding:.7rem .85rem;border:1.5px solid var(--va-line);border-radius:10px;font-size:.92rem;background:#fff;max-width:100%;transition:border-color .15s,box-shadow .15s}
+.va-field input:focus,.va-field select:focus,.va-field textarea:focus{outline:none;border-color:var(--va-gold);box-shadow:0 0 0 3px rgba(212,175,55,.16)}
+.va-field .form-text,.va-help{font-size:.78rem;color:var(--va-muted);margin-top:.35rem;line-height:1.45}
+.va-field .invalid-feedback{font-size:.78rem}
 .va-check{display:flex;gap:.7rem;align-items:flex-start;padding:1rem;border:1px solid #eadfb8;background:#fffaf0;border-radius:12px}
-.va-check input{margin-top:.2rem;accent-color:#B8860B}
-.va-check label{margin:0;font-size:.9rem;color:#374151;line-height:1.5}
-.va-actions{display:flex;flex-wrap:wrap;gap:.65rem;align-items:center;margin-top:1.25rem;padding-top:1.1rem;border-top:1px solid #f0f0ee}
-.va-side-card{position:sticky;top:1rem}
-.va-checklist{list-style:none;padding:0;margin:0}
-.va-checklist li{display:flex;gap:.7rem;padding:.75rem 0;border-bottom:1px solid #f3f4f6;font-size:.86rem;color:#4b5563;line-height:1.45}
-.va-checklist li:last-child{border-bottom:0;padding-bottom:0}
-.va-dot{width:10px;height:10px;border-radius:999px;background:#D4AF37;flex:0 0 10px;margin-top:.35rem}
-.va-note{background:#f8fafc;border:1px solid #e5e7eb;border-radius:12px;padding:.9rem 1rem;font-size:.82rem;color:#4b5563;line-height:1.55}
-.va-note strong{color:#1f2937}
-.va-alert-link{font-weight:700}
-@media (max-width: 900px){.va-grid{grid-template-columns:1fr}.va-side-card{position:static}}
-@media (max-width: 700px){.va-steps{grid-template-columns:1fr}.va-hero{padding:1.35rem 1.1rem}.va-hero h1{font-size:1.45rem}}
+.va-check input{margin-top:.25rem;accent-color:var(--va-gold-dark);width:18px;height:18px;flex:0 0 auto}
+.va-check label{margin:0;font-size:.88rem;color:#374151;line-height:1.5}
+.va-actions{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-top:1.25rem;padding-top:1.1rem;border-top:1px solid #f0f0ee}
+.va-actions .btn{white-space:normal}
+.va-ready{border-radius:14px;padding:.95rem 1.05rem;font-size:.85rem;line-height:1.55;border:1px solid}
+.va-ready.ok{background:#f0fdf4;border-color:#bbf7d0;color:#14532d}
+.va-ready.need{background:#fffaf0;border-color:#eadfb8;color:#6b4b12}
+.va-ready strong{display:block;margin-bottom:.2rem}
+.va-ready ul{margin:.4rem 0 0;padding-left:1.1rem}
+.va-ready li{margin:.15rem 0}
+.va-side{position:sticky;top:1rem}
+.va-side .va-card{margin-bottom:1rem}
+.va-tip{font-size:.8rem;color:var(--va-muted);line-height:1.5}
+.va-tip i{color:var(--va-gold-dark)}
+@media (max-width: 980px){
+  .va-layout{grid-template-columns:1fr}
+  .va-side{position:static}
+}
+@media (max-width: 700px){
+  .va-wrap{padding:.9rem .75rem 2.5rem}
+  .va-hero{padding:1.4rem 1.1rem 1.3rem;border-radius:16px}
+  .va-steps{grid-template-columns:1fr;gap:.5rem}
+  .va-step{display:flex;align-items:flex-start;gap:.6rem}
+  .va-step-num{margin:0;flex:0 0 auto}
+  .va-card-body,.va-card-head{padding:1rem}
+  .va-actions{flex-direction:column;align-items:stretch}
+  .va-actions .btn{width:100%}
+  .va-progress li{font-size:.74rem;padding:.35rem .6rem}
+}
+@media (max-width: 400px){
+  .va-progress li{width:100%;justify-content:center}
+}
 </style>
 
 <div class="va-wrap">
@@ -46,12 +87,17 @@
 		<h1>{% if payout_retry %}Correct payout details{% else %}Open your shop{% endif %}</h1>
 		<p>
 			{% if payout_retry %}
-				Update the bank details Paystack could not verify. Your shop remains private while verification is retried.
+				Update the bank details Paystack could not verify. Your shop stays private while verification is retried.
 			{% else %}
-				Complete your shop details, set up delivery, then submit for review. You can save a draft and finish later.
+				This is everything you need to get your shop approved and live. Work through the three steps, save a draft any time, and finish later. We'll keep what you've already entered.
 			{% endif %}
 		</p>
 		{% if not payout_retry %}
+		<ol class="va-progress" aria-label="Your application progress">
+			<li class="done"><span class="pn">1</span> Shop details</li>
+			<li><span class="pn">2</span> Delivery setup</li>
+			<li><span class="pn">3</span> Submit for review</li>
+		</ol>
 		<div class="va-steps" aria-label="Setup steps">
 			<div class="va-step"><div class="va-step-num">1</div><strong>Shop details</strong><span>Tell customers who you are and how to reach you.</span></div>
 			<div class="va-step"><div class="va-step-num">2</div><strong>Delivery setup</strong><span>Set your base location and where you deliver.</span></div>
@@ -61,162 +107,209 @@
 	</div>
 
 	{% if payout_error %}
-	<div class="alert alert-danger mb-3"><strong>Verification issue:</strong> {{ payout_error }}</div>
+	<div class="alert alert-danger va-alert mb-3"><strong>Verification issue:</strong> {{ payout_error }}</div>
 	{% endif %}
 	{% if form.non_field_errors %}
-	<div class="alert alert-danger mb-3">{{ form.non_field_errors }}</div>
+	<div class="alert alert-danger va-alert mb-3">{{ form.non_field_errors }}</div>
 	{% endif %}
 
-	<div class="va-grid">
-		<div class="va-card">
-			<div class="va-card-head">
-				<h2>{% if payout_retry %}Payout details{% else %}Shop application{% endif %}</h2>
-				<p>Fields marked by your form validation are required before submission.</p>
-			</div>
-			<div class="va-card-body">
-				<form method="post">
-					{% csrf_token %}
-					{% if form.errors %}
-					<div class="alert alert-danger" role="alert">
-						<strong>Please fix the highlighted fields before continuing.</strong>
-					</div>
-					{% endif %}
+	{% if store and store.pk %}
+	<div class="va-ready {% if delivery_ready %}ok{% else %}need{% endif %} mb-3">
+		<strong>
+			{% if delivery_ready %}
+				<i class="bi bi-check-circle-fill"></i> Delivery setup looks ready.
+			{% else %}
+				<i class="bi bi-truck"></i> Delivery setup still needed.
+			{% endif %}
+		</strong>
+		{% if not delivery_ready and delivery_missing %}
+			<ul>{% for m in delivery_missing %}<li>{{ m }}</li>{% endfor %}</ul>
+		{% endif %}
+		<a href="{% url 'stores_vendor:delivery_settings' %}" style="font-weight:700;color:inherit;text-decoration:underline">
+			{% if delivery_ready %}Review delivery settings{% else %}Open delivery settings{% endif %} &rarr;
+		</a>
+	</div>
+	{% endif %}
 
-					<div class="va-section">
-						<p class="va-section-title">Shop details</p>
-						{% for field in form %}
-						{% if field.name == 'name' or field.name == 'tagline' or field.name == 'description' %}
-						<div class="va-field">
-							<label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-							{{ field }}
-							{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
-							{% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+	<div class="va-layout">
+		<div class="va-col">
+			<div class="va-card">
+				<div class="va-card-head">
+					<h2>{% if payout_retry %}Payout details{% else %}Shop application{% endif %}</h2>
+					<p>Fields marked with an asterisk (*) are required before you can submit. You can save a draft before finishing.</p>
+				</div>
+				<div class="va-card-body">
+					<form method="post" novalidate>
+						{% csrf_token %}
+						{% if form.errors %}
+						<div class="alert alert-danger va-alert" role="alert">
+							<strong>Please fix the highlighted fields before continuing.</strong>
 						</div>
 						{% endif %}
-						{% endfor %}
-					</div>
 
-					<div class="va-section">
-						<p class="va-section-title">Contact details</p>
-						{% for field in form %}
-						{% if field.name == 'contact_email' or field.name == 'contact_phone' %}
-						<div class="va-field">
-							<label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-							{{ field }}
-							{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
-							{% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
-						</div>
-						{% endif %}
-						{% endfor %}
-					</div>
-
-					<div class="va-section">
-						<p class="va-section-title">Payout details</p>
-						{% for field in form %}
-						{% if field.name == 'account_number' or field.name == 'account_holder_name' %}
-						<div class="va-field">
-							<label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-							{{ field }}
-							{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
-							{% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
-						</div>
-						{% endif %}
-						{% endfor %}
-
-						<div class="va-field">
-							<label class="form-label" for="bank_search">Bank</label>
-							<input type="text" id="bank_search" class="form-control mb-2" placeholder="Type to search bank name..." autocomplete="off">
-							<select name="bank_code" id="bank_code" class="form-select" required>
-								<option value="">-- Select bank --</option>
-								{% for b in banks %}
-								<option value="{{ b.code }}" data-name="{{ b.name }}" {% if b.code == selected_bank_code %}selected{% endif %}>{{ b.name }}</option>
-								{% endfor %}
-							</select>
-							<input type="hidden" name="bank_name" id="bank_name_hidden" value="{{ form.bank_name.value|default:'' }}">
-							<div class="form-text">Start typing to filter the list, then select your bank.</div>
-							{% for error in form.bank_code.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
-							{% for error in form.bank_name.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
-						</div>
-					</div>
-
-					<div class="va-section">
-						<p class="va-section-title">Social links (optional)</p>
-						{% for field in form %}
-						{% if field.name == 'social_links_text' %}
-						<div class="va-field">
-							<label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-							{{ field }}
-							{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
-							{% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
-						</div>
-						{% endif %}
-						{% endfor %}
-					</div>
-
-					{% if can_submit %}
-					<div class="va-check mb-2">
-						{{ form.terms_accepted }}
-						<label class="form-check-label" for="{{ form.terms_accepted.id_for_label }}">
-							I have read and agree to the
-							<a href="{% url 'stores_vendor:application_terms' %}" target="_blank" rel="noopener">Vendor Terms of Service (version {{ terms_version }})</a>.
-						</label>
-					</div>
-					{% for error in form.terms_accepted.errors %}<div class="invalid-feedback d-block mb-2">{{ error }}</div>{% endfor %}
-					{% endif %}
-
-					<div class="va-actions">
-						{% if store and store.pk %}
-						<a class="btn btn-outline-primary" href="{% url 'stores_vendor:delivery_settings' %}"><i class="bi bi-truck me-1"></i>{% if delivery_ready %}Review delivery settings{% else %}Set up delivery{% endif %}</a>
-						{% endif %}
-						<button class="btn btn-outline-secondary" type="submit" name="action" value="save_draft">
-							{% if payout_retry %}Save corrected details{% else %}Save draft{% endif %}
-						</button>
-						{% if can_submit %}
-						<button class="btn btn-primary" type="submit" name="action" value="submit">Submit for review</button>
-						{% else %}
-							{% if payout_retries_enabled %}
-							<button class="btn btn-primary" type="submit" name="action" value="retry_payout">Save details and retry verification</button>
-							{% else %}
-							<p class="small text-muted mb-0">Payout verification retries are unavailable while split payouts are disabled.</p>
+						<div class="va-section">
+							<div class="va-section-head">
+								<div class="va-section-badge"><i class="bi bi-shop"></i></div>
+								<div>
+									<h3>Shop details</h3>
+									<p class="hint">This is how customers find and recognise your shop.</p>
+								</div>
+							</div>
+							{% for field in form %}
+							{% if field.name in 'name tagline about' %}
+							<div class="va-field">
+								<label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span style="color:#B8860B">*</span>{% endif %}</label>
+								{{ field }}
+								{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+								{% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+							</div>
 							{% endif %}
+							{% endfor %}
+						</div>
+
+						<div class="va-section">
+							<div class="va-section-head">
+								<div class="va-section-badge"><i class="bi bi-envelope"></i></div>
+								<div>
+									<h3>Contact details</h3>
+									<p class="hint">Where customers and the platform can reach you.</p>
+								</div>
+							</div>
+							{% for field in form %}
+							{% if field.name in 'contact_email contact_phone' %}
+							<div class="va-field">
+								<label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span style="color:#B8860B">*</span>{% endif %}</label>
+								{{ field }}
+								{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+								{% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+							</div>
+							{% endif %}
+							{% endfor %}
+						</div>
+
+						<div class="va-section">
+							<div class="va-section-head">
+								<div class="va-section-badge"><i class="bi bi-bank"></i></div>
+								<div>
+									<h3>Payout details</h3>
+									<p class="hint">Where your earnings are paid. These must be verified before you can submit.</p>
+								</div>
+							</div>
+							{% for field in form %}
+							{% if field.name in 'account_number account_holder_name' %}
+							<div class="va-field">
+								<label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span style="color:#B8860B">*</span>{% endif %}</label>
+								{{ field }}
+								{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+								{% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+							</div>
+							{% endif %}
+							{% endfor %}
+
+							<div class="va-field">
+								<label class="form-label" for="bank_search">Bank{% if form.bank_code.field.required %} <span style="color:#B8860B">*</span>{% endif %}</label>
+								<input type="text" id="bank_search" class="form-control mb-2" placeholder="Type to search bank name..." autocomplete="off">
+								<select name="bank_code" id="bank_code" class="form-select" required>
+									<option value="">-- Select bank --</option>
+									{% for b in banks %}
+									<option value="{{ b.code }}" data-name="{{ b.name }}" {% if b.code == selected_bank_code %}selected{% endif %}>{{ b.name }}</option>
+									{% endfor %}
+								</select>
+								<input type="hidden" name="bank_name" id="bank_name_hidden" value="{{ form.bank_name.value|default:'' }}">
+								<div class="form-text">Start typing to filter the list, then select your bank.</div>
+								{% for error in form.bank_code.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+								{% for error in form.bank_name.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+							</div>
+						</div>
+
+						<div class="va-section">
+							<div class="va-section-head">
+								<div class="va-section-badge"><i class="bi bi-link-45deg"></i></div>
+								<div>
+									<h3>Social links <span style="font-weight:400;text-transform:none;letter-spacing:0;color:#6b7280;font-size:.8rem">(optional)</span></h3>
+									<p class="hint">Add your shop's social profiles so customers can follow you.</p>
+								</div>
+							</div>
+							{% for field in form %}
+							{% if field.name == 'social_links_text' %}
+							<div class="va-field">
+								<label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+								{{ field }}
+								{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+								{% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+							</div>
+							{% endif %}
+							{% endfor %}
+						</div>
+
+						{% if can_submit %}
+						<div class="va-check mb-3">
+							{{ form.terms_accepted }}
+							<label class="form-check-label" for="{{ form.terms_accepted.id_for_label }}">
+								I have read and agree to the
+								<a href="{% url 'stores_vendor:application_terms' %}" target="_blank" rel="noopener">Vendor Terms of Service (version {{ terms_version }})</a>.
+							</label>
+						</div>
+						{% for error in form.terms_accepted.errors %}<div class="invalid-feedback d-block mb-3">{{ error }}</div>{% endfor %}
 						{% endif %}
-					</div>
-					{% if store and store.pk and not delivery_ready %}
-					<p class="small text-muted mt-2 mb-0"><i class="bi bi-info-circle me-1"></i>You can save a draft now, but delivery setup must be completed before submission.</p>
-					{% endif %}
-				</form>
+
+						<div class="va-actions">
+							{% if store and store.pk %}
+							<a class="btn btn-outline-primary" href="{% url 'stores_vendor:delivery_settings' %}"><i class="bi bi-truck me-1"></i>{% if delivery_ready %}Review delivery settings{% else %}Set up delivery{% endif %}</a>
+							{% endif %}
+							<button class="btn btn-outline-secondary" type="submit" name="action" value="save_draft">
+								<i class="bi bi-disk me-1"></i>{% if payout_retry %}Save corrected details{% else %}Save draft{% endif %}
+							</button>
+							{% if can_submit %}
+							<button class="btn btn-primary" type="submit" name="action" value="submit" style="background:linear-gradient(135deg,#B8860B,#CD7F32);border:none;color:#1a1206;font-weight:700">
+								<i class="bi bi-send me-1"></i>Submit for review
+							</button>
+							{% else %}
+								{% if payout_retries_enabled %}
+								<button class="btn btn-primary" type="submit" name="action" value="retry_payout" style="background:linear-gradient(135deg,#B8860B,#CD7F32);border:none;color:#1a1206;font-weight:700">Save details and retry verification</button>
+								{% else %}
+								<p class="small text-muted mb-0">Payout verification retries are unavailable while split payouts are disabled.</p>
+								{% endif %}
+							{% endif %}
+						</div>
+						{% if store and store.pk and not delivery_ready %}
+						<p class="small text-muted mt-2 mb-0"><i class="bi bi-info-circle me-1"></i>You can save a draft now, but delivery setup must be completed before submission.</p>
+						{% endif %}
+					</form>
+				</div>
 			</div>
 		</div>
 
-		<div class="va-side-card">
-			{% if store and store.pk %}
-			<div class="va-card mb-3">
+		<aside class="va-side">
+			<div class="va-card">
 				<div class="va-card-head">
 					<h2>Before you submit</h2>
 					<p>Both parts must be ready.</p>
 				</div>
 				<div class="va-card-body">
-					<ul class="va-checklist">
-						<li><span class="va-dot"></span><span><strong>Application form:</strong> shop, contact, payout, and terms.</span></li>
-						<li><span class="va-dot"></span><span><strong>Delivery settings:</strong> base location, pricing, and where you deliver.</span></li>
+					<ul class="va-checklist list-unstyled mb-0">
+						<li class="d-flex gap-2 mb-2" style="font-size:.86rem;color:#4b5563;line-height:1.45">
+							<span class="va-dot" style="width:10px;height:10px;border-radius:999px;background:#D4AF37;flex:0 0 10px;margin-top:.35rem"></span>
+							<span><strong>Application form:</strong> shop, contact, payout, and terms.</span>
+						</li>
+						<li class="d-flex gap-2" style="font-size:.86rem;color:#4b5563;line-height:1.45">
+							<span class="va-dot" style="width:10px;height:10px;border-radius:999px;background:#D4AF37;flex:0 0 10px;margin-top:.35rem"></span>
+							<span><strong>Delivery settings:</strong> base location, pricing, and where you deliver.</span>
+						</li>
 					</ul>
-					{% if delivery_ready %}
-					<div class="va-note mt-3" style="background:#f0fdf4;border-color:#bbf7d0;">
-						<strong style="color:#166534;">Delivery setup looks ready.</strong> You can still review it before submitting.
-						<div class="mt-2"><a class="va-alert-link" href="{% url 'stores_vendor:delivery_settings' %}">Review delivery settings &rarr;</a></div>
-					</div>
-					{% else %}
-					<div class="va-note mt-3" style="background:#fffaf0;border-color:#eadfb8;">
-						<strong>Delivery setup still needed.</strong>
-						{% if delivery_missing %}
-						<div class="small mt-1">Missing: {{ delivery_missing|join:", " }}.</div>
+					<div class="va-ready mt-3 {% if delivery_ready %}ok{% else %}need{% endif %}">
+						{% if delivery_ready %}
+						<strong><i class="bi bi-check-circle-fill"></i> Delivery setup looks ready.</strong>
+						You can still review it before submitting.
+						<div class="mt-2"><a href="{% url 'stores_vendor:delivery_settings' %}" style="font-weight:700;color:inherit;text-decoration:underline">Review delivery settings &rarr;</a></div>
+						{% else %}
+						<strong><i class="bi bi-exclamation-circle-fill"></i> Delivery setup still needed.</strong>
+						{% if delivery_missing %}<ul>{% for m in delivery_missing %}<li>{{ m }}</li>{% endfor %}</ul>{% endif %}
+						<div class="mt-1"><a href="{% url 'stores_vendor:delivery_settings' %}" style="font-weight:700;color:inherit;text-decoration:underline">Open delivery settings &rarr;</a></div>
 						{% endif %}
-						<div class="mt-2"><a class="va-alert-link" href="{% url 'stores_vendor:delivery_settings' %}">Open delivery settings &rarr;</a></div>
 					</div>
-					{% endif %}
 				</div>
 			</div>
-			{% endif %}
 
 			<div class="va-card">
 				<div class="va-card-head">
@@ -224,12 +317,12 @@
 					<p>After you submit.</p>
 				</div>
 				<div class="va-card-body">
-					<div class="va-note">
-						<strong>Review &amp; approval.</strong> Your shop stays private until the platform reviews and activates it. You can save a draft anytime.
+					<div class="va-tip">
+						<strong><i class="bi bi-search"></i> Review &amp; approval.</strong> Your shop stays private until the platform reviews and activates it. You can save a draft anytime.
 					</div>
 				</div>
 			</div>
-		</div>
+		</aside>
 	</div>
 </div>
 
