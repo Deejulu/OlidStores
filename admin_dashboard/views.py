@@ -1520,22 +1520,42 @@ def customer_list(request):
                 # Don't delete current admin user
                 selected_users = selected_users.exclude(id=request.user.id)
                 count = selected_users.count()
-                # Store.owner is a protected FK, so removing a user who owns a
-                # shop would raise ProtectedError and 500 the request. Remove
-                # the shops that belong to the selected users first so the
-                # deletion actually completes.
+                # A vendor with a shop or ledger history is intentionally
+                # protected (Store.owner / StoreAdjustment.actor are PROTECT and
+                # StoreAdjustment is append-only), so a hard delete would 500 or
+                # destroy audit records. For those, deactivate instead and say
+                # so; only genuinely clean accounts are hard-deleted.
                 from django.db import IntegrityError
                 from django.db.models.deletion import ProtectedError
-                from stores.models import Store
+                from stores.models import Store, StoreAdjustment
                 try:
-                    Store.objects.filter(owner__in=selected_users).delete()
-                    selected_users.delete()
-                    messages.success(request, f'Deleted {count} user(s).')
+                    protected_ids = set(
+                        Store.objects.filter(owner__in=selected_users).values_list("owner_id", flat=True)
+                    ) | set(
+                        StoreAdjustment._base_manager.filter(actor__in=selected_users)
+                        .exclude(actor=None)
+                        .values_list("actor_id", flat=True)
+                    )
+                    deletable = selected_users.exclude(id__in=protected_ids)
+                    if deletable.exists():
+                        deletable.delete()
+                    blocked = selected_users.exclude(id__in=deletable)
+                    if blocked.exists():
+                        blocked.update(is_active=False)
+                        messages.warning(
+                            request,
+                            f'Deactivated {blocked.count()} account(s) that still have shops or ledger '
+                            f'history (hard deletion is blocked to preserve records). '
+                            f'Hard-deleted {deletable.count()} clean account(s).',
+                        )
+                    else:
+                        messages.success(request, f'Deleted {count} user(s).')
                 except (ProtectedError, IntegrityError):
                     messages.error(
                         request,
                         'Some selected accounts still have related records and could not be deleted. '
-                        'Remove or transfer their shops first, then try again.',
+                        'They have been deactivated instead; remove or transfer their shops first if you '
+                        'need a permanent delete.',
                     )
 
         # Preserve ?shop= on redirect so the admin stays in the scoped view
