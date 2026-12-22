@@ -88,10 +88,23 @@ def vendor_home(request):
 	# the two flows stay separate. The context processor consumes the flag once
 	# and the modal's "Dismiss for now" lets the vendor ignore it for the session.
 	if store.status == StoreStatus.DRAFT:
-		try:
-			request.session['show_draft_vendor_popup'] = store.name
-		except Exception:
-			pass
+		# Show the "complete your application" prompt unless the vendor dismissed
+		# it recently (keyed to this store). Dismissal is stored in the session
+		# and lingers for 24 hours, or until the shop is no longer a draft, so
+		# "Dismiss for now" actually sticks instead of reappearing on every
+		# dashboard load.
+		dismissed_at = request.session.get(f"draft_popup_dismissed_{store.pk}")
+		recent = False
+		if dismissed_at:
+			try:
+				recent = (timezone.now().timestamp() - float(dismissed_at)) < 24 * 3600
+			except (TypeError, ValueError):
+				recent = False
+		if not recent:
+			try:
+				request.session["show_draft_vendor_popup"] = store.name
+			except Exception:
+				pass
 	#
 	# No figures are computed here. This page used to build a strip of numbers
 	# at the top, which meant two things: the dashboard looked nothing like the
@@ -117,7 +130,22 @@ def vendor_home(request):
 	})
 
 
-@vendor_scope()
+@require_POST
+@login_required
+def dismiss_draft_popup(request):
+	"""Record that the vendor dismissed the draft-application prompt.
+
+	Keyed to the caller's store so the dismissal only affects that shop, and
+	lasts 24 hours (or until the shop is no longer a draft, in which case
+	vendor_home stops raising the popup anyway).
+	"""
+	store = vendor_store_for(request.user)
+	if store is None:
+		return redirect("stores_vendor:home")
+	request.session[f"draft_popup_dismissed_{store.pk}"] = timezone.now().timestamp()
+	return redirect(request.POST.get("next") or "stores_vendor:home")
+
+
 def vendor_notifications(request):
 	"""Vendor notifications inbox."""
 	store = request.store

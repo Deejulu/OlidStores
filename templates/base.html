@@ -1367,7 +1367,7 @@
     </div>
 
         <!-- Login-triggered popout for vendors with an incomplete (draft) application -->
-        {% if show_draft_vendor_popup %}
+{% if show_draft_vendor_popup %}
         <style>
           #fcOnboardingModal {
             position: fixed;
@@ -1387,20 +1387,57 @@
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            width: min(560px, 92vw);
-            max-height: 82vh;
+            width: min(600px, 94vw);
+            max-height: 88vh;
             overflow-y: auto;
             background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 16px;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
-            padding: 2.25rem 2rem;
-            text-align: center;
+            border: 0;
+            border-radius: 20px;
+            box-shadow: 0 30px 70px -20px rgba(15, 23, 42, 0.55);
+            overflow: hidden;
           }
-          #fcOnboardingModal .fc-onboarding-header { margin-bottom: 0.75rem; }
-          #fcOnboardingModal #fcOnboardingTitle { margin: 0; font-size: 1.5rem; color: #0f172a; }
-          #fcOnboardingModal .fc-onboarding-message { font-size: 1rem; color: #334155; line-height: 1.6; margin-bottom: 1.75rem; }
+          #fcOnboardingModal .fc-onboarding-banner {
+            background: linear-gradient(135deg, #b8860b 0%, #d4af37 55%, #cd7f32 100%);
+            padding: 1.75rem 2rem 1.5rem;
+            text-align: center;
+            color: #1a1a1a;
+            position: relative;
+          }
+          #fcOnboardingModal .fc-onboarding-icon {
+            width: 62px;
+            height: 62px;
+            margin: 0 auto 0.75rem;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.85);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.9rem;
+            color: #8a6410;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.18);
+          }
+          #fcOnboardingModal #fcOnboardingTitle { margin: 0; font-size: 1.45rem; color: #1a1a1a; font-weight: 800; }
+          #fcOnboardingModal .fc-onboarding-body { padding: 1.5rem 2rem 1.75rem; text-align: center; }
+          #fcOnboardingModal .fc-onboarding-message { font-size: 1rem; color: #334155; line-height: 1.6; margin: 0 0 1rem; }
           #fcOnboardingModal .fc-onboarding-message strong { color: #0f172a; }
+          #fcOnboardingModal .fc-onboarding-steps {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 0 0 1.4rem;
+            padding: 0;
+            list-style: none;
+          }
+          #fcOnboardingModal .fc-onboarding-steps li {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #6b5744;
+            background: #fbf6ec;
+            border: 1px solid #efe2c8;
+            border-radius: 999px;
+            padding: 0.35rem 0.75rem;
+          }
           #fcOnboardingModal .fc-onboarding-actions { display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; }
           #fcOnboardingModal .fc-onboarding-btn {
             display: inline-flex;
@@ -1409,15 +1446,22 @@
             background: #0f172a;
             color: #ffffff;
             border: none;
-            border-radius: 10px;
-            padding: 0.85rem 1.75rem;
+            border-radius: 12px;
+            padding: 0.9rem 1.9rem;
             font-size: 1rem;
-            font-weight: 600;
+            font-weight: 700;
             text-decoration: none;
-            min-width: 200px;
+            min-width: 210px;
             cursor: pointer;
+            transition: transform 0.08s ease, background 0.15s ease;
           }
           #fcOnboardingModal .fc-onboarding-btn:hover { background: #1e293b; }
+          #fcOnboardingModal .fc-onboarding-btn:active { transform: translateY(1px); }
+          #fcOnboardingModal .fc-onboarding-btn-primary {
+            background: linear-gradient(135deg, #b8860b 0%, #d4af37 100%);
+            color: #1a1a1a;
+          }
+          #fcOnboardingModal .fc-onboarding-btn-primary:hover { background: linear-gradient(135deg, #a8780a 0%, #c9a639 100%); }
           #fcOnboardingModal .fc-onboarding-btn-secondary {
             background: #ffffff;
             color: #0f172a;
@@ -1428,26 +1472,42 @@
         <div id="fcOnboardingModal" class="fc-onboarding-modal" aria-hidden="false">
           <div class="fc-onboarding-overlay" id="fcOnboardingOverlay"></div>
           <div class="fc-onboarding-card" role="dialog" aria-modal="true" aria-labelledby="fcOnboardingTitle" aria-describedby="fcOnboardingMessage">
-            <div class="fc-onboarding-header">
-              <h2 id="fcOnboardingTitle">Complete your shop setup</h2>
+            <div class="fc-onboarding-banner">
+              <div class="fc-onboarding-icon" aria-hidden="true"><i class="bi bi-shop"></i></div>
+              <h2 id="fcOnboardingTitle">Your shop is still in draft</h2>
             </div>
-            <p id="fcOnboardingMessage" class="fc-onboarding-message">
-              Your shop <strong id="fcOnboardingShopName">{{ show_draft_vendor_popup }}</strong> is still a draft. Complete your application before your shop can be approved and you can start selling.
-            </p>
-            <div class="fc-onboarding-actions">
-              <a id="fcOnboardingContinueBtn" href="{% url 'stores_vendor:application' %}" class="fc-onboarding-btn">Continue application</a>
-              <button type="button" id="fcOnboardingDismissBtn" class="fc-onboarding-btn fc-onboarding-btn-secondary">Dismiss for now</button>
+            <div class="fc-onboarding-body">
+              <p id="fcOnboardingMessage" class="fc-onboarding-message">
+                <strong id="fcOnboardingShopName">{{ show_draft_vendor_popup }}</strong> needs a few more details before an admin can review and approve it.
+              </p>
+              <ul class="fc-onboarding-steps">
+                <li><i class="bi bi-bank"></i> Complete payout details</li>
+                <li><i class="bi bi-check2-circle"></i> Submit for approval</li>
+              </ul>
+              <div class="fc-onboarding-actions">
+                <a id="fcOnboardingContinueBtn" href="{% url 'stores_vendor:application' %}" class="fc-onboarding-btn fc-onboarding-btn-primary">
+                  <i class="bi bi-send me-2"></i>Submit application
+                </a>
+                <form id="fcOnboardingDismissForm" method="post" action="{% url 'stores_vendor:dismiss_draft_popup' %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ request.path }}">
+                  <button type="submit" id="fcOnboardingDismissBtn" class="fc-onboarding-btn fc-onboarding-btn-secondary">Dismiss for now</button>
+                </form>
+              </div>
             </div>
           </div>
         </div>
         <script>
           (function () {
             var modal = document.getElementById('fcOnboardingModal');
-            var dismiss = document.getElementById('fcOnboardingDismissBtn');
+            var dismissForm = document.getElementById('fcOnboardingDismissForm');
             if (!modal) return;
             document.body.style.overflow = 'hidden';
-            if (dismiss) {
-              dismiss.addEventListener('click', function () {
+            if (dismissForm) {
+              // Let the server record the dismissal so the prompt stays gone for
+              // 24h / until the shop is no longer a draft, then re-enable the
+              // page scroll immediately (the POST redirects back to this page).
+              dismissForm.addEventListener('submit', function () {
                 modal.style.display = 'none';
                 modal.setAttribute('aria-hidden', 'true');
                 document.body.style.overflow = '';
