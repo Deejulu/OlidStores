@@ -83,6 +83,16 @@ def vendor_home(request):
 	request.store = store
 	# From here on this is the ordinary vendor dashboard, scoped to one store.
 	#
+	# If the shop is still a draft, raise the "complete your application" popup
+	# here - on the dashboard, never on the post-signup credentials page - so
+	# the two flows stay separate. The context processor consumes the flag once
+	# and the modal's "Dismiss for now" lets the vendor ignore it for the session.
+	if store.status == StoreStatus.DRAFT:
+		try:
+			request.session['show_draft_vendor_popup'] = store.name
+		except Exception:
+			pass
+	#
 	# No figures are computed here. This page used to build a strip of numbers
 	# at the top, which meant two things: the dashboard looked nothing like the
 	# admin's, and the analytics lived above the tools that change them. Both

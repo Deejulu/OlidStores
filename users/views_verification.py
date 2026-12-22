@@ -154,13 +154,10 @@ def signup(request):
             request.session['credentials_password'] = raw_password
             
             login(request, user, backend='django.contrib.auth.backends.ModelBackend')
-            try:
-                from stores.models import Store, StoreStatus
-                draft = Store.objects.filter(owner=user, status=StoreStatus.DRAFT).order_by('-created_at').first()
-                if draft:
-                    request.session['show_draft_vendor_popup'] = draft.name
-            except Exception:
-                pass
+            # NOTE: do not set the "draft shop" popup here. The credentials page
+            # is the immediate next screen and must stay clean; the popup is
+            # raised on the vendor dashboard (stores.vendor_views.vendor_home)
+            # once the vendor continues, so the two flows never collide.
             return redirect('users:credentials_download')
         else:
             import logging
