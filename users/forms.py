@@ -177,11 +177,17 @@ class SignupForm(forms.Form):
                 raw = '\n'.join(str(v).strip() for v in raw_inputs if str(v).strip())
         if not raw:
             return ''
+        # Tolerate values that arrive HTML-escaped (e.g. "&amp;" instead of "&")
+        # or padded with whitespace, which can happen when a form is re-rendered
+        # or submitted from a cached page.
+        raw = raw.replace('&amp;', '&').replace('&#038;', '&').replace('&#38;', '&')
         links = []
         for part in raw.replace('\n', ',').split(','):
             link = part.strip()
             if not link:
                 continue
+            if ' ' in link:
+                link = link.replace(' ', '')
             if not link.startswith(('http://', 'https://')):
                 link = 'https://' + link
             try:
@@ -476,10 +482,10 @@ class SignupForm(forms.Form):
                 if value is None or (isinstance(value, str) and not value.strip()):
                     # Don't pile a "required" message on top of a more specific
                     # one already raised by the field's own clean_* method.
-                    if not self.errors.get(field):
-                        self.add_error(field, f'A {label} is required to open a shop.')
-                        missing.append(label)
+                    if self.errors.get(field):
+                        continue
                     self.add_error(field, f'A {label} is required to open a shop.')
+                    missing.append(label)
             if missing:
                 raise forms.ValidationError(
                     'To open a shop we need: ' + ', '.join(missing) + '.'

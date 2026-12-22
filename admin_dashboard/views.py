@@ -1520,8 +1520,23 @@ def customer_list(request):
                 # Don't delete current admin user
                 selected_users = selected_users.exclude(id=request.user.id)
                 count = selected_users.count()
-                selected_users.delete()
-                messages.success(request, f'Deleted {count} user(s).')
+                # Store.owner is a protected FK, so removing a user who owns a
+                # shop would raise ProtectedError and 500 the request. Remove
+                # the shops that belong to the selected users first so the
+                # deletion actually completes.
+                from django.db import IntegrityError
+                from django.db.models.deletion import ProtectedError
+                from stores.models import Store
+                try:
+                    Store.objects.filter(owner__in=selected_users).delete()
+                    selected_users.delete()
+                    messages.success(request, f'Deleted {count} user(s).')
+                except (ProtectedError, IntegrityError):
+                    messages.error(
+                        request,
+                        'Some selected accounts still have related records and could not be deleted. '
+                        'Remove or transfer their shops first, then try again.',
+                    )
 
         # Preserve ?shop= on redirect so the admin stays in the scoped view
         redirect_url = reverse('admin_dashboard:customer_list')
