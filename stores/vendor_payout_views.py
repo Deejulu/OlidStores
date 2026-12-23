@@ -155,6 +155,13 @@ def payout_verify(request):
 			status=200,
 		)
 
+	# Cheap local pre-flight before the live (and rate-limited) Paystack call:
+	# an unknown bank code or a non-10-digit account number is rejected here.
+	from .payouts import validate_payout_account
+	preflight = validate_payout_account(bank_code, account_number)
+	if preflight:
+		return JsonResponse({'ok': False, 'error': preflight}, status=200)
+
 	# One account, one shop. Two shops claiming the same settlement account
 	# would each believe they were going to be paid the other's sales.
 	claim = Store.objects.filter(
@@ -210,6 +217,13 @@ def payout_save(request):
 	holder = (request.POST.get('account_holder_name') or '').strip()
 	if not (account_number and bank_code and holder):
 		return _deny(request, 'Account name, account number and bank are all required.')
+
+	# Pre-flight: reject an unknown bank code or a malformed account number
+	# before storing/saving, with a clear message.
+	from .payouts import validate_payout_account
+	preflight = validate_payout_account(bank_code, account_number)
+	if preflight:
+		return _deny(request, preflight)
 
 	claim = Store.objects.filter(
 		account_number=account_number, account_number__gt=''

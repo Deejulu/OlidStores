@@ -63,6 +63,68 @@ class PayoutSetupError(Exception):
 		self.raw = raw
 
 
+#: Nigerian account numbers (Nubans) are 10 digits. Anything else cannot be a
+#: valid settlement account, so it is rejected before Paystack is called.
+NUBAN_LENGTH = 10
+
+#: Cached Paystack bank list (code -> name) so a pre-flight can tell a known
+#: settlement bank from a typo'd or unsupported code without a network call per
+#: request. Falls back to an empty map if the list can't be loaded, in which
+#: case the bank-code check is skipped rather than blocking on Paystack.
+_BANK_CODE_CACHE_SECONDS = 60 * 60
+
+
+def _known_bank_codes():
+	"""Set of Paystack settlement-bank codes, cached."""
+	cached = cache.get('payout_bank_codes')
+	if cached is not None:
+		return cached
+	try:
+		from paystack.client import PaystackClient
+		from django.conf import settings as _settings
+		client = PaystackClient(secret_key=_settings.PAYSTACK_SECRET)
+		banks = client.list_banks()
+		codes = {b.get('code') for b in banks if b.get('code')}
+		cache.set('payout_bank_codes', codes, _BANK_CODE_CACHE_SECONDS)
+		return codes
+	except Exception:
+		# Unknown bank list: skip the code check rather than block on Paystack.
+		return None
+
+
+def validate_payout_account(bank_code, account_number):
+	"""Pre-flight a payout account before calling Paystack.
+
+	Returns an error message, or None when the details pass the cheap local
+	checks. This is NOT the authority on whether an account is real - only
+	Paystack can confirm that - but it catches the gross mistakes (an unknown
+	bank code, or an account number that is not a 10-digit Nuban) that would
+	otherwise be sent to Paystack and rejected with a opaque "Account details
+	are invalid".
+	"""
+	bank_code = (bank_code or '').strip()
+	account_number = (account_number or '').strip()
+
+	if not bank_code:
+		return 'Please select a bank.'
+	if not account_number:
+		return 'Please enter your account number.'
+
+	# Known bank code? (Skipped if the bank list can't be loaded.)
+	codes = _known_bank_codes()
+	if codes is not None and bank_code not in codes:
+		return 'That bank is not recognised. Please choose it from the list.'
+
+	# Nuban: 10 digits.
+	if not (account_number.isdigit() and len(account_number) == NUBAN_LENGTH):
+		return (
+			'This account number does not look valid for the selected bank. '
+			'Account numbers are 10 digits - please check it and try again.'
+		)
+
+	return None
+
+
 def split_enabled():
 	"""Whether payouts are wired at all.
 
@@ -441,6 +503,13 @@ def setup_payout(store, client=None):
 			'Payouts are not wired (SPLIT_ENABLED is off). '
 			'Nothing was sent to Paystack.'
 		)
+
+	# Pre-flight: catch a bank code / account-number mismatch before paying
+	# Paystack, so the operator gets a clear message instead of an opaque
+	# "Account details are invalid" from the subaccount call.
+	preflight = validate_payout_account(store.bank_code, store.account_number)
+	if preflight:
+		raise PayoutSetupError(preflight)
 
 	try:
 		subaccount = ensure_subaccount(store, client=client)
