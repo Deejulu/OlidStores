@@ -781,6 +781,7 @@ def store_delete(request, store_slug):
 				cur.execute("DELETE FROM stores_vendorconversation WHERE store_id = %s", [store_id])
 				cur.execute("DELETE FROM stores_storeadjustment WHERE store_id = %s", [store_id])
 				cur.execute("DELETE FROM stores_payout WHERE store_id = %s", [store_id])
+				cur.execute("DELETE FROM delivery_storelocationband WHERE store_id = %s", [store_id])
 				cur.execute("DELETE FROM delivery_storedeliveryband WHERE store_id = %s", [store_id])
 				cur.execute("DELETE FROM delivery_storedeliverystate WHERE store_id = %s", [store_id])
 				cur.execute("DELETE FROM delivery_storetowndelivery WHERE store_id = %s", [store_id])
