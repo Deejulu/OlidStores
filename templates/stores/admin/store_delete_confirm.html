@@ -3,26 +3,46 @@
 {% block content %}
 {% include 'stores/admin/_vendors_style.html' %}
 <div class="container py-4">
-  <div class="v-card" style="max-width:640px;margin:0 auto;">
+  <div class="v-card" style="max-width:720px;margin:0 auto;">
     <div class="v-card-header">
       <h2 class="h6 mb-0">Delete this vendor?</h2>
     </div>
     <div class="v-card-body">
       <p class="mb-2">
-        You are about to permanently delete the shop <strong>{{ store.name }}</strong>
+        You are about to delete the shop <strong>{{ store.name }}</strong>
         (<code>/{{ store.slug }}</code>) and its owner account
         <strong>{{ store.owner.username }}</strong>.
       </p>
-      <p class="text-muted small mb-3">
-        This also removes the shop's products, orders and records. This cannot be undone.
+
+      <div class="alert alert-warning small mb-3">
+        <strong>Records on this shop:</strong>
+        {{ record_counts.orders }} order{{ record_counts.orders|pluralize }} ·
+        {{ record_counts.payments }} payment{{ record_counts.payments|pluralize }} ·
+        {{ record_counts.adjustments }} adjustment{{ record_counts.adjustments|pluralize }} ·
+        {{ record_counts.payouts }} payout{{ record_counts.payouts|pluralize }} ·
+        {{ record_counts.bands }} delivery band{{ record_counts.bands|pluralize }}.
+      </div>
+
+      <p class="text-muted small">
+        <strong>Normal delete</strong> is only possible when there are no records above;
+        otherwise it will be refused so commercial history is not destroyed.<br>
+        <strong>Hard delete</strong> removes the shop <em>and</em> all of its orders, payments, ledger
+        adjustments, payouts and conversations, then the owner account - so the same email and bank
+        account can be reused. <strong>This cannot be undone.</strong> Use it only in test/admin cleanup.
       </p>
+
       <form method="post" action="{% url 'stores_admin:admin_store_delete' store.slug %}">
         {% csrf_token %}
-        <div class="d-flex gap-2">
+        <div class="d-flex flex-column gap-2">
           <button type="submit" name="action" value="confirm" class="btn btn-danger">
-            <i class="bi bi-trash me-1"></i>Yes, delete permanently
+            <i class="bi bi-trash me-1"></i>Delete shop (only if no records)
           </button>
-          <a href="{% url 'stores_admin:admin_store' store.slug %}" class="btn btn-outline-secondary">Cancel</a>
+          <button type="submit" name="action" value="hard_delete" class="btn btn-danger-outline border"
+                  style="border-color:#b91c1c;color:#b91c1c;"
+                  onclick="return confirm('HARD DELETE: this permanently removes the shop, its orders, payments, ledger and the owner account. This CANNOT be undone and the email/bank account will be freed. Continue?');">
+            <i class="bi bi-experimental me-1"></i>Hard delete (removes everything)
+          </button>
+          <a href="{% url 'stores_admin:admin_store' store.slug %}" class="btn btn-outline-secondary align-self-start">Cancel</a>
         </div>
       </form>
     </div>

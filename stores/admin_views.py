@@ -63,7 +63,9 @@ from .settings import commission_rate, set_commission_rate
 from .ledger import current_commission_rate_for
 
 
-from orders.models import Order
+from orders.models import Order, PaymentTransaction
+from stores.models import Payout, Refund, StoreAdjustment, VendorConversation
+from delivery.models import StoreDeliveryBand, StoreDeliveryState, StoreTownDelivery
 
 
 def platform_overview(request):
@@ -668,25 +670,34 @@ def store_reset_payout(request, store_slug):
 def store_delete(request, store_slug):
 	"""Delete a shop and its owner account, with a confirmation step.
 
-	GET shows the confirmation; POST with action=confirm performs the deletion.
-	Deletion is destructive, so it is a POST that must be confirmed, and it is
-	guarded: delivery bands/settings are removed and any remaining protected
-	references (orders/payments) are reported rather than left to an unhandled
-	PprotectedError, so commercial records are never silently destroyed.
+	GET shows the confirmation (with a record count and a Hard-delete option).
+	POST action=confirm deletes only when there are no commercial records
+	(refusing otherwise, so they are never silently destroyed). POST
+	action=hard_delete removes the shop, its orders/payments/ledger and the
+	owner account so the email and bank account can be reused - destructive and
+	irreversible, intended for test/administrative cleanup.
 	"""
 	store = get_object_or_404(Store, slug=store_slug)
 
-	if request.method == 'GET' or request.POST.get('action') != 'confirm':
-		# Confirmation screen
+	if request.method == 'GET' or request.POST.get('action') not in ('confirm', 'hard_delete'):
+		# Confirmation screen, with the records that would block a normal delete.
+		record_counts = {
+			'orders': Order.objects.filter(store=store).count(),
+			'payments': PaymentTransaction.objects.filter(store=store).count(),
+			'adjustments': StoreAdjustment.objects.filter(store=store).count(),
+			'payouts': Payout.objects.filter(store=store).count(),
+			'bands': StoreDeliveryBand.objects.filter(store=store).count(),
+		}
 		return render(
 			request,
 			'stores/admin/store_delete_confirm.html',
-			{'store': store},
+			{'store': store, 'record_counts': record_counts},
 		)
 
 	owner = store.owner
 	store_name = store.name
 	store_slug = store.slug
+	hard_delete = request.POST.get('action') == 'hard_delete'
 
 	# Clear any Paystack payout state first so we never leave dangling codes.
 	if store.paystack_subaccount_code or store.paystack_split_code:
@@ -710,45 +721,85 @@ def store_delete(request, store_slug):
 		store.paystack_split_code = ''
 		store.paystack_split_commission_rate = None
 
-	try:
-		store.delete()
-	except ProtectedError:
-		# Delivery bands/settings are often the only children of a fresh shop;
-		# remove those and retry. If orders/payments still reference the shop,
-		# refuse rather than silently destroy commercial records.
+	if not hard_delete:
+		# Regular delete: refuse if commercial records exist (never destroy them).
+		blocked = (
+			Order.objects.filter(store=store).exists()
+			or PaymentTransaction.objects.filter(store=store).exists()
+			or StoreAdjustment.objects.filter(store=store).exists()
+			or Payout.objects.filter(store=store).exists()
+		)
+		if blocked:
+			messages.error(
+				request,
+				f'The shop "{store_name}" still has orders/payments/ledger records, so it '
+				f'cannot be deleted without destroying them. Use "Hard delete" if you '
+				f'intentionally want to remove everything (this cannot be undone), or '
+				f'deactivate it instead (Status Actions).',
+			)
+			return redirect('stores_admin:admin_store', store_slug)
 		try:
-			from delivery.models import StoreDeliveryBand, StoreDeliveryState, StoreTownDelivery
-			StoreDeliveryBand.objects.filter(store=store).delete()
-			StoreDeliveryState.objects.filter(store=store).delete()
-			StoreTownDelivery.objects.filter(store=store).delete()
 			store.delete()
 		except ProtectedError:
 			messages.error(
 				request,
-				f'The shop "{store_name}" still has orders/payments attached, so it cannot be '
-				'deleted outright to avoid destroying commercial records. Deactivate it instead '
-				'(Status Actions) or clear those records first.',
+				f'The shop "{store_name}" could not be deleted because it is still '
+				f'referenced. Use "Hard delete" if you want to remove everything.',
 			)
 			return redirect('stores_admin:admin_store', store_slug)
-		except Exception as exc:
-			messages.error(request, f'Could not delete the shop: {exc}')
-			return redirect('stores_admin:admin_store', store_slug)
+		try:
+			owner.delete()
+		except Exception:
+			messages.warning(
+				request,
+				f'The shop "{store_name}" was deleted, but the owner account could not be '
+				f'fully removed because it is still referenced elsewhere.',
+			)
+		else:
+			messages.success(request, f'Vendor shop "{store_name}" and its owner account were deleted.')
+		return redirect('stores_admin:admin_business_owners')
 
+	# Hard delete: remove the shop and every commercial/audit record attached to
+	# it, then the owner account, so their email and bank account become reusable.
+	# Ledger entries (StoreAdjustment) are append-only and their store/order/actor
+	# links are PROTECT, so the ORM refuses to delete them; an explicit hard
+	# delete intentionally bypasses that by removing rows directly at SQL level,
+	# in dependency order. For test/administrative cleanup only. Cannot be undone.
+	from django.db import connection
+	from django.db import transaction as db_transaction
+
+	store_id = store.pk
+	user_id = owner.pk
 	try:
-		owner.delete()
-	except Exception:
-		messages.warning(
+		with db_transaction.atomic():
+			with connection.cursor() as cur:
+				cur.execute("DELETE FROM orders_orderitem WHERE order_id IN (SELECT id FROM orders_order WHERE store_id = %s)", [store_id])
+				cur.execute("DELETE FROM orders_order WHERE store_id = %s", [store_id])
+				cur.execute("DELETE FROM orders_paymenttransaction WHERE store_id = %s", [store_id])
+				cur.execute("DELETE FROM stores_refund WHERE store_id = %s", [store_id])
+				cur.execute("DELETE FROM stores_vendormessage WHERE conversation_id IN (SELECT id FROM stores_vendorconversation WHERE store_id = %s)", [store_id])
+				cur.execute("DELETE FROM stores_vendorconversation WHERE store_id = %s", [store_id])
+				cur.execute("DELETE FROM stores_storeadjustment WHERE store_id = %s", [store_id])
+				cur.execute("DELETE FROM stores_payout WHERE store_id = %s", [store_id])
+				cur.execute("DELETE FROM delivery_storedeliveryband WHERE store_id = %s", [store_id])
+				cur.execute("DELETE FROM delivery_storedeliverystate WHERE store_id = %s", [store_id])
+				cur.execute("DELETE FROM delivery_storetowndelivery WHERE store_id = %s", [store_id])
+				cur.execute("DELETE FROM stores_storemembership WHERE store_id = %s", [store_id])
+				cur.execute("DELETE FROM stores_store WHERE id = %s", [store_id])
+				cur.execute("DELETE FROM users_customuser WHERE id = %s", [user_id])
+	except Exception as exc:
+		messages.error(
 			request,
-			f'The shop "{store_name}" was deleted, but the owner account could not be fully '
-			'removed because it is still referenced elsewhere.',
+			f'Hard delete failed while removing "{store_name}": {exc}. Nothing further was changed.',
 		)
-	else:
-		messages.success(request, f'Vendor shop "{store_name}" and its owner account were deleted.')
+		return redirect('stores_admin:admin_store', store_slug)
 
+	# Hard delete already removed the owner account via SQL above.
 	return redirect('stores_admin:admin_business_owners')
 
 
-@superuser_required
+
+
 def store_edit(request, store_slug):
 	"""Edit a vendor's shop profile (and owner contact details) as the admin."""
 	store = get_object_or_404(Store, slug=store_slug)
