@@ -469,7 +469,6 @@ class SignupForm(forms.Form):
             for field, label in (
                 ('vendor_email', 'business email'),
                 ('vendor_phone', 'phone number'),
-                ('vendor_social', 'social or website link'),
                 ('vendor_shop_name', 'shop name'),
                 ('base_state', 'base state'),
                 ('base_lga', 'base L.G.A.'),

@@ -690,6 +690,33 @@
                             We will review your shop before it goes live. These details are how
                             customers and the platform will reach you.
                         </p>
+                        <div class="as-signup-card" style="margin-bottom:1rem;">
+                            <span class="as-section-kicker">Your shop situation</span>
+                            <p class="as-sub">Is this your first shop, or do you already have a shop on Olid Stores?</p>
+                            <div class="as-choice-grid" id="shop-situation-grid">
+                                <label class="as-choice" for="shop-situation-first">
+                                    <input type="radio" id="shop-situation-first" name="shop_situation" value="first" checked>
+                                    <span class="as-choice-body">
+                                        <span class="as-choice-title"><i class="bi bi-plus-lg me-2"></i>First shop</span>
+                                        <span class="as-choice-desc">This is a brand-new shop for a new account.</span>
+                                    </span>
+                                </label>
+                                <label class="as-choice" for="shop-situation-existing">
+                                    <input type="radio" id="shop-situation-existing" name="shop_situation" value="existing">
+                                    <span class="as-choice-body">
+                                        <span class="as-choice-title"><i class="bi bi-arrow-repeat me-2"></i>Already have a shop</span>
+                                        <span class="as-choice-desc">You already have an account/shop. You'll log in to add a new shop.</span>
+                                    </span>
+                                </label>
+                            </div>
+                        </div>
+                        <div id="existing-shop-panel" class="alert alert-info mb-3" hidden>
+                            <i class="bi bi-info-circle me-1"></i>
+                            Already have an account? Log in to it, and you'll be able to
+                            <strong>Add another shop</strong> to create this new shop under the same account.
+                            You won't need to re-enter your details.
+                            <a href="{% url 'users:login' %}?next=/vendor/application/add-shop/" class="fw-semibold">Log in to add a shop</a>
+                        </div>
                         <div class="row">
                             <div class="col-12 mb-3">
                                 <div class="form-floating">
@@ -1089,6 +1116,36 @@
                         radio.addEventListener('change', syncVendorFields);
                     });
                     syncVendorFields();
+
+                    // Shop-situation branch: "already have a shop" routes to login
+                    // (to add another shop under the same account) instead of
+                    // submitting a new signup with reused details.
+                    const situationRadios = form.querySelectorAll('input[name="shop_situation"]');
+                    const existingPanel = document.getElementById('existing-shop-panel');
+                    const signupSubmit = document.getElementById('signup-submit-button');
+                    function syncShopSituation() {
+                        const chosen = form.querySelector('input[name="shop_situation"]:checked');
+                        const isExisting = chosen && chosen.value === 'existing';
+                        if (existingPanel) existingPanel.hidden = !isExisting;
+                        if (isExisting) {
+                            // Don't let a fresh signup submit; send them to login.
+                            if (signupSubmit) signupSubmit.disabled = true;
+                            vendorInputs.forEach(function(input) { input.disabled = true; });
+                        } else if (signupSubmit) {
+                            signupSubmit.disabled = false;
+                            vendorInputs.forEach(function(input) { input.disabled = !isVendor; });
+                        }
+                    }
+                    situationRadios.forEach(function(r) { r.addEventListener('change', syncShopSituation); });
+                    syncShopSituation();
+
+                    form.addEventListener('submit', function(e) {
+                        const chosen = form.querySelector('input[name="shop_situation"]:checked');
+                        if (chosen && chosen.value === 'existing') {
+                            e.preventDefault();
+                            window.location.href = "{% url 'users:login' %}?next=/vendor/application/add-shop/";
+                        }
+                    });
 
                     const stateSelect = document.getElementById('{{ form.base_state.id_for_label }}');
                     const lgaSelect = document.getElementById('{{ form.base_lga.id_for_label }}');
