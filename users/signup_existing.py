@@ -178,10 +178,13 @@ def _render_form(request, user):
                 return redirect('stores_vendor:home')
     else:
         if existing:
+            # Pre-fill everything the user shouldn't have to re-enter, but leave
+            # the shop name and about blank for them to write. Delivery base
+            # (state/LGA/price) is carried over from the existing shop too.
             form.initial.update({
-                'name': existing.name,
+                'name': '',
                 'tagline': existing.tagline or '',
-                'about': existing.about or '',
+                'about': '',
                 'contact_email': existing.contact_email or user.email or '',
                 'contact_phone': existing.contact_phone or user.phone or '',
                 'bank_name': existing.bank_name or '',
@@ -192,6 +195,21 @@ def _render_form(request, user):
                     f'{net}={url}' for net, url in (existing.social_links or {}).items()
                 ),
             })
+            prefill_base_state = ''
+            prefill_base_lga = ''
+            prefill_base_price = ''
+            try:
+                from delivery.models import StoreDeliverySettings
+                ds = StoreDeliverySettings.objects.filter(store=existing).first()
+                if ds:
+                    prefill_base_state = ds.base_state or ''
+                    prefill_base_lga = ds.base_lga or ''
+                    prefill_base_price = ds.base_price or ''
+            except Exception:
+                pass
+        else:
+            prefill_base_state = prefill_base_lga = ''
+            prefill_base_price = ''
 
     from django.core.cache import cache
     from paystack.client import PaystackClient
@@ -228,4 +246,7 @@ def _render_form(request, user):
         'selected_bank_code': '',
         'delivery_ready': delivery_ready,
         'delivery_missing': delivery_missing,
+        'prefill_base_state': prefill_base_state,
+        'prefill_base_lga': prefill_base_lga,
+        'prefill_base_price': prefill_base_price,
     })

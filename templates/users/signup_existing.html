@@ -121,16 +121,16 @@
         <div class="row2">
           <div class="field">
             <label for="id_base_state">Delivery base state *</label>
-            <input type="text" id="id_base_state" name="base_state" required>
+            <input type="text" id="id_base_state" name="base_state" required value="{{ prefill_base_state|default:'' }}">
           </div>
           <div class="field">
             <label for="id_base_lga">Delivery base L.G.A. *</label>
-            <input type="text" id="id_base_lga" name="base_lga" required>
+            <input type="text" id="id_base_lga" name="base_lga" required value="{{ prefill_base_lga|default:'' }}">
           </div>
         </div>
         <div class="field">
           <label for="id_base_price">Base delivery price (₦) *</label>
-          <input type="number" id="id_base_price" name="base_price" min="0" step="0.01" required>
+          <input type="number" id="id_base_price" name="base_price" min="0" step="0.01" required value="{{ prefill_base_price|default:'' }}">
         </div>
         <div class="field">
           <label style="font-weight:400">{{ form.terms_accepted }} I have read and agree to the <a href="{% url 'stores_vendor:application_terms' %}" target="_blank" rel="noopener">Vendor Terms of Service (v{{ terms_version }})</a>.</label>
