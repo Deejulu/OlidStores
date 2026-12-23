@@ -694,15 +694,15 @@
                             <span class="as-section-kicker">Your shop situation</span>
                             <p class="as-sub">Is this your first shop, or do you already have a shop on Olid Stores?</p>
                             <div class="as-choice-grid" id="shop-situation-grid">
-                                <label class="as-choice" for="shop-situation-first">
-                                    <input type="radio" id="shop-situation-first" name="shop_situation" value="first" checked>
+                                <label class="as-choice">
+                                    <input type="radio" name="shop_situation" value="first" checked>
                                     <span class="as-choice-body">
                                         <span class="as-choice-title"><i class="bi bi-plus-lg me-2"></i>First shop</span>
                                         <span class="as-choice-desc">This is a brand-new shop for a new account.</span>
                                     </span>
                                 </label>
-                                <label class="as-choice" for="shop-situation-existing">
-                                    <input type="radio" id="shop-situation-existing" name="shop_situation" value="existing">
+                                <label class="as-choice">
+                                    <input type="radio" name="shop_situation" value="existing">
                                     <span class="as-choice-body">
                                         <span class="as-choice-title"><i class="bi bi-arrow-repeat me-2"></i>Already have a shop</span>
                                         <span class="as-choice-desc">You already have an account/shop. You'll log in to add a new shop.</span>
@@ -1121,6 +1121,7 @@
                     // (to add another shop under the same account) instead of
                     // submitting a new signup with reused details.
                     const situationRadios = form.querySelectorAll('input[name="shop_situation"]');
+                    const situationSet = new Set(Array.from(situationRadios));
                     const existingPanel = document.getElementById('existing-shop-panel');
                     const signupSubmit = document.getElementById('signup-submit-button');
                     function syncShopSituation() {
@@ -1128,9 +1129,10 @@
                         const isExisting = chosen && chosen.value === 'existing';
                         if (existingPanel) existingPanel.hidden = !isExisting;
                         if (isExisting) {
-                            // Don't let a fresh signup submit; send them to login.
                             if (signupSubmit) signupSubmit.disabled = true;
-                            vendorInputs.forEach(function(input) { input.disabled = true; });
+                            vendorInputs.forEach(function(input) {
+                                if (!situationSet.has(input)) input.disabled = true;
+                            });
                         } else if (signupSubmit) {
                             signupSubmit.disabled = false;
                             vendorInputs.forEach(function(input) { input.disabled = !isVendor; });
