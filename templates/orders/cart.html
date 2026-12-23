@@ -951,13 +951,17 @@ body {
                         <details class="vendor-delivery-coverage">
                             <summary class="vendor-delivery-summary">
                                 <i class="bi bi-truck-fill me-1"></i>
-                                <span class="delivery-location">{{ group.base_state }}{% if group.base_lga %}, {{ group.base_lga }}{% endif %}{% if group.base_city %} — {{ group.base_city }}{% endif %}</span>
+                                <span class="delivery-location">
+                                    {{ group.base_state }}{% if group.base_lga %}, {{ group.base_lga }}{% endif %}{% if group.base_city and group.base_city != group.base_state and group.base_city != group.base_lga %}, {{ group.base_city }}{% endif %}
+                                </span>
                                 <i class="bi bi-chevron-down expand-icon"></i>
                             </summary>
                             <div class="vendor-delivery-details">
                                 <div class="delivery-section">
                                     <span class="delivery-label">Base location:</span>
-                                    <span class="delivery-value">{{ group.base_state }}{% if group.base_lga %}, {{ group.base_lga }}{% endif %}{% if group.base_city %}, {{ group.base_city }}{% endif %}</span>
+                                    <span class="delivery-value">
+                                        State: {{ group.base_state }}{% if group.base_lga %} &bull; LGA: {{ group.base_lga }}{% endif %}{% if group.base_city and group.base_city != group.base_state and group.base_city != group.base_lga %} &bull; Town: {{ group.base_city }}{% endif %}
+                                    </span>
                                 </div>
                                 {% if group.extra_states %}
                                 <div class="delivery-section">
@@ -969,7 +973,7 @@ body {
                                 <details class="delivery-section delivery-towns-fold">
                                     <summary class="delivery-label" style="cursor:pointer;list-style:none;">
                                         <i class="bi bi-chevron-right me-1"></i>
-                                        Covered areas ({{ group.extra_towns|length }} towns)
+                                        Covered areas ({{ group.extra_towns|length }} town{{ group.extra_towns|length|pluralize }})
                                     </summary>
                                     <div class="delivery-value delivery-towns-list">
                                         {% for state_name, lgas in group.extra_coverage.items %}
@@ -1055,13 +1059,13 @@ body {
                         <details class="vendor-delivery-coverage">
                             <summary class="vendor-delivery-summary">
                                 <i class="bi bi-truck-fill me-1"></i>
-                                <span class="delivery-location">{{ single_group.base_state }}{% if single_group.base_lga %}, {{ single_group.base_lga }}{% endif %}{% if single_group.base_city %} — {{ single_group.base_city }}{% endif %}</span>
+                                <span class="delivery-location">{{ single_group.base_state }}{% if single_group.base_lga %}, {{ single_group.base_lga }}{% endif %}{% if single_group.base_city and single_group.base_city != single_group.base_state and single_group.base_city != single_group.base_lga %}, {{ single_group.base_city }}{% endif %}</span>
                                 <i class="bi bi-chevron-down expand-icon"></i>
                             </summary>
                             <div class="vendor-delivery-details">
                                 <div class="delivery-section">
                                     <span class="delivery-label">Base location:</span>
-                                    <span class="delivery-value">{{ single_group.base_state }}{% if single_group.base_lga %}, {{ single_group.base_lga }}{% endif %}{% if single_group.base_city %}, {{ single_group.base_city }}{% endif %}</span>
+                                    <span class="delivery-value">State: {{ single_group.base_state }}{% if single_group.base_lga %} &bull; LGA: {{ single_group.base_lga }}{% endif %}{% if single_group.base_city and single_group.base_city != single_group.base_state and single_group.base_city != single_group.base_lga %} &bull; Town: {{ single_group.base_city }}{% endif %}</span>
                                 </div>
                                 {% if single_group.extra_states %}
                                 <div class="delivery-section">
