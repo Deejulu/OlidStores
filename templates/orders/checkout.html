@@ -577,7 +577,7 @@
                         setUnavailable(data.message || 'We do not deliver to this area yet.');
                         return;
                     }
-                    zoneName.textContent = data.zone;
+                    zoneName.textContent = data.matched || data.zone;
                     let breakdown;
                     if (data.per_store && Object.keys(data.per_store).length > 1) {
                         breakdown = Object.values(data.per_store)
