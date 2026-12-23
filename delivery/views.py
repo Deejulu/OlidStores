@@ -643,6 +643,10 @@ def towns_by_lga_api(request):
 			rows = list(reviewed.order_by('sort_order', 'name').values_list('name', flat=True))
 		else:
 			rows = list(qs.order_by('sort_order', 'name').values_list('name', flat=True))
+	# Ensure the dropdown is never empty for a known LGA: fall back to the LGA
+	# name itself so the customer can still proceed (pricing uses the LGA).
+	if not rows and lga:
+		rows = [lga]
 	return JsonResponse({'state': state, 'lga': lga, 'towns': rows})
 
 
