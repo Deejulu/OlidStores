@@ -339,12 +339,15 @@ def active_state_names(store=None):
 	 decision about which states exist.
 	"""
 	_, store = _settings_for(store)
-	return sorted(
-		set(
-			DeliveryState.objects.filter(is_active=True).values_list('name', flat=True)
-		),
-		key=lambda s: s.lower(),
+	names = set(
+		DeliveryState.objects.filter(is_active=True).values_list('name', flat=True)
 	)
+	# Fall back to the full static state list when the live database has not
+	# been seeded with delivery states, so the checkout dropdown is never empty.
+	if not names:
+		from delivery.data_nigeria import NIGERIA_STATES
+		names = set(NIGERIA_STATES.keys())
+	return sorted(names, key=lambda s: s.lower())
 
 
 def available_states(store=None):
@@ -374,7 +377,13 @@ def lgas_for_state(state, store=None):
 		.select_related('band', 'location')
 		.order_by('location__lga')
 	)
-	return [{'lga': row.location.lga, 'zone': row.band.name} for row in rows]
+	result = [{'lga': row.location.lga, 'zone': row.band.name} for row in rows]
+	# Fall back to static LGA list when the live database has no location bands,
+	# so the checkout LGA dropdown is never empty for a known state.
+	if not result:
+		from delivery.data_nigeria import NIGERIA_STATES
+		result = [{'lga': lga, 'zone': None} for lga in NIGERIA_STATES.get(state, [])]
+	return result
 
 
 def resolve_location(state=None, lga=None, city=None, town=None, store=None):
