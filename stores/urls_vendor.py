@@ -13,6 +13,7 @@ app_name = 'stores_vendor'
 
 urlpatterns = [
     path('application/', onboarding_views.vendor_application, name='application'),
+    path('application/add-shop/', onboarding_views.vendor_add_shop, name='add_shop'),
     path('application/terms/', onboarding_views.vendor_terms, name='application_terms'),
     path('draft-popup/dismiss/', vendor_views.dismiss_draft_popup, name='dismiss_draft_popup'),
     path('', vendor_views.vendor_home, name='home'),

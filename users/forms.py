@@ -422,7 +422,7 @@ class SignupForm(forms.Form):
             return phone
         from .models import CustomUser
         if CustomUser.objects.filter(phone=phone).exists():
-            raise forms.ValidationError("An account already exists with this phone number.")
+            raise forms.ValidationError("An account already exists with this phone number. Log in to that account, then use Add another shop to create a second shop under it.")
         return phone
 
     def clean_vendor_email(self):
@@ -434,7 +434,7 @@ class SignupForm(forms.Form):
             return email
         from stores.models import Store
         if Store.objects.filter(contact_email__iexact=email).exists():
-            raise forms.ValidationError("A shop already uses this business email.")
+            raise forms.ValidationError("An account/shop already uses this email. Log in to that account, then use Add another shop to create a second shop under it.")
         return email
 
     def clean_account_number(self):

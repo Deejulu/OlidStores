@@ -247,6 +247,106 @@ def vendor_application(request):
 	return render(request, 'stores/vendor/application_form.html', context)
 
 
+def vendor_add_shop(request):
+	"""Add an additional shop under the logged-in vendor's existing account.
+
+	This is the "I already have a shop, create another" path. The user stays the
+	same (same username/email/phone); only a NEW Store is created, with a fresh
+	form (not pre-filled from the existing shop). The account number is checked
+	so a different owner can't reuse an in-use account, but the same owner may
+	use the same or a different account for their new shop.
+	"""
+	if not vendor_mode_enabled():
+		raise Http404('Vendor features are not enabled.')
+	if not request.user.is_authenticated:
+		return redirect_to_login(request.get_full_path(), login_url=reverse('users:login'))
+
+	store = Store()  # brand-new, unsaved shop
+	form = VendorApplicationForm(request.POST or None, instance=store)
+	action = request.POST.get('action', 'submit') if request.method == 'POST' else ''
+
+	if request.method == 'POST' and form.is_valid():
+		if action == 'submit':
+			try:
+				form.validate_for_submission()
+			except forms.ValidationError as exc:
+				_add_form_validation_errors(form, exc)
+		elif action != 'save_draft':
+			form.add_error(None, 'Choose whether to save a draft or submit the application.')
+
+		if not form.errors:
+			store = form.save(commit=False)
+			store.owner = request.user
+			store.social_links = form.cleaned_data['social_links_text']
+			if not store.pk:
+				store.status = StoreStatus.DRAFT
+			if action == 'submit':
+				previous = store.status  # DRAFT for a brand-new shop
+				store.status = StoreStatus.SUBMITTED
+				store.terms_version_accepted = VENDOR_TERMS_VERSION
+				store.terms_accepted_at = timezone.now()
+			store.save()
+			ensure_owner_membership(store)
+			from delivery.models import StoreDeliverySettings
+			# Delivery details are set by the vendor on the delivery page; create
+			# the settings record now (empty base) so it exists and can be edited.
+			ds = StoreDeliverySettings.for_store(store, _skip_recalc=True)
+			ds.save()
+			if action == 'submit':
+				StoreStatusEvent.objects.create(
+					store=store,
+					from_status=previous,
+					to_status=StoreStatus.SUBMITTED,
+					actor=request.user,
+					note=f'Additional shop application submitted with vendor terms {VENDOR_TERMS_VERSION}.',
+				)
+				messages.success(request, 'Your new shop application has been submitted for review.')
+			else:
+				messages.success(request, 'Your new shop draft has been saved.')
+			return redirect('stores_vendor:application')
+
+	# Cached bank list for the searchable dropdown (same as the first-shop form).
+	from django.core.cache import cache
+	banks = cache.get('paystack_banks_nigeria')
+	if banks is None:
+		try:
+			from paystack.client import PaystackClient
+			from django.conf import settings as _s
+			client = PaystackClient(secret_key=_s.PAYSTACK_SECRET)
+			banks = client.list_banks(country='nigeria', currency='NGN')
+			cache.set('paystack_banks_nigeria', banks, 86400)
+		except Exception:
+			banks = []
+
+	delivery_ready = False
+	delivery_missing = []
+	if store.pk:
+		try:
+			from delivery.models import StoreDeliverySettings
+			ds = StoreDeliverySettings.objects.filter(store=store).first()
+			if not ds or not (ds.base_state or '').strip() or not (ds.base_lga or '').strip():
+				delivery_missing.append('Base location (state and LGA)')
+			if not ds or not ds.base_price or ds.base_price <= 0:
+				delivery_missing.append('Base delivery price')
+			delivery_ready = len(delivery_missing) == 0
+		except Exception:
+			delivery_ready = False
+			delivery_missing = ['Delivery settings']
+
+	context = {
+		'form': form,
+		'store': store,
+		'terms_version': VENDOR_TERMS_VERSION,
+		'can_submit': True,
+		'banks': banks or [],
+		'selected_bank_code': store.bank_code,
+		'delivery_ready': delivery_ready,
+		'delivery_missing': delivery_missing,
+		'is_add_shop': True,
+	}
+	return render(request, 'stores/vendor/application_form.html', context)
+
+
 def _correct_payout_details(request, store):
 	form = VendorApplicationForm(request.POST or None, instance=store)
 	if request.method == 'POST' and form.is_valid():
