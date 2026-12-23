@@ -952,7 +952,7 @@ body {
                             <summary class="vendor-delivery-summary">
                                 <i class="bi bi-truck-fill me-1"></i>
                                 <span class="delivery-location">
-                                    {{ group.base_state }}{% if group.base_lga %}, {{ group.base_lga }}{% endif %}{% if group.base_city and group.base_city != group.base_state and group.base_city != group.base_lga %}, {{ group.base_city }}{% endif %}
+                                    {% if group.base_city and group.base_city != group.base_state and group.base_city != group.base_lga %}{{ group.base_city }}, {% endif %}{% if group.base_lga %}{{ group.base_lga }}{% if group.base_state %}, {% endif %}{% endif %}{{ group.base_state }}
                                 </span>
                                 <i class="bi bi-chevron-down expand-icon"></i>
                             </summary>
@@ -1059,7 +1059,7 @@ body {
                         <details class="vendor-delivery-coverage">
                             <summary class="vendor-delivery-summary">
                                 <i class="bi bi-truck-fill me-1"></i>
-                                <span class="delivery-location">{{ single_group.base_state }}{% if single_group.base_lga %}, {{ single_group.base_lga }}{% endif %}{% if single_group.base_city and single_group.base_city != single_group.base_state and single_group.base_city != single_group.base_lga %}, {{ single_group.base_city }}{% endif %}</span>
+                                <span class="delivery-location">{% if single_group.base_city and single_group.base_city != single_group.base_state and single_group.base_city != single_group.base_lga %}{{ single_group.base_city }}, {% endif %}{% if single_group.base_lga %}{{ single_group.base_lga }}{% if single_group.base_state %}, {% endif %}{% endif %}{{ single_group.base_state }}</span>
                                 <i class="bi bi-chevron-down expand-icon"></i>
                             </summary>
                             <div class="vendor-delivery-details">
