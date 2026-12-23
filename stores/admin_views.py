@@ -962,10 +962,15 @@ def store_set_commission(request, store_slug):
 		store.commission_override = None
 	else:
 		try:
-			rate = set_commission_rate(raw)
+			rate = Decimal(raw)
+			if rate < 0 or rate > 100:
+				raise ValueError('out of range')
 		except Exception:
 			messages.error(request, 'Commission must be a number between 0 and 100.')
 			return redirect('stores_admin:admin_store', store.slug)
+		# Set ONLY this shop's override. Do NOT call set_commission_rate() here -
+		# that writes the platform-wide rate and would change every vendor's
+		# commission as a side effect.
 		store.commission_override = rate
 
 	save_fields = ['commission_override', 'updated_at']
