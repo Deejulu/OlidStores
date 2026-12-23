@@ -29,6 +29,9 @@ Uses the shared .vendors-page design system from _vendors_style.html.
             <a href="{% url 'stores_admin:admin_business_owners' %}" class="v-back btn btn-sm btn-light">
               <i class="bi bi-chevron-left"></i> All shops
             </a>
+            <a href="{% url 'stores_admin:admin_create_vendor' %}" class="v-back btn btn-sm btn-primary" style="background:var(--accent-color,#8B7355);border-color:var(--accent-color,#8B7355);">
+              <i class="bi bi-person-plus me-1"></i> Create vendor
+            </a>
             <h1 class="mb-0 v-title">{{ store.name }}</h1>
           </div>
           <p class="v-slug mb-0" style="color: rgba(255,255,255,.85);">/{{ store.slug }}</p>
@@ -52,6 +55,14 @@ Uses the shared .vendors-page design system from _vendors_style.html.
           </span>
         {% endif %}
         <div class="v-owner small mt-1 mb-2" style="opacity:.9;">owner {{ store.owner.username }}</div>
+        <div class="d-flex gap-2 justify-content-md-end flex-wrap mb-2">
+          <a href="{% url 'stores_admin:admin_store_edit' store.slug %}" class="btn btn-sm btn-light" title="Edit vendor">
+            <i class="bi bi-pencil me-1"></i>Edit
+          </a>
+          <a href="{% url 'stores_admin:admin_store_delete' store.slug %}" class="btn btn-sm btn-outline-danger" title="Delete vendor">
+            <i class="bi bi-trash me-1"></i>Delete
+          </a>
+        </div>
         <a href="{{ storefront_url }}" target="_blank" rel="noopener"
            class="v-btn btn btn-sm mt-2" style="background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.35);">
           <i class="bi bi-box-arrow-up-right me-1"></i> View shop
@@ -323,8 +334,16 @@ Uses the shared .vendors-page design system from _vendors_style.html.
       </section>
 
       <section class="v-card" aria-labelledby="status-heading">
-        <header class="v-card-header">
+        <header class="v-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
           <h2 id="status-heading" class="h6 mb-0">Status Actions</h2>
+          <div class="d-flex gap-1">
+            <a href="{% url 'stores_admin:admin_store_edit' store.slug %}" class="btn btn-sm btn-outline-secondary" title="Edit vendor">
+              <i class="bi bi-pencil"></i>
+            </a>
+            <a href="{% url 'stores_admin:admin_store_delete' store.slug %}" class="btn btn-sm btn-outline-danger" title="Delete vendor">
+              <i class="bi bi-trash"></i>
+            </a>
+          </div>
         </header>
         <form method="post" action="{% url 'stores_admin:admin_store_status' store.slug %}" class="v-card-body">
           {% csrf_token %}

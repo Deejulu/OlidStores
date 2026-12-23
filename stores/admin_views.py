@@ -18,6 +18,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.views import redirect_to_login
 from django.conf import settings
+from django.db import transaction
 from django.db.models import (
 	Avg,
 	Count,
@@ -31,13 +32,14 @@ from django.db.models import (
 	Subquery,
 	Sum,
 )
+from django.db.models.deletion import ProtectedError
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from products.models import Product
-from stores.models import Store, StoreMembership, StoreStatus, StoreStatusEvent, Payout
+from stores.models import Store, StoreMembership, StoreMembershipRole, StoreStatus, StoreStatusEvent, Payout
 from delivery.models import StoreDeliveryState, StoreTownDelivery
 
 from .ledger import (
@@ -663,7 +665,237 @@ def store_reset_payout(request, store_slug):
 	
 	
 @superuser_required
-@require_POST
+def store_delete(request, store_slug):
+	"""Delete a shop and its owner account, with a confirmation step.
+
+	GET shows the confirmation; POST with action=confirm performs the deletion.
+	Deletion is destructive, so it is a POST that must be confirmed, and it is
+	guarded: delivery bands/settings are removed and any remaining protected
+	references (orders/payments) are reported rather than left to an unhandled
+	PprotectedError, so commercial records are never silently destroyed.
+	"""
+	store = get_object_or_404(Store, slug=store_slug)
+
+	if request.method == 'GET' or request.POST.get('action') != 'confirm':
+		# Confirmation screen
+		return render(
+			request,
+			'stores/admin/store_delete_confirm.html',
+			{'store': store},
+		)
+
+	owner = store.owner
+	store_name = store.name
+	store_slug = store.slug
+
+	# Clear any Paystack payout state first so we never leave dangling codes.
+	if store.paystack_subaccount_code or store.paystack_split_code:
+		try:
+			from paystack.client import PaystackClient
+			from django.conf import settings as _settings
+			client = PaystackClient(secret_key=_settings.PAYSTACK_SECRET)
+			if store.paystack_split_code:
+				try:
+					client.delete_split_group(store.paystack_split_code)
+				except Exception:
+					pass
+			if store.paystack_subaccount_code:
+				try:
+					client.update_subaccount(store.paystack_subaccount_code, active=False)
+				except Exception:
+					pass
+		except Exception:
+			pass
+		store.paystack_subaccount_code = ''
+		store.paystack_split_code = ''
+		store.paystack_split_commission_rate = None
+
+	try:
+		store.delete()
+	except ProtectedError:
+		# Delivery bands/settings are often the only children of a fresh shop;
+		# remove those and retry. If orders/payments still reference the shop,
+		# refuse rather than silently destroy commercial records.
+		try:
+			from delivery.models import StoreDeliveryBand, StoreDeliveryState, StoreTownDelivery
+			StoreDeliveryBand.objects.filter(store=store).delete()
+			StoreDeliveryState.objects.filter(store=store).delete()
+			StoreTownDelivery.objects.filter(store=store).delete()
+			store.delete()
+		except ProtectedError:
+			messages.error(
+				request,
+				f'The shop "{store_name}" still has orders/payments attached, so it cannot be '
+				'deleted outright to avoid destroying commercial records. Deactivate it instead '
+				'(Status Actions) or clear those records first.',
+			)
+			return redirect('stores_admin:admin_store', store_slug)
+		except Exception as exc:
+			messages.error(request, f'Could not delete the shop: {exc}')
+			return redirect('stores_admin:admin_store', store_slug)
+
+	try:
+		owner.delete()
+	except Exception:
+		messages.warning(
+			request,
+			f'The shop "{store_name}" was deleted, but the owner account could not be fully '
+			'removed because it is still referenced elsewhere.',
+		)
+	else:
+		messages.success(request, f'Vendor shop "{store_name}" and its owner account were deleted.')
+
+	return redirect('stores_admin:admin_business_owners')
+
+
+@superuser_required
+def store_edit(request, store_slug):
+	"""Edit a vendor's shop profile (and owner contact details) as the admin."""
+	store = get_object_or_404(Store, slug=store_slug)
+	owner = store.owner
+
+	if request.method == 'POST':
+		store.name = (request.POST.get('name') or store.name).strip()
+		store.tagline = (request.POST.get('tagline') or '').strip()
+		store.contact_email = (request.POST.get('contact_email') or store.contact_email or '').strip()
+		store.contact_phone = (request.POST.get('contact_phone') or store.contact_phone or '').strip()
+		store.bank_name = (request.POST.get('bank_name') or store.bank_name or '').strip()
+		store.bank_code = (request.POST.get('bank_code') or store.bank_code or '').strip()
+		store.account_number = (request.POST.get('account_number') or store.account_number or '').strip()
+		store.account_holder_name = (request.POST.get('account_holder_name') or store.account_holder_name or '').strip()
+		# Owner login/contact details (email/phone) - not password.
+		owner_email = (request.POST.get('owner_email') or '').strip()
+		owner_phone = (request.POST.get('owner_phone') or '').strip()
+		if owner_email:
+			owner.email = owner_email
+		if owner_phone:
+			owner.phone = owner_phone
+		try:
+			store.save()
+			owner.save()
+		except Exception as exc:
+			messages.error(request, f'Could not save changes: {exc}')
+			return redirect('stores_admin:admin_store', store.slug)
+		messages.success(request, 'Vendor details updated.')
+		return redirect('stores_admin:admin_store', store.slug)
+
+	return render(request, 'stores/admin/store_edit.html', {'store': store})
+
+
+@superuser_required
+def create_vendor(request):
+	"""Admin creates a vendor (owner + draft shop) using the same form a vendor fills."""
+	from users.forms import SignupForm
+	from users.views_verification import (
+		_create_user_while_hashing_answers,
+		generate_unique_username_with_id,
+	)
+	from delivery.distance import reassign_bands_from_base
+	from delivery.models import StoreDeliverySettings
+
+	if request.method == 'POST':
+		form = SignupForm(request.POST)
+		if form.is_valid():
+			from users.views_verification import (
+				_create_user_while_hashing_answers,
+				generate_unique_username_with_id,
+				_parse_social_links,
+			)
+			from delivery.distance import reassign_bands_from_base
+			from delivery.models import StoreDeliverySettings
+
+			first_name = form.cleaned_data['first_name']
+			last_name = form.cleaned_data['last_name']
+			raw_password = form.cleaned_data['password1']
+
+			username, account_id = generate_unique_username_with_id(first_name, last_name)
+			security_answer_inputs = [
+				(int(question_id), form.cleaned_data[f'security_answer_{i}'].strip().lower())
+				for i in range(1, 4)
+				if (question_id := form.cleaned_data.get(f'security_question_{i}'))
+				and form.cleaned_data.get(f'security_answer_{i}')
+			]
+
+			user, _ = _create_user_while_hashing_answers(
+				security_answer_inputs=security_answer_inputs,
+				username=username,
+				password=raw_password,
+				first_name=first_name,
+				last_name=last_name,
+				email=form.cleaned_data.get('vendor_email') or '',
+				phone=form.cleaned_data.get('vendor_phone') or None,
+				account_id=account_id,
+				email_verified=True,
+				phone_verified=True,
+			)
+
+			shop_name = (form.cleaned_data.get('vendor_shop_name') or '').strip()
+			social = (form.cleaned_data.get('vendor_social') or '').strip()
+			store = Store(
+				name=shop_name or f"{first_name} {last_name}",
+				owner=user,
+				status=StoreStatus.DRAFT,
+				contact_email=form.cleaned_data.get('vendor_email') or '',
+				contact_phone=form.cleaned_data.get('vendor_phone') or '',
+				bank_name=form.cleaned_data['bank_name'].strip(),
+				bank_code=(form.cleaned_data.get('bank_code') or '').strip(),
+				account_number=form.cleaned_data['account_number'].strip(),
+				account_holder_name=form.cleaned_data['account_holder_name'].strip(),
+			)
+			if social:
+				from users.views_verification import _parse_social_links
+				store.social_links = _parse_social_links(social)
+			store.save()
+
+			StoreMembership.objects.create(
+				user=user, store=store, role=StoreMembershipRole.OWNER,
+			)
+
+			delivery_settings = StoreDeliverySettings.for_store(store, _skip_recalc=True)
+			delivery_settings.base_state = form.cleaned_data['base_state']
+			delivery_settings.base_lga = form.cleaned_data['base_lga']
+			delivery_settings.base_city = (form.cleaned_data.get('base_city') or '').strip()
+			delivery_settings.base_price = form.cleaned_data['base_price']
+			delivery_settings.save()
+			reassign_bands_from_base(store)
+
+			messages.success(
+				request,
+				f'Vendor "{store.name}" created as a draft shop. They can log in with '
+				f'{username} and the password you set.',
+			)
+			return redirect('stores_admin:admin_business_owners')
+		else:
+			messages.error(request, 'Please fix the errors before creating the vendor.')
+	else:
+		form = SignupForm()
+
+	# Bank list for the payout dropdown (same as the public signup page).
+	from django.core.cache import cache
+	banks = cache.get('paystack_banks_nigeria')
+	if banks is None:
+		banks = []
+		try:
+			from paystack.client import PaystackClient
+			from django.conf import settings
+			client = PaystackClient(secret_key=settings.PAYSTACK_SECRET)
+			banks = client.list_banks() or []
+			cache.set('paystack_banks_nigeria', banks, 86400)
+		except Exception:
+			banks = []
+
+	from users.models import SecurityQuestion
+	import json
+	from delivery.data_nigeria import NIGERIA_STATES
+
+	return render(request, 'stores/admin/create_vendor.html', {
+		'form': form,
+		'security_questions': SecurityQuestion.objects.all(),
+		'delivery_lgas_json': json.dumps({s: sorted(lgas) for s, lgas in NIGERIA_STATES.items()}),
+		'banks': banks,
+	})
+
+
 def store_set_commission(request, store_slug):
 	"""Set this shop's own commission and rebuild its payout if needed.
 

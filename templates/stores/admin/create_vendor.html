@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Create vendor{% endblock %}
+{% block content %}
+{% include 'stores/admin/_vendors_style.html' %}
+<div class="container py-4" style="max-width:900px;margin:0 auto;">
+  <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+    <div>
+      <h1 class="h4 mb-0">Create vendor</h1>
+      <p class="text-muted small mb-0">Create a vendor account and a draft shop, using the same form a vendor fills. You're filling it on their behalf.</p>
+    </div>
+    <a href="{% url 'stores_admin:admin_business_owners' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-arrow-left me-1"></i>All shops
+    </a>
+  </div>
+
+  {% if form.errors %}
+    <div class="alert alert-danger">Please fix the highlighted errors before creating the vendor.</div>
+  {% endif %}
+
+  <form method="post" class="v-card" id="createVendorForm">
+    {% csrf_token %}
+    <div class="v-card-header"><h2 class="h6 mb-0">Vendor details</h2></div>
+    <div class="v-card-body">
+      {% for field in form %}
+        {% if field.name == 'password1' or field.name == 'password2' or field.name == 'security_question_1' or field.name == 'security_question_2' or field.name == 'security_question_3' or field.name == 'security_answer_1' or field.name == 'security_answer_2' or field.name == 'security_answer_3' %}
+          <!-- rendered separately below -->
+        {% else %}
+        <div class="mb-3">
+          <label class="form-label small" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="text-danger">*</span>{% endif %}</label>
+          {{ field }}
+          {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+          {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+        </div>
+        {% endif %}
+      {% endfor %}
+
+      <!-- Passwords -->
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label small" for="{{ form.password1.id_for_label }}">Password {% if form.password1.field.required %}<span class="text-danger">*</span>{% endif %}</label>
+          {{ form.password1 }}
+          {% for error in form.password1.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small" for="{{ form.password2.id_for_label }}">Confirm password {% if form.password2.field.required %}<span class="text-danger">*</span>{% endif %}</label>
+          {{ form.password2 }}
+          {% for error in form.password2.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+        </div>
+      </div>
+
+      <!-- Security questions -->
+      <div class="mt-4">
+        <h3 class="h6">Security questions</h3>
+
+        <div class="row g-2 align-items-end mb-2">
+          <div class="col-md-5">
+            <label class="form-label small mb-1" for="{{ form.security_question_1.id_for_label }}">Question 1</label>
+            {{ form.security_question_1 }}
+          </div>
+          <div class="col-md-7">
+            <label class="form-label small mb-1" for="{{ form.security_answer_1.id_for_label }}">Answer 1</label>
+            {{ form.security_answer_1 }}
+          </div>
+        </div>
+
+        <div class="row g-2 align-items-end mb-2">
+          <div class="col-md-5">
+            <label class="form-label small mb-1" for="{{ form.security_question_2.id_for_label }}">Question 2</label>
+            {{ form.security_question_2 }}
+          </div>
+          <div class="col-md-7">
+            <label class="form-label small mb-1" for="{{ form.security_answer_2.id_for_label }}">Answer 2</label>
+            {{ form.security_answer_2 }}
+          </div>
+        </div>
+
+        <div class="row g-2 align-items-end mb-2">
+          <div class="col-md-5">
+            <label class="form-label small mb-1" for="{{ form.security_question_3.id_for_label }}">Question 3</label>
+            {{ form.security_question_3 }}
+          </div>
+          <div class="col-md-7">
+            <label class="form-label small mb-1" for="{{ form.security_answer_3.id_for_label }}">Answer 3</label>
+            {{ form.security_answer_3 }}
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-4">
+        <button type="submit" class="btn btn-primary">
+          <i class="bi bi-person-plus me-1"></i>Create vendor
+        </button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<script>
+// Keep the three security questions distinct in the dropdowns (mirrors signup).
+(function () {
+  const qs = [1,2,3].map(i => document.getElementById('security_question_' + i));
+  function sync() {
+    qs.forEach((el, idx) => {
+      if (!el) return;
+      const earlier = qs.slice(0, idx).map(e => e && e.value).filter(Boolean);
+      Array.from(el.options).forEach(opt => {
+        if (opt.value && earlier.indexOf(opt.value) !== -1 && opt.value !== el.value) {
+          opt.disabled = true;
+        } else {
+          opt.disabled = false;
+        }
+      });
+    });
+  }
+  qs.forEach(el => el && el.addEventListener('change', sync));
+  sync();
+})();
+</script>
+{% endblock %}

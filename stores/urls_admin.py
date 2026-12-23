@@ -9,6 +9,9 @@ admin_patterns = [
 	path('admin/business-owners/', admin_views.business_owners, name='admin_business_owners'),
 	path('admin/payouts/', admin_views.payouts_dashboard, name='admin_payouts'),
 	path('admin/stores/<slug:store_slug>/', admin_views.store_drilldown, name='admin_store'),
+    path('admin/stores/<slug:store_slug>/delete/', admin_views.store_delete, name='admin_store_delete'),
+    path('admin/stores/<slug:store_slug>/edit/', admin_views.store_edit, name='admin_store_edit'),
+    path('admin/vendors/new/', admin_views.create_vendor, name='admin_create_vendor'),
 	# One screen per kind of record. store_drilldown used to list all of these
 	# at once, truncated by a hard slice, so a reader could not tell a capped
 	# list from a complete one and could not reach past the cap. Detail routes
