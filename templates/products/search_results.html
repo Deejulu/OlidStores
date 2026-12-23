@@ -678,13 +678,19 @@
                         </div>
                         <div class="product-card-body">
                             <h5 class="product-card-title">
-                                <a href="/shop/{{ product.slug }}/">{{ product.name }}</a>
+                                <a href="{% url 'stores:shop_product_detail' product.store.slug product.slug %}">{{ product.name }}</a>
                             </h5>
                             <div class="product-card-price">₦{{ product.price|floatformat:2 }}</div>
                             <span class="product-card-category">
                                 <i class="bi bi-tag-fill"></i>
                                 {{ product.category.name|default:'General' }}
                             </span>
+                            {% if product.store %}
+                            <div class="product-card-shop">
+                                <i class="bi bi-shop"></i>
+                                <a href="{% url 'stores:shop_home' product.store.slug %}">{{ product.store.name }}</a>
+                            </div>
+                            {% endif %}
                         </div>
                     </div>
                     {% endfor %}

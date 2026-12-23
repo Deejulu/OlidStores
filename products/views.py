@@ -389,10 +389,13 @@ def test_products(request):
 
 def search(request):
 	query = request.GET.get('q', '').strip()
-	# Scoped to the platform's own shop, like the shop page this mirrors.
-	# Unscoped, a search for a term that matched nothing in the platform's
-	# catalogue fell through to a vendor's products and rendered them here.
-	products = _platform_published_products().select_related('category').prefetch_related('variants', 'images').annotate(
+	# Marketplace search: a term should match products from any opted-in shop,
+	# not just the platform's own catalogue. Eligibility (active shop, shop
+	# opted into the catalog, product not opted out/paused) is enforced once in
+	# stores/publication.catalog_published_products so the global search cannot
+	# advertise anything a customer could not actually buy.
+	from stores.publication import catalog_published_products
+	products = catalog_published_products().select_related('store', 'category').prefetch_related('variants', 'images').annotate(
 		avg_rating=Avg('reviews__rating'),
 		review_count=Count('reviews', distinct=True)
 	).distinct()
@@ -422,11 +425,15 @@ def search(request):
 	page = request.GET.get('page')
 	products_page = paginator.get_page(page)
 
-	# The filter sidebar is part of this page, so it is scoped with it: an
-	# unscoped list published every shop's category names here.
-	categories_with_products = _platform_categories().filter(
-		products__isnull=False,
-	).distinct()
+	# The filter sidebar reflects the categories actually present in the
+	# results (cross-shop), so a marketplace search offers the categories that
+	# matched rather than only the platform shop's taxonomy.
+	categories_with_products = (
+		Category.objects
+		.filter(pk__in=products.values('category_id'))
+		.annotate(product_count=Count('products', distinct=True))
+		.order_by('name')
+	)
 
 	context = {
 		'query': query,
