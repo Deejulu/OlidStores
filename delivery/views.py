@@ -586,9 +586,13 @@ def lgas_api(request):
             .order_by('lga')
             .values_list('lga', 'zone__name')
         )
-    else:
-        rows = None
+        lgas = [{'lga': lga, 'zone': zone} for lga, zone in rows]
+        if not lgas:
+            from delivery.data_nigeria import NIGERIA_STATES
+            lgas = [{'lga': lga, 'zone': None} for lga in NIGERIA_STATES.get(state, [])]
+        return JsonResponse({'state': state, 'lgas': lgas})
 
+    rows = None
     if rows is None:
         lgas = lgas_for_state(state)
     else:

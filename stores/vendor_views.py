@@ -1122,11 +1122,12 @@ def vendor_delivery_settings(request):
 			state__iexact=settings_obj.base_state
 		).order_by('lga').values_list('lga', flat=True)
 	)
-	cities = list(
-		DeliveryLocation.objects.filter(
-			state__iexact=settings_obj.base_state
-		).order_by('lga').values_list('lga', flat=True)
-	)
+	# Fall back to the static Nigeria state/LGA list when the live database
+	# has not been seeded with delivery locations, so the dropdowns are
+	# never empty for a known state.
+	if not lgas:
+		lgas = list(NIGERIA_STATES.get(settings_obj.base_state or '', []))
+	cities = list(lgas)
 	cms_base_towns = list(
 		Town.objects.filter(
 			city__state__iexact=settings_obj.base_state,
