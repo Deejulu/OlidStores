@@ -712,9 +712,10 @@
                         </div>
                         <div id="existing-shop-panel" class="alert alert-info mb-3" hidden>
                             <i class="bi bi-info-circle me-1"></i>
-                            Already have an account? You'll verify it (sign in + security questions), then we'll
-                            pre-fill a new-shop form from your existing shop so you can just change the name.
-                            <a href="{% url 'users:signup_existing' %}" class="fw-semibold">Continue</a>
+                            Already have an account? You'll be taken to a sign-in to
+                            <strong>prove your account identity</strong> (password + 3 security questions),
+                            then we'll pre-fill a new-shop form from your existing shop so you can just
+                            change the name and submit.
                         </div>
                         <div class="row">
                             <div class="col-12 mb-3">
@@ -1120,21 +1121,16 @@
                     // (to add another shop under the same account) instead of
                     // submitting a new signup with reused details.
                     const situationRadios = form.querySelectorAll('input[name="shop_situation"]');
-                    const situationSet = new Set(Array.from(situationRadios));
                     const existingPanel = document.getElementById('existing-shop-panel');
-                    const signupSubmit = document.getElementById('signup-submit-button');
                     function syncShopSituation() {
                         const chosen = form.querySelector('input[name="shop_situation"]:checked');
                         const isExisting = chosen && chosen.value === 'existing';
                         if (existingPanel) existingPanel.hidden = !isExisting;
                         if (isExisting) {
-                            if (signupSubmit) signupSubmit.disabled = true;
-                            vendorInputs.forEach(function(input) {
-                                if (!situationSet.has(input)) input.disabled = true;
-                            });
-                        } else if (signupSubmit) {
-                            signupSubmit.disabled = false;
-                            vendorInputs.forEach(function(input) { input.disabled = !isVendor; });
+                            // "Already have a shop" -> prove ownership via the
+                            // existing-vendor flow (sign in + security questions),
+                            // then create a linked new shop. Navigate immediately.
+                            window.location.href = "{% url 'users:signup_existing' %}";
                         }
                     }
                     situationRadios.forEach(function(r) { r.addEventListener('change', syncShopSituation); });
