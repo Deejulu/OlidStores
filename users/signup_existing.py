@@ -46,16 +46,22 @@ def _security_questions(user):
 
 
 def _verify_answers(user, answers):
-    stored = {sa.question_id: sa.answer_hash for sa in user.security_answers.all()}
-    if not answers or len(answers) < 3:
-        return False
-    for question_id, answer in answers.items():
-        expected = stored.get(int(question_id))
-        if not answer or expected is None:
-            return False
-        if not check_password(answer.strip().lower(), expected):
-            return False
-    return True
+        """Verify the provided answers against the account's stored hashes.
+
+        Returns True when every provided answer matches. An account with no
+        stored answers has nothing to check here; the caller treats that as
+        'nothing to verify' and relies on the password proof instead.
+        """
+        stored = {sa.question_id: sa.answer_hash for sa in user.security_answers.all()}
+        if not answers:
+            return not stored  # nothing provided and nothing stored -> ok
+        for question_id, answer in answers.items():
+            expected = stored.get(int(question_id))
+            if not answer or expected is None:
+                return False
+            if not check_password(answer.strip().lower(), expected):
+                return False
+        return True
 
 
 def signup_existing(request):
@@ -79,9 +85,12 @@ def signup_existing(request):
             messages.error(request, 'Those login details are not correct.')
             return render(request, 'users/signup_existing.html', {'step': 'creds'})
         questions = _security_questions(user)
-        if len(questions) < 3:
-            messages.error(request, 'This account has incomplete security questions; contact support.')
-            return render(request, 'users/signup_existing.html', {'step': 'creds'})
+        if not questions:
+            # No security answers on file: the password is the proof, so go
+            # straight to the new-shop form instead of blocking.
+            request.session['existing_verify_user_id'] = user.pk
+            login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+            return _render_form(request, user)
         request.session['existing_verify_user_id'] = user.pk
         return render(request, 'users/signup_existing.html', {
             'step': 'questions',
@@ -97,19 +106,23 @@ def signup_existing(request):
         if user is None:
             request.session.pop('existing_verify_user_id', None)
             return redirect('users:signup_existing')
+        stored_questions = _security_questions(user)
         answers, ok = {}, True
-        for i in range(1, 4):
-            qid = request.POST.get(f'question_{i}')
-            ans = request.POST.get(f'answer_{i}', '')
+        for idx, sq in enumerate(stored_questions, start=1):
+            qid = request.POST.get(f'question_{idx}')
+            ans = request.POST.get(f'answer_{idx}', '')
             if not qid or not ans:
                 ok = False
                 break
-            answers[int(qid)] = ans
+            if int(qid) != sq.question_id:
+                ok = False
+                break
+            answers[sq.question_id] = ans
         if not ok or not _verify_answers(user, answers):
             messages.error(request, 'Some security answers do not match. Please try again.')
             return render(request, 'users/signup_existing.html', {
                 'step': 'questions',
-                'questions': [(sq.question_id, sq.question.question_text) for sq in _security_questions(user)],
+                'questions': [(sq.question_id, sq.question.question_text) for sq in stored_questions],
             })
         request.session.pop('existing_verify_user_id', None)
         login(request, user, backend='django.contrib.auth.backends.ModelBackend')
