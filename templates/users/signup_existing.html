@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}Existing vendor – link a new shop{% endblock %}
+{% block content %}
+<style>
+  .ev{max-width:760px;margin:2rem auto;padding:0 1rem}
+  .ev-card{background:#fff;border:1px solid #e5e7eb;border-radius:16px;box-shadow:0 6px 20px rgba(0,0,0,.05);padding:1.5rem 1.4rem}
+  .ev-step-kicker{color:#b8860b;font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:.75rem}
+  .ev h2{margin:.25rem 0 1rem;font-weight:800}
+  .ev .muted{color:#6b7280}
+  .ev .field{margin-bottom:1rem}
+  .ev label{display:block;font-weight:600;font-size:.88rem;margin-bottom:.35rem}
+  .ev input[type=text],.ev input[type=email],.ev input[type=password],.ev select,.ev textarea{width:100%;padding:.7rem .85rem;border:1.5px solid #d1d5db;border-radius:10px;font-size:.95rem}
+  .ev input:focus,.ev select:focus,.ev textarea:focus{outline:none;border-color:#b8860b;box-shadow:0 0 0 3px rgba(184,134,11,.15)}
+  .ev .err{color:#b91c1c;font-size:.82rem;margin-top:.25rem}
+  .ev .btn-gold{background:linear-gradient(135deg,#b8860b,#cd7f32);color:#1a1206;font-weight:700;border:none;padding:.8rem 1.4rem;border-radius:12px}
+  .ev .btn-ghost{background:#fff;border:1.5px solid #d1d5db;padding:.8rem 1.4rem;border-radius:12px}
+  .ev .row2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+  @media (max-width:560px){.ev .row2{grid-template-columns:1fr}}
+</style>
+<div class="ev">
+  <div class="ev-card">
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert {% if message.tags %}alert-{{ message.tags }}{% else %}alert-info{% endif %}">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+
+    {% if step == 'creds' %}
+      <span class="ev-step-kicker">Step 1 of 2</span>
+      <h2>Log in to your existing account</h2>
+      <p class="muted">Enter the username, email, or phone for your existing Olid Stores account, then its password. This proves the shop you want to link is yours.</p>
+      <form method="post" action="{% url 'users:signup_existing' %}?step=verify">
+        {% csrf_token %}
+        <div class="field">
+          <label for="identifier">Username, email, or phone</label>
+          <input type="text" id="identifier" name="identifier" value="{{ identifier|default:'' }}" required autofocus>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" required>
+        </div>
+        <button class="btn-gold" type="submit">Continue</button>
+      </form>
+      <p class="muted small mt-3">New here? <a href="{% url 'users:signup' %}">Create a new vendor account</a>.</p>
+
+    {% elif step == 'questions' %}
+      <span class="ev-step-kicker">Step 2 of 2</span>
+      <h2>Confirm it's you</h2>
+      <p class="muted">Answer the three security questions on your existing account to confirm ownership.</p>
+      <form method="post" action="{% url 'users:signup_existing' %}?step=answers">
+        {% csrf_token %}
+        {% for qid, qtext in questions %}
+          <div class="field">
+            <label for="answer_{{ forloop.counter }}">{{ qtext }}</label>
+            <input type="text" id="answer_{{ forloop.counter }}" name="answer_{{ forloop.counter }}" required>
+            <input type="hidden" name="question_{{ forloop.counter }}" value="{{ qid }}">
+          </div>
+        {% endfor %}
+        <button class="btn-gold" type="submit">Confirm identity</button>
+      </form>
+      <p class="muted small mt-3"><a href="{% url 'users:signup_existing' %}">Back</a></p>
+
+    {% else %}
+      <span class="ev-step-kicker">New shop</span>
+      <h2>Create your new shop</h2>
+      <p class="muted">This is linked to your existing account (same username: <strong>{{ user.username }}</strong>). Change the shop name as needed; you can keep or update the other details.</p>
+      {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+      <form method="post" action="{% url 'users:signup_existing' %}?step=form">
+        {% csrf_token %}
+        <div class="field">
+          <label for="{{ form.name.id_for_label }}">Shop name *</label>
+          {{ form.name }}
+          {% if form.name.errors %}<div class="err">{{ form.name.errors }}</div>{% endif %}
+        </div>
+        <div class="field">
+          <label for="{{ form.tagline.id_for_label }}">Tagline</label>
+          {{ form.tagline }}
+        </div>
+        <div class="field">
+          <label for="{{ form.about.id_for_label }}">About your shop</label>
+          {{ form.about }}
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="{{ form.contact_email.id_for_label }}">Contact email *</label>
+            {{ form.contact_email }}
+          </div>
+          <div class="field">
+            <label for="{{ form.contact_phone.id_for_label }}">Contact phone</label>
+            {{ form.contact_phone }}
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="{{ form.bank_name.id_for_label }}">Bank name</label>
+            {{ form.bank_name }}
+          </div>
+          <div class="field">
+            <label for="{{ form.bank_code.id_for_label }}">Bank code</label>
+            {{ form.bank_code }}
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="{{ form.account_number.id_for_label }}">Account number</label>
+            {{ form.account_number }}
+          </div>
+          <div class="field">
+            <label for="{{ form.account_holder_name.id_for_label }}">Account holder name</label>
+            {{ form.account_holder_name }}
+          </div>
+        </div>
+        <div class="field">
+          <label for="{{ form.social_links_text.id_for_label }}">Social / website links (optional)</label>
+          {{ form.social_links_text }}
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="id_base_state">Delivery base state *</label>
+            <input type="text" id="id_base_state" name="base_state" required>
+          </div>
+          <div class="field">
+            <label for="id_base_lga">Delivery base L.G.A. *</label>
+            <input type="text" id="id_base_lga" name="base_lga" required>
+          </div>
+        </div>
+        <div class="field">
+          <label for="id_base_price">Base delivery price (₦) *</label>
+          <input type="number" id="id_base_price" name="base_price" min="0" step="0.01" required>
+        </div>
+        <div class="field">
+          <label style="font-weight:400">{{ form.terms_accepted }} I have read and agree to the <a href="{% url 'stores_vendor:application_terms' %}" target="_blank" rel="noopener">Vendor Terms of Service (v{{ terms_version }})</a>.</label>
+        </div>
+        {% if form.errors %}
+          <div class="alert alert-danger">Please correct the highlighted fields.</div>
+        {% endif %}
+        <button class="btn-gold" type="submit" name="action" value="submit">Submit new shop for review</button>
+        <button class="btn-ghost" type="submit" name="action" value="save_draft" style="margin-left:.5rem">Save draft</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

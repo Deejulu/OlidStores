@@ -105,13 +105,6 @@ management screen when they asked to see their shop.
         </div>
         {% endif %}
 
-        <div class="d-flex align-items-center gap-2 flex-wrap mb-3">
-          <a href="{% url 'stores_vendor:add_shop' %}" class="btn btn-sm btn-outline-primary">
-            <i class="bi bi-plus-lg me-1"></i>Add another shop
-          </a>
-          <span class="text-muted small">Create a second shop under this same account (same username).</span>
-        </div>
-
         <div class="shop-url-bar mb-4 d-flex align-items-center gap-2" style="background:#f8fafc;padding:.5rem;border-radius:8px;border:1px solid #e2e8f0;">
             <input type="text" readonly value="{{ request.scheme }}://{{ request.get_host }}{% url 'stores:shop_home' store.slug %}" class="form-control form-control-sm" id="vendorShopUrlInput">
             <button class="btn btn-sm btn-outline-secondary" onclick="navigator.clipboard.writeText(document.getElementById('vendorShopUrlInput').value);this.textContent='Copied!';setTimeout(()=>this.textContent='Copy',1500);">Copy</button>

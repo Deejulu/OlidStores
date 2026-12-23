@@ -1,6 +1,7 @@
 
 from django.urls import path
 from .views import test_users, UserLoginView, UserLogoutView, profile, customer_dashboard, order_history, wishlist_view, wishlist_add_view, wishlist_remove_view, activity_view, notifications_view, mark_notification_read, mark_all_notifications_read, feedback_view, CustomPasswordChangeView, addresses_view, address_edit_view, address_delete_view, chat_history, chat_conversation_detail, resolve_bank_account
+from .signup_existing import signup_existing
 from .views_verification import (
     signup as security_question_signup, credentials_download, credentials_download_file,
     account_recovery, recovery_success, set_new_password, email_recovery, verify_recovery_email, resend_recovery_email
@@ -29,6 +30,7 @@ urlpatterns = [
 	# explicit name: it previously shadowed the `signup` from .views, so which
 	# one served /signup/ depended on import order rather than intent.
 	path('signup/', security_question_signup, name='signup'),
+	path('signup/existing/', signup_existing, name='signup_existing'),
 	
 	# Credentials download
 	path('signup/credentials/', credentials_download, name='credentials_download'),

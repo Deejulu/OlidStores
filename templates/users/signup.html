@@ -712,10 +712,9 @@
                         </div>
                         <div id="existing-shop-panel" class="alert alert-info mb-3" hidden>
                             <i class="bi bi-info-circle me-1"></i>
-                            Already have an account? Log in to it, and you'll be able to
-                            <strong>Add another shop</strong> to create this new shop under the same account.
-                            You won't need to re-enter your details.
-                            <a href="{% url 'users:login' %}?next=/vendor/application/add-shop/" class="fw-semibold">Log in to add a shop</a>
+                            Already have an account? You'll verify it (sign in + security questions), then we'll
+                            pre-fill a new-shop form from your existing shop so you can just change the name.
+                            <a href="{% url 'users:signup_existing' %}" class="fw-semibold">Continue</a>
                         </div>
                         <div class="row">
                             <div class="col-12 mb-3">
@@ -1145,7 +1144,7 @@
                         const chosen = form.querySelector('input[name="shop_situation"]:checked');
                         if (chosen && chosen.value === 'existing') {
                             e.preventDefault();
-                            window.location.href = "{% url 'users:login' %}?next=/vendor/application/add-shop/";
+                            window.location.href = "{% url 'users:signup_existing' %}";
                         }
                     });
 
