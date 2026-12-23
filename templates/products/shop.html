@@ -2135,6 +2135,8 @@
 
     /* ── Product Card Enhancements ───────────────────────────────────── */
     .product-card {
+        content-visibility: auto;
+        contain-intrinsic-size: 320px 420px;
         position: relative;
         display: flex;
         flex-direction: column;
@@ -3010,10 +3012,11 @@
                     
                     <div class="product-image-container">
                         {% if product.primary_image %}
-                        <img src="{{ product.primary_image.url }}" 
-                             alt="{{ product.name }}" 
-                             class="product-image"
-                             loading="lazy">
+<img src="{{ product.primary_image.url }}" 
+                              alt="{{ product.name }}" 
+                              class="product-image"
+                              loading="lazy"
+                              decoding="async">
                         {% else %}
                         <div class="product-image-placeholder">
                             <span class="product-placeholder-mark">
