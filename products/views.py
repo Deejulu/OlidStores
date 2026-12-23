@@ -407,7 +407,15 @@ def search(request):
 	stock = request.GET.get('stock')
 	price = request.GET.get('price')
 	if category_slugs:
-		products = products.filter(category__slug__in=category_slugs)
+		# Categories are addressed by primary key so the same slug in two shops
+		# can't cross-filter; fall back to slug only if a value isn't a pk.
+		cat_query = Q()
+		for value in category_slugs:
+			if value.isdigit():
+				cat_query |= Q(category__pk=int(value))
+			else:
+				cat_query |= Q(category__slug=value)
+		products = products.filter(cat_query)
 	if stock == 'in':
 		products = products.filter(stock__gt=0)
 	elif stock == 'out':

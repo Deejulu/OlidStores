@@ -628,7 +628,7 @@
                             </a>
                             <div class="search-suggestions-header">Categories</div>
                             {% for category in search_categories %}
-                                <a href="{{ shop_url }}?category={{ category.slug|urlencode }}" class="search-suggestion-item">
+                                <a href="{% url 'products_search:search' %}?category={{ category.pk }}" class="search-suggestion-item">
                                     <i class="bi bi-tag"></i>
                                     <span>{{ category.name }}</span>
                                 </a>

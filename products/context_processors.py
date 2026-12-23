@@ -71,18 +71,21 @@ def categories_footer(request):
 def search_categories(request):
     # Deliberately NOT cached: the search dropdown is required to track live
     # categories, so it must always read current data.
-    # See products.tests.SearchViewTests.test_main_search_dropdown_tracks_live_categories.
-    # Scoped to the shop the visitor is in, so a shop's own customers only see
-    # that shop's categories offered in search.
-    store = _request_store(request)
-    shop = getattr(request, 'shop', None)
-    if shop is not None:
-        shop_url = reverse('stores:shop_home', args=[store.slug])
-    else:
-        shop_url = reverse('products:shop')
+    # Cross-shop: the search dropdown offers categories from every shop that is
+    # opted into the platform catalog, matching the marketplace /search/ and
+    # /catalog/ pages, so a visitor can browse any vendor's categories here.
+    # Categories are keyed by primary key in the dropdown links because category
+    # slugs are only unique per shop and could collide across vendors.
+    from stores.publication import catalog_published_products
+
+    category_ids = list(
+        catalog_published_products().values_list('category_id', flat=True).distinct()
+    )
+    categories = list(
+        Category.objects.filter(pk__in=category_ids).order_by('name')
+    )
     return {
-        'shop_url': shop_url,
-        'search_categories': list(
-            Category.objects.filter(store=store).order_by('name')
-        ),
+        'shop_url': reverse('products:shop'),
+        'search_categories': categories,
+        'search_categories_cross_shop': True,
     }
