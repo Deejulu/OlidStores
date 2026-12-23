@@ -10,6 +10,8 @@ This is a signup pattern (not a post-login menu). Steps held in the session:
 
 from decimal import Decimal
 
+import functools
+
 from django.contrib import messages
 from django.contrib.auth import authenticate, login
 from django.contrib.auth.hashers import check_password
@@ -64,6 +66,18 @@ def _verify_answers(user, answers):
         return True
 
 
+def _no_cache(view):
+    @functools.wraps(view)
+    def wrapper(request, *args, **kwargs):
+        response = view(request, *args, **kwargs)
+        if hasattr(response, 'headers'):
+            response['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+            response['Pragma'] = 'no-cache'
+        return response
+    return wrapper
+
+
+@_no_cache
 def signup_existing(request):
     if not vendor_mode_enabled():
         raise Http404('Vendor features are not enabled.')
