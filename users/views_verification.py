@@ -184,7 +184,7 @@ def signup(request):
         except Exception:
             banks = []
 
-    return render(request, 'users/signup.html', {
+    response = render(request, 'users/signup.html', {
         'form': form,
         'security_questions': security_questions,
         'delivery_lgas_json': json.dumps({
@@ -192,6 +192,11 @@ def signup(request):
         }),
         'banks': banks,
     })
+    # Never let a browser serve a stale signup page (it can otherwise show old
+    # field layout / old copy and confuse the new-shop vs existing flow).
+    response['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    response['Pragma'] = 'no-cache'
+    return response
 
 
 
