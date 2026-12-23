@@ -137,6 +137,7 @@ def signup_existing(request):
 def _render_form(request, user):
     existing = Store.objects.filter(owner=user).order_by('-created_at').first()
     form = VendorApplicationForm(request.POST or None, instance=Store())
+    prefill_base_state = prefill_base_lga = prefill_base_price = ''
     if request.method == 'POST':
         action = request.POST.get('action', 'submit')
         if form.is_valid():
