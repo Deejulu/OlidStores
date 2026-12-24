@@ -380,7 +380,7 @@ VENDOR_SEEDS = [
 		},
 		'terms': {'version': '1.1', 'days_ago': 158},
 		'age_days': 158,
-		'base': ('Lagos', 'Somolu', 'Yaba'),
+		'base': ('Lagos', 'Lagos Mainland', 'Yaba'),
 		'categories': {
 			'Body Care': [
 				('Raw African Black Soap, 250g', 'Uncut bar cured six weeks. Keep it dry between uses.', 2800, 40, 12, 'small'),
@@ -460,7 +460,7 @@ VENDOR_SEEDS = [
 		},
 		'terms': {'version': '1.2', 'days_ago': 311},
 		'age_days': 311,
-		'base': ('Delta', 'Warri South', 'Ekpan'),
+		'base': ('Delta', 'Uvwie', 'Ekpan'),
 		'suspension': {
 			'after_days': 26,
 			'note': (
@@ -548,7 +548,7 @@ VENDOR_SEEDS = [
 		# state of a shop sitting in the review queue.
 		'terms': None,
 		'age_days': 9,
-		'base': ('Enugu', 'Enugu East', 'Enugu'),
+		'base': ('Enugu', 'Enugu North', 'Enugu'),
 		'categories': {
 			'Cookware': [
 				('Stoneware Casserole Set with Lid', 'Serves six. Oven safe to 220 degrees.', 34000, 6, 2, 'large'),
@@ -625,7 +625,7 @@ VENDOR_SEEDS = [
         },
         'terms': {'version': '1.2', 'days_ago': 180},
         'age_days': 180,
-        'base': ('Ogun', 'Abeokuta', 'Abeokuta'),
+        'base': ('Ogun', 'Abeokuta South', 'Abeokuta'),
         'categories': {
             'Vegetables': [
                 ('Tomato Bulk, 5kg', 'Ripe red tomatoes, freshly harvested.', 1200, 45, 10, 'large'),
@@ -679,7 +679,7 @@ VENDOR_SEEDS = [
         'payout': None,
         'terms': {'version': '1.2', 'days_ago': 30},
         'age_days': 30,
-        'base': ('Lagos', 'Victoria Island', 'Victoria Island'),
+        'base': ('Lagos', 'Eti-Osa', 'Victoria Island'),
         'categories': {
             'Ready-to-Wear': [
                 ('Ankara Maxi Dress', 'Six yards, lined bodice.', 65000, 4, 2, 'large'),
@@ -725,7 +725,7 @@ VENDOR_SEEDS = [
         'payout': None,
         'terms': None,
         'age_days': 7,
-        'base': ('Abia', 'Umuahia', 'Umuahia'),
+        'base': ('Abia', 'Umuahia North', 'Umuahia'),
         'categories': {
             'Vegetables': [
                 ('Ugwu Leaves, 1kg', 'Tender ugwu, washed once.', 600, 50, 10, 'small'),
@@ -817,7 +817,7 @@ VENDOR_SEEDS = [
         'payout': None,
         'terms': None,
         'age_days': 1,
-        'base': ('Kano', 'Kano', 'Kano'),
+        'base': ('Kano', 'Kano Municipal', 'Kano'),
         'categories': {
             'Leather Goods': [
                 ('Handcrafted Belt', 'Genuine leather, hand-stitched.', 8500, 10, 3, 'medium'),
