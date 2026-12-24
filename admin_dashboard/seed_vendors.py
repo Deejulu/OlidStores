@@ -380,7 +380,7 @@ VENDOR_SEEDS = [
 		},
 		'terms': {'version': '1.1', 'days_ago': 158},
 		'age_days': 158,
-		'base': ('Lagos', 'Lagos Mainland', 'Yaba'),
+		'base': ('Delta', 'Uvwie', 'Effurun'),
 		'categories': {
 			'Body Care': [
 				('Raw African Black Soap, 250g', 'Uncut bar cured six weeks. Keep it dry between uses.', 2800, 40, 12, 'small'),
