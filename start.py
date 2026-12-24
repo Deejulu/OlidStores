@@ -24,6 +24,12 @@ try:
             ALTER TABLE stores_store
             ADD COLUMN IF NOT EXISTS onboarding_tour_completed boolean NOT NULL DEFAULT false;
         """)
+        # Safety net: keep sample vendor base locations aligned (idempotent).
+        cursor.execute("""
+            UPDATE delivery_storedeliverysettings
+            SET base_state = 'Delta', base_lga = 'Uvwie', base_city = 'Effurun'
+            WHERE store_id = (SELECT id FROM stores_store WHERE slug = 'sample-ojota-naturals' LIMIT 1);
+        """)
     print("[start] critical store columns ensured", flush=True)
 except Exception as exc:
     print(f"[start] critical column check failed (continuing): {exc}", flush=True)
