@@ -503,7 +503,11 @@
                     lgaSel.disabled = false;
                     return;
                 }
-                const staticLgas = (DELIVERY_LGAS && DELIVERY_LGAS[state]) ? DELIVERY_LGAS[state] : null;
+                let staticLgas = (DELIVERY_LGAS && DELIVERY_LGAS[state]) ? DELIVERY_LGAS[state] : null;
+                if (!staticLgas && DELIVERY_LGAS && state) {
+                    const key = Object.keys(DELIVERY_LGAS).find(k => k.toLowerCase() === state.toLowerCase());
+                    if (key) staticLgas = DELIVERY_LGAS[key];
+                }
                 if (staticLgas && staticLgas.length) {
                     lgaSel.innerHTML = '<option value="">Select LGA (optional)</option>';
                     staticLgas.forEach(function (lga) {
