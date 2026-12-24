@@ -392,7 +392,11 @@ class UserLoginView(LoginView):
 	def form_valid(self, form):
 		response = super().form_valid(form)
 		try:
-			from stores.models import Store, StoreStatus
+			from django.shortcuts import redirect as _redirect
+			from stores.models import Store, StoreMembership, StoreStatus
+			if StoreMembership.objects.filter(user=self.request.user).count() > 1:
+				# Multiple shops: let the vendor choose which one to enter first.
+				return _redirect('stores_vendor:chooser')
 			draft = Store.objects.filter(owner=self.request.user, status=StoreStatus.DRAFT).order_by('-created_at').first()
 			if draft:
 				self.request.session['show_draft_vendor_popup'] = draft.name

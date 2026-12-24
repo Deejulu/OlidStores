@@ -16,6 +16,7 @@ urlpatterns = [
     path('application/add-shop/', onboarding_views.vendor_add_shop, name='add_shop'),
     path('application/terms/', onboarding_views.vendor_terms, name='application_terms'),
     path('draft-popup/dismiss/', vendor_views.dismiss_draft_popup, name='dismiss_draft_popup'),
+    path('chooser/', vendor_views.shop_chooser, name='chooser'),
     path('', vendor_views.vendor_home, name='home'),
 path('notifications/', vendor_views.vendor_notifications, name='notifications'),
     # The owner's own storefront, whatever the shop's status. No shop slug in the

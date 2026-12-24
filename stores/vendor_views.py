@@ -28,7 +28,7 @@ from .ledger import (
 	ledger_lines_for_store,
 	store_earning_orders,
 )
-from .models import Store, StoreStatus
+from .models import Store, StoreMembership, StoreStatus
 from .scopes import (
 	VendorModeOff,
 	VendorScopeError,
@@ -51,6 +51,28 @@ def vendor_only(view_func):
 
 
 @login_required
+@login_required
+def shop_chooser(request):
+	"""Pick which of the signed-in vendor's shops to enter.
+
+	After login a vendor with more than one shop is sent here first so they
+	choose the shop to work in, instead of being dropped into an arbitrary
+	single shop. Each entry links to that shop's dashboard (?store=<id>).
+	"""
+	shops = (
+		StoreMembership.objects
+		.filter(user=request.user)
+		.select_related('store')
+		.order_by('store__created_at')
+	)
+	if not shops.exists():
+		messages.info(request, 'You do not have a shop yet.')
+		return redirect('users:profile')
+	if shops.count() == 1:
+		return redirect('stores_vendor:home')
+	return render(request, 'stores/vendor/shop_chooser.html', {'shops': shops})
+
+
 def vendor_home(request):
 	"""Landing page: the five analytics numbers, nothing more.
 
@@ -69,7 +91,10 @@ def vendor_home(request):
 	if not vendor_mode_enabled():
 		raise VendorModeOff('Vendor features are not enabled.')
 
-	store = vendor_store_for(request.user)
+	# Optional: open a specific one of the vendor's shops (from the chooser).
+	# A shop the user is not a member of is ignored and falls back to their shop.
+	requested_store_id = request.GET.get('store') or request.GET.get('store_id')
+	store = vendor_store_for(request.user, int(requested_store_id) if requested_store_id else None)
 	if store is None:
 		if not request.user.is_superuser:
 			# Not a vendor and not an operator: this is not their page, and a 404

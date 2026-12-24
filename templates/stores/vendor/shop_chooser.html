@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Choose your shop{% endblock %}
+{% block content %}
+<style>
+  .sc{max-width:680px;margin:3rem auto;padding:0 1rem}
+  .sc-card{background:#fff;border:1px solid #e5e7eb;border-radius:16px;box-shadow:0 6px 20px rgba(0,0,0,.05);padding:1.5rem 1.4rem}
+  .sc-item{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 1.1rem;border:1.5px solid #e5e7eb;border-radius:14px;margin-bottom:.75rem;text-decoration:none;color:inherit;transition:border-color .15s,box-shadow .15s}
+  .sc-item:hover{border-color:#d4a017;box-shadow:0 4px 14px rgba(0,0,0,.07)}
+  .sc-name{font-weight:800;font-size:1.05rem}
+  .sc-meta{font-size:.85rem;color:#6b7280;margin-top:.15rem}
+  .sc-badge{font-size:.75rem;font-weight:700;padding:.2rem .6rem;border-radius:999px;background:#f1f5f9;color:#475569}
+  .sc-badge.draft{background:#fef3c7;color:#92400e}
+  .sc-badge.active{background:#dcfce7;color:#166534}
+  .sc-badge.submitted{background:#e0e7ff;color:#3730a3}
+</style>
+<div class="sc">
+  <div class="sc-card">
+    <span style="color:#b8860b;font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:.75rem">Your shops</span>
+    <h2 style="margin:.4rem 0 1.25rem;font-weight:800;">Choose a shop to enter</h2>
+    <p class="muted" style="color:#6b7280;margin-top:-.5rem 1rem 1rem">
+      You have {{ shops|length }} shops. Pick the one you want to work in.
+    </p>
+    {% for m in shops %}
+      {% with s=m.store %}
+        <a class="sc-item" href="{% url 'stores_vendor:home' %}?store={{ s.id }}">
+          <div>
+            <div class="sc-name">{{ s.name }}</div>
+            <div class="sc-meta">/{{ s.slug }}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:.75rem;">
+            <span class="sc-badge {{ s.status|lower }}">{{ s.get_status_display }}</span>
+            <span style="color:#b8860b;font-weight:700;">Enter &rarr;</span>
+          </div>
+        </a>
+      {% endwith %}
+    {% endfor %}
+    <p style="margin-top:1rem"><a href="{% url 'users:profile' %}" style="color:#6b7280;font-size:.9rem">&larr; Back to profile</a></p>
+  </div>
+</div>
+{% endblock %}
