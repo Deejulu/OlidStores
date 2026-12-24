@@ -466,6 +466,7 @@
             const paystackBtn = document.getElementById('paystack-btn');
 
             // Zone-based delivery: State -> LGA -> calculated price
+            const DELIVERY_LGAS = {{ delivery_lgas_json|safe }};
             const stateSel = document.getElementById('delivery_state');
             const lgaSel = document.getElementById('delivery_lga');
             const townSel = document.getElementById('delivery_town');
@@ -497,12 +498,25 @@
 
             async function loadLGAs(state, keepLga) {
                 lgaSel.disabled = true;
-                lgaSel.innerHTML = '<option value="">Loading...</option>';
                 if (!state) {
                     lgaSel.innerHTML = '<option value="">Select LGA (optional)</option>';
                     lgaSel.disabled = false;
                     return;
                 }
+                const staticLgas = (DELIVERY_LGAS && DELIVERY_LGAS[state]) ? DELIVERY_LGAS[state] : null;
+                if (staticLgas && staticLgas.length) {
+                    lgaSel.innerHTML = '<option value="">Select LGA (optional)</option>';
+                    staticLgas.forEach(function (lga) {
+                        const opt = document.createElement('option');
+                        opt.value = lga;
+                        opt.textContent = lga;
+                        lgaSel.appendChild(opt);
+                    });
+                    lgaSel.disabled = false;
+                    if (keepLga) lgaSel.value = keepLga;
+                    return;
+                }
+                lgaSel.innerHTML = '<option value="">Loading...</option>';
                 try {
                     const lgaRes = await fetch(`/delivery/lgas/?state=${encodeURIComponent(state)}`);
                     const lgaData = await lgaRes.json();
@@ -524,29 +538,36 @@
             async function loadTowns(state, lga, keepTown) {
                 if (!townSel) return;
                 townSel.disabled = true;
-                townSel.innerHTML = '<option value="">Loading...</option>';
                 if (!state || !lga) {
                     townSel.innerHTML = '<option value="">Select town (optional)</option>';
                     townSel.disabled = false;
                     return;
                 }
+                townSel.innerHTML = '<option value="">Select town (optional)</option>';
+                const fallbackOpt = document.createElement('option');
+                fallbackOpt.value = lga;
+                fallbackOpt.textContent = lga;
+                townSel.appendChild(fallbackOpt);
+                townSel.disabled = false;
                 try {
                     const params = new URLSearchParams({state, lga});
                     const res = await fetch(`/delivery/towns/by-lga/?${params.toString()}`);
                     const data = await res.json();
-                    townSel.innerHTML = '<option value="">Select town (optional)</option>';
-                    (data.towns || []).forEach(item => {
-                        const opt = document.createElement('option');
-                        opt.value = item;
-                        opt.textContent = item;
-                        townSel.appendChild(opt);
-                    });
-                    townSel.disabled = false;
+                    const towns = (data.towns || []);
+                    if (towns.length) {
+                        townSel.innerHTML = '<option value="">Select town (optional)</option>';
+                        towns.forEach(item => {
+                            const opt = document.createElement('option');
+                            opt.value = item;
+                            opt.textContent = item;
+                            townSel.appendChild(opt);
+                        });
+                    }
                     if (keepTown) townSel.value = keepTown;
                 } catch (err) {
-                    townSel.innerHTML = '<option value="">Could not load towns</option>';
-                    townSel.disabled = false;
+                    // Keep the LGA fallback option.
                 }
+            }
             }
 
             async function priceDelivery() {

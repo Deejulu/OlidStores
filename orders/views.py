@@ -465,6 +465,7 @@ def checkout_view(request):
 	'delivery_state': request.POST.get('delivery_state', '') if request.method == 'POST' else '',
 	'delivery_lga': request.POST.get('delivery_lga', '') if request.method == 'POST' else '',
 	'delivery_lgas': lgas_for_state(request.POST.get('delivery_state', ''), checkout_store) if request.method == 'POST' else [],
+	'delivery_lgas_json': __import__('json').dumps(__import__('delivery.data_nigeria',fromlist=['NIGERIA_STATES']).NIGERIA_STATES),
 	'delivery_town': request.POST.get('delivery_town', '') if request.method == 'POST' else '',
 	'cart_size': largest_size_in_cart(items) if items else 'medium',
 		'delivery_base_price': checkout_delivery_settings(checkout_store)[0].base_price,
