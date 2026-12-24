@@ -193,7 +193,7 @@
                                             <div class="col-6"><i class="bi bi-cash-coin me-1"></i>Base price: <strong id="dz-base" class="text-body">—</strong></div>
                                             <div class="col-6"><i class="bi bi-arrow-up-right me-1"></i>Zone multiplier: <strong id="dz-mult" class="text-body">—</strong></div>
                                         </div>
-                                        <p class="ck-delivery-note small text-muted mb-0 mt-2">
+                                        <p id="dz-delivery-note" class="ck-delivery-note small text-muted mb-0 mt-2">
                                             <i class="bi bi-info-circle me-1"></i>
                                             Price = base price × size multiplier × distance zone multiplier, rounded to the nearest step. Nearer customers pay less.
                                         </p>
@@ -620,6 +620,36 @@
                     const distEl = document.getElementById('dz-distance');
                     const baseEl = document.getElementById('dz-base');
                     const multEl = document.getElementById('dz-mult');
+                    const deliveryNoteEl = document.getElementById('dz-delivery-note');
+                    const explainEl = document.querySelector('.ck-delivery-explain');
+                    const vendorEntries = data.per_store ? Object.values(data.per_store) : [];
+                    const oldBreakdown = document.getElementById('dz-vendor-breakdown');
+                    if (oldBreakdown) oldBreakdown.remove();
+                    if (explainEl && vendorEntries.length > 1) {
+                        const vendorBreakdown = document.createElement('div');
+                        vendorBreakdown.id = 'dz-vendor-breakdown';
+                        vendorBreakdown.className = 'ck-vendor-breakdown';
+                        const heading = document.createElement('div');
+                        heading.className = 'ck-vendor-breakdown-title';
+                        heading.textContent = 'Delivery by shop';
+                        vendorBreakdown.appendChild(heading);
+                        vendorEntries.forEach(function(info) {
+                            const row = document.createElement('div');
+                            row.className = 'ck-vendor-breakdown-row';
+                            const name = document.createElement('span');
+                            name.textContent = info.store_name || 'Shop';
+                            const amount = document.createElement('strong');
+                            amount.textContent = formatNaira(info.amount);
+                            row.append(name, amount);
+                            vendorBreakdown.appendChild(row);
+                        });
+                        explainEl.insertBefore(vendorBreakdown, deliveryNoteEl);
+                    }
+                    if (deliveryNoteEl) {
+                        deliveryNoteEl.innerHTML = vendorEntries.length > 1
+                            ? '<i class="bi bi-info-circle me-1"></i>Your cart includes multiple shops. Each shop calculates delivery separately, then the fees are added together.'
+                            : '<i class="bi bi-info-circle me-1"></i>Price = delivery base × size rate × distance rate, rounded to the shop\'s pricing step. The largest item size in your cart sets the size rate.';
+                    }
                     if (sizeEl) sizeEl.textContent = (data.size || '—').charAt(0).toUpperCase() + (data.size || '').slice(1);
                     if (distEl) distEl.textContent = data.distance_km ? `${data.distance_km} km` : '—';
                     if (baseEl) baseEl.textContent = data.base_price ? formatNaira(data.base_price) : '—';
