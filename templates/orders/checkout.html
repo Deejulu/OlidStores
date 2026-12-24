@@ -508,9 +508,9 @@
                     const key = Object.keys(DELIVERY_LGAS).find(k => k.toLowerCase() === state.toLowerCase());
                     if (key) staticLgas = DELIVERY_LGAS[key];
                 }
-                if (staticLgas && staticLgas.length) {
+                if (staticLgas && typeof staticLgas === 'object') {
                     lgaSel.innerHTML = '<option value="">Select LGA (optional)</option>';
-                    staticLgas.forEach(function (lga) {
+                    Object.keys(staticLgas).forEach(function (lga) {
                         const opt = document.createElement('option');
                         opt.value = lga;
                         opt.textContent = lga;
