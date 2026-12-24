@@ -129,8 +129,20 @@
           </div>
         </div>
         <div class="field">
-          <label for="id_base_price">Base delivery price (₦) *</label>
+          <label for="id_base_city">Delivery base town / area (optional)</label>
+          <input type="text" id="id_base_city" name="base_city" value="{{ prefill_base_city|default:'' }}">
+        </div>
+        <div class="field">
+          <label for="id_base_price">Base delivery price - Small (₦) *</label>
           <input type="number" id="id_base_price" name="base_price" min="0" step="0.01" required value="{{ prefill_base_price|default:'' }}">
+        </div>
+        <div class="field">
+          <label for="id_base_price_medium">Base delivery price - Medium (₦)</label>
+          <input type="number" id="id_base_price_medium" name="base_price_medium" min="0" step="0.01" value="{{ prefill_base_price_medium|default:'' }}">
+        </div>
+        <div class="field">
+          <label for="id_base_price_large">Base delivery price - Large (₦)</label>
+          <input type="number" id="id_base_price_large" name="base_price_large" min="0" step="0.01" value="{{ prefill_base_price_large|default:'' }}">
         </div>
         <div class="field">
           <label style="font-weight:400">{{ form.terms_accepted }} I have read and agree to the <a href="{% url 'stores_vendor:application_terms' %}" target="_blank" rel="noopener">Vendor Terms of Service (v{{ terms_version }})</a>.</label>

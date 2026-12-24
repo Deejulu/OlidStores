@@ -151,7 +151,7 @@ def signup_existing(request):
 def _render_form(request, user):
     existing = Store.objects.filter(owner=user).order_by('-created_at').first()
     form = VendorApplicationForm(request.POST or None, instance=Store())
-    prefill_base_state = prefill_base_lga = prefill_base_price = ''
+    prefill_base_state = prefill_base_lga = prefill_base_city = prefill_base_price = prefill_base_price_medium = prefill_base_price_large = ''
     if request.method == 'POST':
         action = request.POST.get('action', 'submit')
         if form.is_valid():
@@ -179,6 +179,14 @@ def _render_form(request, user):
                     ds.base_price = Decimal(request.POST.get('base_price') or '0')
                 except Exception:
                     ds.base_price = Decimal('0')
+                try:
+                    ds.base_price_medium = Decimal(request.POST.get('base_price_medium') or '0')
+                except Exception:
+                    ds.base_price_medium = Decimal('0')
+                try:
+                    ds.base_price_large = Decimal(request.POST.get('base_price_large') or '0')
+                except Exception:
+                    ds.base_price_large = Decimal('0')
                 ds.save()
                 from delivery.distance import reassign_bands_from_base
                 reassign_bands_from_base(store)
@@ -219,7 +227,10 @@ def _render_form(request, user):
                 if ds:
                     prefill_base_state = ds.base_state or ''
                     prefill_base_lga = ds.base_lga or ''
+                    prefill_base_city = ds.base_city or ''
                     prefill_base_price = ds.base_price or ''
+                    prefill_base_price_medium = ds.base_price_medium or ''
+                    prefill_base_price_large = ds.base_price_large or ''
             except Exception:
                 pass
         else:
@@ -263,5 +274,8 @@ def _render_form(request, user):
         'delivery_missing': delivery_missing,
         'prefill_base_state': prefill_base_state,
         'prefill_base_lga': prefill_base_lga,
+        'prefill_base_city': prefill_base_city,
         'prefill_base_price': prefill_base_price,
+        'prefill_base_price_medium': prefill_base_price_medium,
+        'prefill_base_price_large': prefill_base_price_large,
     })
