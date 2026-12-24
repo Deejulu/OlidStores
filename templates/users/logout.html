@@ -23,7 +23,10 @@
         padding: clamp(1rem, 3vw, 2.5rem);
         display: flex;
         align-items: center;
-        background: #ffffff;
+        background:
+            radial-gradient(ellipse 900px 500px at 10% -10%, rgba(212,160,23,.18), transparent 60%),
+            radial-gradient(ellipse 700px 500px at 90% 100%, rgba(193,90,60,.14), transparent 60%),
+            linear-gradient(180deg, #f6f1e8 0%, #efe6d7 100%);
     }
     .au-shell {
         width: 100%;
@@ -37,27 +40,26 @@
         box-shadow: var(--au-shadow);
         border: 1px solid rgba(255,255,255,.7);
     }
-    .au-panel {
+.au-panel {
         position: relative;
         padding: clamp(2rem, 4vw, 3rem);
         background:
             linear-gradient(165deg, rgba(20,12,6,.72) 0%, rgba(43,26,18,.62) 45%, rgba(20,12,6,.78) 100%),
             url('{% static "images/hero/login-hero.svg" %}') center/cover no-repeat;
-        color: #fbf6ee;
+        color: #ffffff;
         display: flex;
         flex-direction: column;
         justify-content: flex-end;
         min-height: 520px;
     }
-    .au-panel-inner { position: relative; z-index: 1; }
     .au-kicker {
         display: inline-flex; align-items: center; gap: .5rem;
         font-size: .74rem; font-weight: 800; letter-spacing: .14em;
-        text-transform: uppercase; color: #f0d78a; margin-bottom: 1rem;
+        text-transform: uppercase; color: #ffe08a; margin-bottom: 1rem;
     }
     .au-kicker::before { content: ''; width: 28px; height: 2px; background: #d4a017; border-radius: 2px; }
-    .au-panel h2 { font-size: clamp(1.9rem, 4vw, 2.8rem); line-height: 1.1; font-weight: 800; margin: 0 0 .9rem; letter-spacing: -.02em; }
-    .au-panel p { margin: 0; color: rgba(251,246,238,.84); line-height: 1.75; max-width: 380px; }
+    .au-panel h2 { font-size: clamp(1.9rem, 4vw, 2.8rem); line-height: 1.1; font-weight: 800; margin: 0 0 .9rem; letter-spacing: -.02em; color: #ffffff; }
+    .au-panel p { margin: 0; color: rgba(255,255,255,.92); line-height: 1.75; max-width: 380px; }
     .au-form-wrap { padding: clamp(2rem, 4vw, 3.25rem); display: flex; flex-direction: column; justify-content: center; background: var(--au-cream); }
     .au-status {
         width: 64px; height: 64px; border-radius: 20px;
