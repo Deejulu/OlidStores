@@ -347,9 +347,20 @@ def resolve_bank_account(request):
         return JsonResponse({'ok': False, 'error': 'Select a bank first.'}, status=400)
     try:
         from paystack.client import PaystackClient
+        from paystack.errors import ConfigurationError, TransportError
         secret = (getattr(django_settings, 'PAYSTACK_SECRET_KEY', None) or getattr(django_settings, 'PAYSTACK_SECRET', None) or '').strip()
         client = PaystackClient(secret_key=secret)
-        ok, account_name, reason = client.verify_bank_account(account_number, bank_code)
+        try:
+            ok, account_name, reason = client.verify_bank_account(account_number, bank_code)
+        except TransportError:
+            # A brief network failure should not leave the resolver stuck on a
+            # stale result. Retry once, while still keeping the lookup optional.
+            ok, account_name, reason = client.verify_bank_account(account_number, bank_code)
+    except ConfigurationError:
+        return JsonResponse({
+            'ok': False,
+            'error': 'Bank verification is not configured right now. Enter the account holder name manually.',
+        }, status=200)
     except Exception as exc:
         logger.warning(
             'resolve_bank_account exception bank_code=%s account_number=****%s: %s',
@@ -358,7 +369,7 @@ def resolve_bank_account(request):
             exc,
             exc_info=True,
         )
-        return JsonResponse({'ok': False, 'error': 'Could not verify account right now. You can still enter the name manually.'}, status=200)
+        return JsonResponse({'ok': False, 'error': 'Paystack could not verify this account right now. Check the bank and account number, or enter the account holder name manually.'}, status=200)
     if not ok:
         logger.info(
             'resolve_bank_account failed bank_code=%s account_number=****%s reason=%s',
@@ -394,6 +405,12 @@ class UserLoginView(LoginView):
 		try:
 			from django.shortcuts import redirect as _redirect
 			from stores.models import Store, StoreMembership, StoreStatus
+			from stores.payouts import ensure_owner_membership
+			# Repair memberships for shops created before pending shops were
+			# allowed into the vendor dashboard. This also makes the chooser
+			# reliable for existing accounts with an orphaned second shop.
+			for owned_store in Store.objects.filter(owner=self.request.user):
+				ensure_owner_membership(owned_store)
 			if StoreMembership.objects.filter(user=self.request.user).count() > 1:
 				# Multiple shops: let the vendor choose which one to enter first.
 				return _redirect('stores_vendor:chooser')

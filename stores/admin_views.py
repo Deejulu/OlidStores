@@ -747,53 +747,44 @@ def store_delete(request, store_slug):
 				f'referenced. Use "Hard delete" if you want to remove everything.',
 			)
 			return redirect('stores_admin:admin_store', store_slug)
-		try:
-			owner.delete()
-		except Exception:
-			messages.warning(
-				request,
-				f'The shop "{store_name}" was deleted, but the owner account could not be '
-				f'fully removed because it is still referenced elsewhere.',
-			)
+		other_store_exists = Store.objects.filter(owner=owner).exists()
+		if not other_store_exists and not StoreMembership.objects.filter(user=owner).exists():
+			try:
+				owner.delete()
+			except Exception:
+				messages.warning(
+					request,
+					f'The shop "{store_name}" was deleted, but the owner account could not be '
+					f'fully removed because it is still referenced elsewhere.',
+				)
+			else:
+				messages.success(request, f'Vendor shop "{store_name}" and its owner account were deleted.')
 		else:
-			messages.success(request, f'Vendor shop "{store_name}" and its owner account were deleted.')
+			messages.success(request, f'Vendor shop "{store_name}" was deleted; the shared owner account was retained.')
 		return redirect('stores_admin:admin_business_owners')
 
 	# Hard delete: remove the shop and every commercial/audit record attached to
 	# it, then the owner account, so their email and bank account become reusable.
-	# Ledger entries (StoreAdjustment) are append-only and their store/order/actor
-	# links are PROTECT, so the ORM refuses to delete them; an explicit hard
-	# delete intentionally bypasses that by removing rows directly at SQL level,
-	# in dependency order. For test/administrative cleanup only. Cannot be undone.
-	from django.db import connection
-	from django.db import transaction as db_transaction
-
-	store_id = store.pk
-	user_id = owner.pk
+	# Ledger and payment records use PROTECT relations, so remove those records
+	# explicitly in dependency order. Keep this database-independent: production
+	# may use PostgreSQL while local development commonly uses SQLite.
+	other_store_exists = Store.objects.filter(owner=owner).exclude(pk=store.pk).exists()
+	other_membership_exists = StoreMembership.objects.filter(user=owner).exclude(store=store).exists()
 	try:
-		with db_transaction.atomic():
-			with connection.constraint_checks_disabled():
-				cur = connection.cursor()
-				# Delete in dependency order; constraint checks are disabled
-				# so PROTECT FKs won't block us. We clean the known related tables
-				# first, then remove the store and user.
-				cur.execute("DELETE FROM orders_orderitem WHERE order_id IN (SELECT id FROM orders_order WHERE store_id = %s)", [store_id])
-				cur.execute("DELETE FROM orders_order WHERE store_id = %s", [store_id])
-				cur.execute("DELETE FROM orders_paymenttransaction WHERE store_id = %s", [store_id])
-				cur.execute("DELETE FROM stores_refund WHERE store_id = %s", [store_id])
-				cur.execute("DELETE FROM stores_vendormessage WHERE conversation_id IN (SELECT id FROM stores_vendorconversation WHERE store_id = %s)", [store_id])
-				cur.execute("DELETE FROM stores_vendorconversation WHERE store_id = %s", [store_id])
-				cur.execute("DELETE FROM stores_storeadjustment WHERE store_id = %s", [store_id])
-				cur.execute("DELETE FROM stores_payout WHERE store_id = %s", [store_id])
-				cur.execute("DELETE FROM delivery_storelocationband WHERE store_id = %s", [store_id])
-				cur.execute("DELETE FROM delivery_storedeliveryband WHERE store_id = %s", [store_id])
-				cur.execute("DELETE FROM delivery_storedeliverystate WHERE store_id = %s", [store_id])
-				cur.execute("DELETE FROM delivery_storetowndelivery WHERE store_id = %s", [store_id])
-				cur.execute("DELETE FROM delivery_storedeliverysettings WHERE store_id = %s", [store_id])
-				cur.execute("DELETE FROM stores_storemembership WHERE store_id = %s", [store_id])
-				cur.execute("DELETE FROM stores_storestatusevent WHERE store_id = %s", [store_id])
-				cur.execute("DELETE FROM stores_store WHERE id = %s", [store_id])
-				cur.execute("DELETE FROM users_customuser WHERE id = %s", [user_id])
+		with transaction.atomic():
+			# These relations protect the store and must be removed first.
+			StoreAdjustment.objects.filter(store=store).delete()
+			Refund.objects.filter(store=store).delete()
+			Payout.objects.filter(store=store).delete()
+			PaymentTransaction.objects.filter(store=store).delete()
+			VendorConversation.objects.filter(store=store).delete()
+			Order.objects.filter(store=store).delete()
+			# Store.delete() then cascades products, carts, delivery settings/bands,
+			# memberships, status events, and showcase rows, while SET_NULL chat
+			# references safely lose their store.
+			store.delete()
+			if not other_store_exists and not other_membership_exists:
+				owner.delete()
 	except Exception as exc:
 		messages.error(
 			request,
@@ -801,7 +792,10 @@ def store_delete(request, store_slug):
 		)
 		return redirect('stores_admin:admin_store', store_slug)
 
-	# Hard delete already removed the owner account via SQL above.
+	if other_store_exists or other_membership_exists:
+		messages.success(request, f'Shop "{store_name}" and all attached records were permanently deleted. The shared owner account was retained.')
+	else:
+		messages.success(request, f'Shop "{store_name}", its attached records, and its owner account were permanently deleted.')
 	return redirect('stores_admin:admin_business_owners')
 
 
@@ -914,6 +908,8 @@ def create_vendor(request):
 			delivery_settings.base_lga = form.cleaned_data['base_lga']
 			delivery_settings.base_city = (form.cleaned_data.get('base_city') or '').strip()
 			delivery_settings.base_price = form.cleaned_data['base_price']
+			delivery_settings.base_price_medium = form.cleaned_data.get('base_price_medium')
+			delivery_settings.base_price_large = form.cleaned_data.get('base_price_large')
 			delivery_settings.save()
 			reassign_bands_from_base(store)
 

@@ -43,6 +43,38 @@ class VendorApplicationForm(forms.ModelForm):
 		label='Social links',
 		help_text='Enter comma-separated links such as instagram=https://example.com/shop.',
 	)
+	# Delivery base fields - same as the public signup form so the two forms
+	# stay identical.
+	base_state = forms.ChoiceField(
+		choices=[('', 'Select state')], required=False, label='Base state',
+		widget=forms.Select(attrs={'class': 'form-control form-control-lg'}),
+	)
+	base_lga = forms.ChoiceField(
+		choices=[('', 'Select L.G.A.')], required=False, label='Base L.G.A.',
+		widget=forms.Select(attrs={'class': 'form-control form-control-lg'}),
+	)
+	base_city = forms.ChoiceField(
+		choices=[('', 'Select town (optional)')], required=False, label='Base town / area',
+		widget=forms.Select(attrs={'class': 'form-control form-control-lg'}),
+	)
+	base_price = forms.DecimalField(
+		max_digits=10, decimal_places=2, min_value=0, required=False,
+		label='Base delivery price', widget=forms.NumberInput(attrs={
+			'class': 'form-control form-control-lg', 'placeholder': ' ', 'step': '1', 'min': '0',
+		}),
+	)
+	base_price_medium = forms.DecimalField(
+		max_digits=10, decimal_places=2, min_value=0, required=False,
+		label='Base delivery price (Medium)', widget=forms.NumberInput(attrs={
+			'class': 'form-control form-control-lg', 'placeholder': ' ', 'step': '1', 'min': '0',
+		}),
+	)
+	base_price_large = forms.DecimalField(
+		max_digits=10, decimal_places=2, min_value=0, required=False,
+		label='Base delivery price (Large)', widget=forms.NumberInput(attrs={
+			'class': 'form-control form-control-lg', 'placeholder': ' ', 'step': '1', 'min': '0',
+		}),
+	)
 
 	class Meta:
 		model = Store
@@ -53,6 +85,31 @@ class VendorApplicationForm(forms.ModelForm):
 
 	def __init__(self, *args, **kwargs):
 		super().__init__(*args, **kwargs)
+		from delivery.data_nigeria import NIGERIA_STATES
+		states = sorted(NIGERIA_STATES)
+		self.fields['base_state'].choices = [('', 'Select state')] + [
+			(state, state) for state in states
+		]
+		selected_state = self.data.get(self.add_prefix('base_state'), '')
+		lgas = NIGERIA_STATES.get(selected_state, {})
+		self.fields['base_lga'].choices = [('', 'Select L.G.A.')] + [
+			(lga, lga) for lga in sorted(lgas)
+		]
+		selected_lga = self.data.get(self.add_prefix('base_lga'), '')
+		town_choices = [('', 'Select town (optional)')]
+		if selected_state and selected_lga:
+			from delivery.models import Town
+			town_choices += [
+				(name, name) for name in Town.objects.filter(
+					city__state__iexact=selected_state,
+					lga__lga__iexact=selected_lga,
+					is_active=True,
+					is_reviewed=True,
+					needs_decision=False,
+				).order_by('sort_order', 'name').values_list('name', flat=True)
+			]
+		self.fields['base_city'].choices = town_choices
+
 		self.fields['social_links_text'].initial = ', '.join(
 			f'{network}={url}'
 			for network, url in (self.instance.social_links or {}).items()
@@ -60,6 +117,22 @@ class VendorApplicationForm(forms.ModelForm):
 		for field in self.fields.values():
 			field.widget.attrs.setdefault('class', 'form-control')
 		self.fields['terms_accepted'].widget.attrs['class'] = 'form-check-input'
+
+		# Prefill delivery fields from the instance's delivery settings when
+		# available (used by the existing-vendor flow).
+		ds = getattr(self.instance, 'delivery_settings', None)
+		if ds is None and self.instance and self.instance.pk:
+			try:
+				ds = self.instance.delivery_settings
+			except Exception:
+				ds = None
+		if ds is not None:
+			self.fields['base_state'].initial = ds.base_state or ''
+			self.fields['base_lga'].initial = ds.base_lga or ''
+			self.fields['base_city'].initial = ds.base_city or ''
+			self.fields['base_price'].initial = ds.base_price
+			self.fields['base_price_medium'].initial = ds.base_price_medium
+			self.fields['base_price_large'].initial = ds.base_price_large
 
 	def clean_social_links_text(self):
 		raw = self.cleaned_data.get('social_links_text', '')
@@ -288,10 +361,18 @@ def vendor_add_shop(request):
 			store.save()
 			ensure_owner_membership(store)
 			from delivery.models import StoreDeliverySettings
-			# Delivery details are set by the vendor on the delivery page; create
-			# the settings record now (empty base) so it exists and can be edited.
+			# Persist the delivery details submitted with the shop application so
+			# drafts and submitted shops behave consistently with the main signup.
 			ds = StoreDeliverySettings.for_store(store, _skip_recalc=True)
+			ds.base_state = (form.cleaned_data.get('base_state') or '').strip()
+			ds.base_lga = (form.cleaned_data.get('base_lga') or '').strip()
+			ds.base_city = (form.cleaned_data.get('base_city') or '').strip()
+			ds.base_price = form.cleaned_data.get('base_price')
+			ds.base_price_medium = form.cleaned_data.get('base_price_medium')
+			ds.base_price_large = form.cleaned_data.get('base_price_large')
 			ds.save()
+			from delivery.distance import reassign_bands_from_base
+			reassign_bands_from_base(store)
 			if action == 'submit':
 				StoreStatusEvent.objects.create(
 					store=store,

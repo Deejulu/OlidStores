@@ -86,7 +86,7 @@ management screen when they asked to see their shop.
         {% if store.status == 'draft' %}
         <div class="alert alert-info">
             <strong>Your shop is in draft.</strong>
-            Complete your payout details and submit your shop for approval so an admin can review it.
+            Complete your delivery settings and payout details, then submit your shop for approval so an admin can review it.
             <a href="{% url 'stores_vendor:application' %}" class="alert-link">Submit application</a>
             or
             <a href="{% url 'stores_vendor:payout' %}" class="alert-link">Vendor Approval</a>.
@@ -108,6 +108,11 @@ management screen when they asked to see their shop.
         <div class="shop-url-bar mb-4 d-flex align-items-center gap-2" style="background:#f8fafc;padding:.5rem;border-radius:8px;border:1px solid #e2e8f0;">
             <input type="text" readonly value="{{ request.scheme }}://{{ request.get_host }}{% url 'stores:shop_home' store.slug %}" class="form-control form-control-sm" id="vendorShopUrlInput">
             <button class="btn btn-sm btn-outline-secondary" onclick="navigator.clipboard.writeText(document.getElementById('vendorShopUrlInput').value);this.textContent='Copied!';setTimeout(()=>this.textContent='Copy',1500);">Copy</button>
+        </div>
+        <div class="mb-4">
+            <a href="{% url 'stores_vendor:chooser' %}" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-arrow-left-right me-1"></i>Switch shop
+            </a>
         </div>
             {% comment %}
             The owner's own storefront, served whatever the shop's status. The

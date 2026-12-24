@@ -131,6 +131,8 @@ def signup(request):
                 delivery_settings.base_lga = form.cleaned_data['base_lga']
                 delivery_settings.base_city = (form.cleaned_data.get('base_city') or '').strip()
                 delivery_settings.base_price = form.cleaned_data['base_price']
+                delivery_settings.base_price_medium = form.cleaned_data.get('base_price_medium')
+                delivery_settings.base_price_large = form.cleaned_data.get('base_price_large')
                 delivery_settings.save()
                 reassign_bands_from_base(store)
             

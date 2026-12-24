@@ -349,9 +349,12 @@ def is_split_stale(store):
 
 
 def ensure_owner_membership(store):
-	"""Grant the store owner dashboard access after payout activation."""
-	if store.status != StoreStatus.ACTIVE:
-		return None
+	"""Ensure the owner can access the shop while it is being reviewed.
+
+	A vendor must be able to edit a draft/submitted shop and choose between
+	 multiple shops before payout activation. Approval controls public listing
+	 and checkout eligibility; membership controls the owner's dashboard access.
+	"""
 	membership, _ = StoreMembership.objects.get_or_create(
 		user=store.owner,
 		store=store,

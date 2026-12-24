@@ -2,20 +2,513 @@
 {% block title %}Existing vendor – link a new shop{% endblock %}
 {% block content %}
 <style>
-  .ev{max-width:760px;margin:2rem auto;padding:0 1rem}
+  .ev{max-width:900px;margin:2rem auto;padding:0 1rem}
   .ev-card{background:#fff;border:1px solid #e5e7eb;border-radius:16px;box-shadow:0 6px 20px rgba(0,0,0,.05);padding:1.5rem 1.4rem}
   .ev-step-kicker{color:#b8860b;font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:.75rem}
   .ev h2{margin:.25rem 0 1rem;font-weight:800}
   .ev .muted{color:#6b7280}
   .ev .field{margin-bottom:1rem}
   .ev label{display:block;font-weight:600;font-size:.88rem;margin-bottom:.35rem}
-  .ev input[type=text],.ev input[type=email],.ev input[type=password],.ev select,.ev textarea{width:100%;padding:.7rem .85rem;border:1.5px solid #d1d5db;border-radius:10px;font-size:.95rem}
+  .ev input[type=text],.ev input[type=email],.ev input[type=password],.ev input[type=number],.ev select,.ev textarea{width:100%;padding:.7rem .85rem;border:1.5px solid #d1d5db;border-radius:10px;font-size:.95rem}
   .ev input:focus,.ev select:focus,.ev textarea:focus{outline:none;border-color:#b8860b;box-shadow:0 0 0 3px rgba(184,134,11,.15)}
   .ev .err{color:#b91c1c;font-size:.82rem;margin-top:.25rem}
   .ev .btn-gold{background:linear-gradient(135deg,#b8860b,#cd7f32);color:#1a1206;font-weight:700;border:none;padding:.8rem 1.4rem;border-radius:12px}
   .ev .btn-ghost{background:#fff;border:1.5px solid #d1d5db;padding:.8rem 1.4rem;border-radius:12px}
   .ev .row2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
   @media (max-width:560px){.ev .row2{grid-template-columns:1fr}}
+</style>
+<style>
+    :root {
+        --as-earth-deep: #140c06;
+        --as-clay: #b85c3c;
+        --as-ochre: #c98a2d;
+        --as-gold: #d4a017;
+        --as-sun: #e5b03a;
+        --as-ivory: #fbf7f1;
+        --as-sand: #eadfce;
+        --as-ink: #1f140d;
+        --as-ink-soft: #6a5647;
+        --as-warm-shadow: 0 24px 70px rgba(20, 12, 6, 0.16);
+        --as-radius: 28px;
+        --as-transition: 180ms cubic-bezier(.2,.8,.2,1);
+    }
+
+    .auth-page {
+        min-height: calc(100vh - 120px);
+        display: flex;
+        align-items: flex-start;
+        padding: clamp(1rem, 3vw, 2.5rem) 0;
+        position: relative;
+        overflow: hidden;
+        background:
+            radial-gradient(ellipse 900px 500px at 10% -10%, rgba(212,160,23,.16), transparent 60%),
+            radial-gradient(ellipse 700px 500px at 90% 100%, rgba(193,90,60,.12), transparent 60%),
+            linear-gradient(180deg, #f6f1e8 0%, #efe6d7 100%);
+    }
+    .auth-page::before, .auth-page::after { display: none; }
+
+    .auth-container {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 0 1rem;
+        display: grid;
+        grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+        gap: 1.75rem;
+        align-items: start;
+    }
+
+    .auth-side {
+        position: sticky;
+        top: 1.25rem;
+        padding: clamp(1.75rem, 3vw, 2.75rem);
+        border-radius: 28px;
+        background:
+            linear-gradient(165deg, rgba(20,12,6,.78) 0%, rgba(43,26,18,.68) 45%, rgba(20,12,6,.84) 100%),
+            url('images/hero/login-hero.svg') center/cover no-repeat;
+        color: #fbf6ee;
+        min-height: 520px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        box-shadow: 0 20px 60px rgba(20,12,6,.2);
+        overflow: hidden;
+    }
+    .auth-side-kicker { display:inline-flex; align-items:center; gap:.5rem; font-size:.74rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#f0d78a; margin-bottom:1rem; }
+    .auth-side-kicker::before { content:''; width:28px; height:2px; background:#d4a017; border-radius:2px; }
+    .auth-side h2 { font-size: clamp(2rem, 4vw, 3rem); line-height:1.08; font-weight:800; margin:0 0 1rem; letter-spacing:-.02em; max-width:520px; color: #ffffff; }
+    .auth-side p { font-size:1rem; line-height:1.75; color:rgba(251,246,238,.84); max-width:440px; margin:0; }
+    .auth-side-features { display:grid; gap:.9rem; margin-top:2rem; max-width:420px; }
+    .auth-side-feature { display:flex; gap:.85rem; align-items:flex-start; font-size:.9rem; color:rgba(251,246,238,.88); line-height:1.5; }
+    .auth-side-feature i { width:34px; height:34px; flex:0 0 34px; border-radius:10px; background:rgba(212,160,23,.16); border:1px solid rgba(212,160,23,.22); color:#f0d78a; display:flex; align-items:center; justify-content:center; }
+
+    .auth-card {
+        max-width: none;
+        width: 100%;
+        margin: 0;
+        background: #fff;
+        border-radius: var(--as-radius);
+        box-shadow: var(--as-warm-shadow);
+        overflow: hidden;
+        border: 1px solid rgba(59,36,18,.08);
+    }
+    .auth-trust-strip {
+        margin: 0;
+        padding: 1.25rem 2rem 0;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0,1fr));
+        gap: .75rem;
+        text-align: left;
+        border-top: 1px solid #eee5d8;
+        background: #fffaf4;
+    }
+    .auth-trust-item {
+        display: flex;
+        flex-direction: row;
+        align-items: flex-start;
+        gap: 0.65rem;
+        color: #6a5647;
+        font-size: 0.78rem;
+        line-height: 1.45;
+        padding: 0.25rem 0;
+        min-width: 0;
+    }
+    .auth-trust-item i {
+        font-size: 1rem;
+        color: #b8860b;
+        margin-top: .1rem;
+    }
+    .auth-trust-protected {
+        margin: 0;
+        padding: .9rem 2rem 1.25rem;
+        text-align: left;
+        font-size: 0.74rem;
+        color: #7a695d;
+        background: #fffaf4;
+    }
+    @media (max-width: 1100px) {
+        .auth-container { grid-template-columns: 1fr; max-width: 920px; gap: 1.25rem; }
+        .auth-side { position: static; min-height: auto; }
+    }
+    @media (max-width: 640px) {
+        .auth-page { padding: .75rem 0; }
+        .auth-container { padding: 0 .75rem; gap: 1rem; }
+        .auth-side { padding: 1.25rem; border-radius: 20px; }
+        .auth-card { border-radius: 20px; }
+        .auth-header { padding: 1.25rem 1rem 0; }
+        .auth-body { padding: 1rem; }
+        .auth-trust-strip { grid-template-columns: 1fr; padding: 1rem 1rem 0; }
+        .auth-trust-protected { padding: .75rem 1rem 1rem; }
+        .as-signup-card { padding: 1rem; }
+    }
+    .auth-trust-protected i { color: var(--as-gold, #d4a017); }
+
+    .auth-header {
+        text-align: left;
+        padding: 2rem 2rem 0;
+        background: transparent;
+        color: var(--as-ink);
+        position: relative;
+    }
+    .auth-header::before, .auth-header::after { display:none; }
+    .auth-header-top { display:flex; align-items:center; gap:1rem; margin-bottom:1.25rem; }
+    .auth-icon {
+        width: 56px; height: 56px;
+        background: linear-gradient(135deg, rgba(212,160,23,.18), rgba(193,90,60,.12));
+        border-radius: 16px;
+        display: flex; align-items: center; justify-content: center;
+        margin: 0;
+        border: 1px solid rgba(212,160,23,.22);
+        box-shadow: none;
+        flex: 0 0 56px;
+    }
+    .auth-icon i { font-size: 1.5rem; color: #b8860b; }
+    .auth-eyebrow { font-size:.74rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:#b8860b; margin-bottom:.35rem; display:block; }
+    .auth-title { font-size: clamp(1.8rem, 3vw, 2.35rem); font-weight: 800; margin: 0 0 .35rem; letter-spacing: -.02em; color: var(--as-ink); line-height:1.15; }
+    .auth-subtitle { font-size: .98rem; opacity: 1; margin: 0; color: var(--as-ink-soft); line-height:1.7; max-width: 520px; }
+    .auth-body { padding: 2rem 2.25rem 2.25rem; }
+
+    .form-floating { margin-bottom: 1.25rem; }
+
+    .form-floating input,
+    .form-floating select {
+        height: 56px; border-radius: 12px; border: 2px solid var(--as-sand);
+        padding-left: 1rem; font-size: 1rem; transition: all .2s; background: #fff; color: var(--as-ink);
+    }
+
+    .form-floating input:focus,
+    .form-floating select:focus {
+        border-color: var(--as-ochre);
+        box-shadow: 0 0 0 4px var(--as-gold)1A;
+    }
+
+    .form-floating label { padding-left: 1rem; color: var(--as-ink); }
+
+    .btn-submit {
+        width: 100%; height: 56px; border-radius: 12px; font-weight: 700; font-size: 1.1rem;
+        background: linear-gradient(135deg, var(--as-clay) 0%, var(--as-ochre) 100%);
+        border: none; color: #fff; transition: all .2s;
+    }
+
+    .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 8px 20px #c15a3c66; }
+
+    .btn-submit:active { transform: translateY(0); }
+
+    .info-text { font-size: .9rem; color: #6b5744; text-align: center; margin-top: 1.5rem; }
+
+    .error-list {
+        background: rgba(193,90,60,.08);
+        border: 1px solid rgba(193,90,60,.25);
+        border-radius: 12px; padding: 1rem; margin-bottom: 1.5rem;
+    }
+
+    .error-list ul {
+        margin: 0; padding-left: 1.25rem; color: #c15a3c;
+    }
+
+    .login-link {
+        text-align: center; padding: 1.5rem;
+        border-top: 1px solid var(--as-sand); color: var(--as-ink);
+    }
+    [data-theme="dark"] .login-link { border-top-color: #4a321f; color: #fbf6ee; }
+    [data-theme="dark"] .login-link a { color: #d4a017; }
+
+    .section-title {
+        font-size: 1rem; font-weight: 800; color: var(--as-ink);
+        margin: 1.5rem 0 1rem; padding-bottom: .5rem; border-bottom: 2px solid var(--as-sand);
+    }
+
+    .question-box {
+        background: rgba(255,255,255,.7); border-radius: 12px; padding: 1rem; margin-bottom: 1rem; border: 1px solid var(--as-sand);
+    }
+
+    .question-box .form-floating { margin-bottom: .75rem; }
+    .question-box .form-floating:last-child { margin-bottom: 0; }
+
+    .password-strength { margin-top: .5rem; font-size: .8rem; }
+
+    .strength-bar { height: 4px; background: var(--as-sand); border-radius: 2px; overflow: hidden; margin-top: .5rem; }
+
+    .strength-fill { height: 100%; transition: all .3s; border-radius: 2px; }
+
+    .delivery-prices {
+        padding: 1.25rem;
+        border: 1px solid rgba(212, 160, 23, 0.2);
+        border-radius: 20px;
+        background: linear-gradient(180deg, rgba(251,246,238,0.05), rgba(20,12,6,0.12));
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
+    }
+
+    .delivery-prices__heading { flex: 1 1 auto; min-width: 0; }
+    .delivery-prices__header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 1rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid rgba(212,160,23,0.12);
+    }
+
+    .delivery-prices__eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: .5rem;
+        margin-bottom: .35rem;
+        color: #e5c46a;
+        font-size: .7rem;
+        font-weight: 800;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+    }
+    .delivery-prices__eyebrow::before {
+        content: "";
+        width: 1.5rem;
+        height: 2px;
+        border-radius: 2px;
+        background: linear-gradient(90deg, #d4a017, #e5b03a);
+    }
+
+    .delivery-prices__title {
+        margin: 0;
+        color: var(--as-ivory, #fbf6ee);
+        font-size: 1.3rem;
+        font-weight: 800;
+        letter-spacing: -.01em;
+        line-height: 1.2;
+    }
+
+    .delivery-prices__description {
+        margin: .45rem 0 0;
+        color: rgba(251,246,238,0.72);
+        font-size: .88rem;
+        line-height: 1.55;
+        max-width: 38rem;
+    }
+
+    .delivery-prices__badge {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        gap: .35rem;
+        padding: .55rem .9rem;
+        border: 1px solid rgba(212,160,23,0.24);
+        border-radius: 999px;
+        background: rgba(212,160,23,0.1);
+        color: #f3d489;
+        font-size: .72rem;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .delivery-price-card {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: .9rem;
+        height: 100%;
+        padding: 1.1rem;
+        border: 1px solid rgba(255,255,255,0.1);
+        border-radius: 16px;
+        background: rgba(20,12,6,0.28);
+        transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease, background .2s ease;
+        overflow: hidden;
+    }
+    .delivery-price-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: var(--card-accent);
+        opacity: .95;
+    }
+    .delivery-price-card:hover {
+        transform: translateY(-2px);
+        border-color: rgba(255,255,255,0.18);
+        background: rgba(20,12,6,0.38);
+        box-shadow: 0 12px 28px rgba(0,0,0,0.2);
+    }
+    .delivery-price-card:focus-within {
+        border-color: rgba(212,160,23,0.5);
+        box-shadow: 0 0 0 3px rgba(212,160,23,0.12);
+    }
+
+    .delivery-price-card--small { --card-accent: #60a5fa; --card-soft: rgba(96,165,250,0.14); --card-soft-strong: rgba(96,165,250,0.22); }
+    .delivery-price-card--medium { --card-accent: #fbbf24; --card-soft: rgba(251,191,36,0.14); --card-soft-strong: rgba(251,191,36,0.22); }
+    .delivery-price-card--large { --card-accent: #34d399; --card-soft: rgba(52,211,153,0.14); --card-soft-strong: rgba(52,211,153,0.22); }
+
+    .delivery-price-card__top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: .75rem;
+    }
+
+    .delivery-price-card__icon {
+        display: inline-flex;
+        width: 2.75rem;
+        height: 2.75rem;
+        flex: 0 0 auto;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        background: var(--card-soft);
+        color: var(--card-accent);
+        font-size: 1.2rem;
+        box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06);
+    }
+
+    .delivery-price-card__meta {
+        display: flex;
+        flex-direction: column;
+        gap: .15rem;
+        min-width: 0;
+    }
+
+    .delivery-price-card__size {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 800;
+        color: var(--as-ivory, #fbf6ee);
+        letter-spacing: -.01em;
+    }
+
+    .delivery-price-card__detail {
+        margin: 0;
+        font-size: .78rem;
+        color: rgba(251,246,238,0.66);
+        line-height: 1.45;
+    }
+
+    .delivery-price-card__pill {
+        padding: .3rem .55rem;
+        border-radius: 8px;
+        background: var(--card-soft);
+        color: var(--card-accent);
+        font-size: .68rem;
+        font-weight: 800;
+        letter-spacing: .04em;
+        white-space: nowrap;
+        border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .delivery-price-card__field { width: 100%; margin-top: auto; }
+
+    .delivery-price-card__label {
+        display: block;
+        margin-bottom: .5rem;
+        font-size: .7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .08em;
+        color: rgba(251,246,238,0.62);
+    }
+
+    .delivery-price-input-group {
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.12);
+    }
+    .delivery-price-input-group .input-group-text {
+        min-width: 3.1rem;
+        justify-content: center;
+        background: rgba(0,0,0,0.22);
+        border: 1px solid rgba(255,255,255,0.12);
+        border-right: 0;
+        color: #f3d489;
+        font-weight: 800;
+        font-size: .95rem;
+    }
+    .delivery-price-input-group input {
+        min-height: 3rem;
+        background: rgba(0,0,0,0.22);
+        border: 1px solid rgba(255,255,255,0.12);
+        border-left: 0;
+        color: var(--as-ivory, #fbf6ee);
+        font-size: 1rem;
+        font-weight: 600;
+        padding-left: .35rem;
+    }
+    .delivery-price-input-group input::placeholder {
+        color: rgba(251,246,238,0.32);
+    }
+    .delivery-price-input-group input:focus {
+        background: rgba(0,0,0,0.32);
+        border-color: rgba(212,160,23,0.5);
+        box-shadow: none;
+        color: var(--as-ivory, #fbf6ee);
+    }
+    .delivery-price-input-group:focus-within .input-group-text {
+        border-color: rgba(212,160,23,0.5);
+        background: rgba(0,0,0,0.32);
+    }
+
+    .delivery-price-card__hint {
+        margin-top: .6rem;
+        color: rgba(251,246,238,0.54);
+        font-size: .74rem;
+        line-height: 1.45;
+        display: flex;
+        align-items: flex-start;
+        gap: .45rem;
+    }
+    .delivery-price-card__hint i {
+        color: rgba(251,246,238,0.42);
+        font-size: .78rem;
+        margin-top: .1rem;
+    }
+
+    .delivery-prices__footnote {
+        margin: .85rem 0 0;
+        display: flex;
+        align-items: center;
+        gap: .45rem;
+        color: rgba(251,246,238,0.6);
+        font-size: .78rem;
+        line-height: 1.5;
+    }
+    .delivery-prices__footnote i { color: #d4a017; font-size: .8rem; }
+
+    [data-theme="dark"] .delivery-prices {
+        background: linear-gradient(180deg, rgba(251,246,238,0.04), rgba(20,12,6,0.14));
+        border-color: rgba(212,160,23,0.2);
+    }
+    [data-theme="dark"] .delivery-price-card {
+        background: rgba(20,12,6,0.28);
+        border-color: rgba(255,255,255,0.1);
+    }
+    [data-theme="dark"] .delivery-price-card__size { color: var(--as-ivory, #fbf6ee); }
+    [data-theme="dark"] .delivery-price-card__detail { color: rgba(251,246,238,0.66); }
+    [data-theme="dark"] .delivery-price-card__hint { color: rgba(251,246,238,0.54); }
+    [data-theme="dark"] .delivery-price-card__label { color: rgba(251,246,238,0.62); }
+
+
+    [data-theme="dark"] .auth-card { background: #1c1008; border-color: #4a321f; box-shadow: 0 20px 50px rgba(0,0,0,.6); }
+    [data-theme="dark"] .auth-body { background: transparent; }
+    [data-theme="dark"] .form-label { color: #e8dcc8; }
+    [data-theme="dark"] .form-floating input,
+    [data-theme="dark"] .form-floating select { background: #1c1008; border-color: #4a321f; color: #fbf6ee; }
+    [data-theme="dark"] .form-floating input::placeholder, [data-theme="dark"] .form-floating select::placeholder { color: #a6855c; }
+    [data-theme="dark"] .form-floating input:focus, [data-theme="dark"] .form-floating select:focus { border-color: #d4a017; box-shadow: 0 0 0 4px rgba(212,160,23,.25); }
+    [data-theme="dark"] .section-title { color: #fbf6ee; border-bottom-color: #4a321f; }
+    [data-theme="dark"] .question-box { background: rgba(28,16,8,.6); border-color: #4a321f; color: #fbf6ee; }
+    [data-theme="dark"] .login-link { color: #c9b594; }
+
+    @media (max-width: 767px) {
+        .delivery-prices { padding: 1rem; border-radius: 16px; }
+        .delivery-prices__header { flex-direction: column; align-items: flex-start; gap: .75rem; }
+        .delivery-prices__badge { align-self: flex-start; }
+        .delivery-prices__title { font-size: 1.15rem; }
+        .delivery-prices__description { font-size: .84rem; }
+    }
+    @media (max-width: 576px) {
+        .delivery-price-card { padding: 1rem; }
+        .delivery-price-card__icon { width: 2.5rem; height: 2.5rem; font-size: 1.1rem; }
+    }
 </style>
 <div class="ev">
   <div class="ev-card">
@@ -67,107 +560,52 @@
     {% else %}
       <span class="ev-step-kicker">New shop</span>
       <h2>Create your new shop</h2>
-      <p class="muted">This is linked to your existing account (same username: <strong>{{ user.username }}</strong>). Change the shop name as needed; you can keep or update the other details.</p>
+      <p class="muted">Create a new shop under your existing account (username: <strong>{{ user.username }}</strong>).</p>
+      {% if existing %}
+        <div class="alert alert-danger mb-3" role="alert" style="border-left:4px solid #b42318; background:#fff1f0; color:#8a1c14;">
+          <strong><i class="bi bi-exclamation-triangle-fill me-1"></i>Create a distinct new shop</strong>
+          <div class="mt-1">
+            We copied your existing shop information for convenience, but the new shop
+            must have its own identity. Enter a new <strong>Shop Name</strong> below,
+            and review every other field carefully. If you leave the copied information
+            unchanged, the new shop will use the same contact, delivery, social, or payout
+            details as your current shop.
+          </div>
+        </div>
+      {% endif %}
       {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
-      <form method="post" action="{% url 'users:signup_existing' %}?step=form">
+      <form method="post" id="signup-form" action="{% url 'users:signup_existing' %}?step=form">
         {% csrf_token %}
-        <div class="field">
-          <label for="{{ form.name.id_for_label }}">Shop name *</label>
-          {{ form.name }}
-          {% if form.name.errors %}<div class="err">{{ form.name.errors }}</div>{% endif %}
-        </div>
-        <div class="field">
-          <label for="{{ form.tagline.id_for_label }}">Tagline</label>
-          {{ form.tagline }}
-        </div>
-        <div class="field">
-          <label for="{{ form.about.id_for_label }}">About your shop</label>
-          {{ form.about }}
-        </div>
-        <div class="row2">
-          <div class="field">
-            <label for="{{ form.contact_email.id_for_label }}">Contact email *</label>
-            {{ form.contact_email }}
-          </div>
-          <div class="field">
-            <label for="{{ form.contact_phone.id_for_label }}">Contact phone</label>
-            {{ form.contact_phone }}
-          </div>
-        </div>
-        <div class="row2">
-          <div class="field">
-            <label for="{{ form.bank_name.id_for_label }}">Bank name</label>
-            {{ form.bank_name }}
-          </div>
-          <div class="field">
-            <label for="{{ form.bank_code.id_for_label }}">Bank code</label>
-            {{ form.bank_code }}
-          </div>
-        </div>
-        <div class="row2">
-          <div class="field">
-            <label for="{{ form.account_number.id_for_label }}">Account number</label>
-            {{ form.account_number }}
-          </div>
-          <div class="field">
-            <label for="{{ form.account_holder_name.id_for_label }}">Account holder name</label>
-            {{ form.account_holder_name }}
-          </div>
-        </div>
-        <div class="field">
-          <label for="{{ form.social_links_text.id_for_label }}">Social / website links (optional)</label>
-          {{ form.social_links_text }}
-        </div>
-        <div class="row2">
-          <div class="field">
-            <label for="id_base_state">Delivery base state *</label>
-            <input type="text" id="id_base_state" name="base_state" required value="{{ prefill_base_state|default:'' }}">
-          </div>
-          <div class="field">
-            <label for="id_base_lga">Delivery base L.G.A. *</label>
-            <input type="text" id="id_base_lga" name="base_lga" required value="{{ prefill_base_lga|default:'' }}">
-          </div>
-        </div>
-        <div class="field">
-          <label for="id_base_city">Delivery base town / area (optional)</label>
-          <input type="text" id="id_base_city" name="base_city" value="{{ prefill_base_city|default:'' }}">
-        </div>
-        <div class="field">
-          <label for="id_base_price">Base delivery price - Small (₦) *</label>
-          <input type="number" id="id_base_price" name="base_price" min="0" step="0.01" required value="{{ prefill_base_price|default:'' }}">
-        </div>
-        <div class="field">
-          <label for="id_base_price_medium">Base delivery price - Medium (₦)</label>
-          <input type="number" id="id_base_price_medium" name="base_price_medium" min="0" step="0.01" value="{{ prefill_base_price_medium|default:'' }}">
-        </div>
-        <div class="field">
-          <label for="id_base_price_large">Base delivery price - Large (₦)</label>
-          <input type="number" id="id_base_price_large" name="base_price_large" min="0" step="0.01" value="{{ prefill_base_price_large|default:'' }}">
-        </div>
-        <div class="field">
-          <label style="font-weight:400">{{ form.terms_accepted }} I have read and agree to the <a href="{% url 'stores_vendor:application_terms' %}" target="_blank" rel="noopener">Vendor Terms of Service (v{{ terms_version }})</a>.</label>
-        </div>
+        <input type="hidden" name="step" value="form">
+        {% include 'users/_vendor_shop_form_fields.html' %}
         {% if form.errors %}
-          <div class="alert alert-danger">Please correct the highlighted fields.</div>
+          <div class="alert alert-danger" role="alert">
+            <strong>Please complete the highlighted fields before submitting.</strong>
+            <ul class="mb-0 mt-2">
+              {% for field in form %}
+                {% for error in field.errors %}<li>{{ field.label }}: {{ error }}</li>{% endfor %}
+              {% endfor %}
+              {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+            </ul>
+          </div>
         {% endif %}
-        <button class="btn-gold" type="submit" name="action" value="submit">Submit new shop for review</button>
-        <button class="btn-ghost" type="submit" name="action" value="save_draft" style="margin-left:.5rem">Save draft</button>
+        <button id="signup-submit-button" class="btn-gold" type="submit" name="action" value="save_draft">Create draft shop</button>
       </form>
     {% endif %}
   </div>
 </div>
 
-<script>
+    <script>
 (function () {
   var pw = document.getElementById('password');
   var toggle = document.getElementById('toggle-password');
-  if (!pw || !toggle) return;
-  toggle.addEventListener('click', function () {
-    var showing = pw.type === 'text';
-    pw.type = showing ? 'password' : 'text';
-    toggle.textContent = showing ? '👁' : '🙈';
-    toggle.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
-  });
+  if (pw && toggle) {
+    toggle.addEventListener('click', function () {
+      var showing = pw.type === 'text';
+      pw.type = showing ? 'password' : 'text';
+      toggle.textContent = showing ? '👁' : '🙈';
+    });
+  }
 })();
 </script>
 {% endblock %}

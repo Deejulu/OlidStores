@@ -1,0 +1,553 @@
+{% comment %} Shared vendor shop form fields (used by signup and the existing-vendor new-shop form). {% endcomment %}
+
+                        <div class="row">
+                            <div class="col-12 mb-3">
+                                <div class="form-floating">
+                                    {{ form.vendor_shop_name }}
+                                    <label for="{{ form.vendor_shop_name.id_for_label }}">
+                                        <i class="bi bi-shop me-2"></i>Shop Name
+                                    </label>
+                                </div>
+                                {% if form.vendor_shop_name.errors %}<div class="text-danger small mt-1" style="color: #c15a3c;">{{ form.vendor_shop_name.errors|join:", " }}</div>{% endif %}
+                                <div class="form-text small text-muted">The name customers will see for your shop. Use your brand or business name.</div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <div class="form-floating">
+                                    {{ form.vendor_email }}
+                                    <label for="{{ form.vendor_email.id_for_label }}">
+                                        <i class="bi bi-envelope me-2"></i>Business Email
+                                    </label>
+                                </div>
+                                {% if form.vendor_email.errors %}<div class="text-danger small mt-1" style="color: #c15a3c;">{{ form.vendor_email.errors|join:", " }}</div>{% endif %}
+                                <div class="form-text small text-muted">Business email customers and the platform use to contact you.</div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <div class="form-floating">
+                                    {{ form.vendor_phone }}
+                                    <label for="{{ form.vendor_phone.id_for_label }}">
+                                        <i class="bi bi-telephone me-2"></i>Phone Number
+                                    </label>
+                                </div>
+                                {% if form.vendor_phone.errors %}<div class="text-danger small mt-1" style="color: #c15a3c;">{{ form.vendor_phone.errors|join:", " }}</div>{% endif %}
+                                <div class="form-text small text-muted">A phone number buyers can reach you on for orders and support.</div>
+                            </div>
+                            <div class="col-12 mb-3">
+                                <label class="form-label" for="social-link-input-0">
+                                    <i class="bi bi-link-45deg me-2"></i>Social or Website links
+                                </label>
+                                <div id="social-links-container">
+                                    <div class="input-group mb-2 social-link-row">
+                                        <span class="input-group-text"><i class="bi bi-link-45deg"></i></span>
+                                        <input type="url" class="form-control form-control-lg social-link-input" id="social-link-input-0" name="social_link_input" placeholder="https://instagram.com/your_shop">
+                                        <button type="button" class="btn btn-outline-danger remove-social-link" style="display:none;" aria-label="Remove link"><i class="bi bi-trash"></i></button>
+                                    </div>
+                                </div>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" id="add-social-link">
+                                    <i class="bi bi-plus-lg me-1"></i>Add another link
+                                </button>
+                                <input type="hidden" name="{{ form.vendor_social.name }}" id="{{ form.vendor_social.id_for_label }}" value="{{ form.vendor_social.value|default:'' }}">
+                                {% if form.vendor_social.errors %}<div class="text-danger small mt-1" style="color: #c15a3c;">{{ form.vendor_social.errors|join:", " }}</div>{% endif %}
+                                <div class="form-text small text-muted">Add one or more links (website, Instagram, Facebook, etc.). Click “Add another link” for more.</div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label" for="{{ form.base_state.id_for_label }}">Delivery base state</label>
+                                {{ form.base_state }}
+                                {% if form.base_state.errors %}<div class="text-danger small mt-1" style="color: #c15a3c;">{{ form.base_state.errors|join:", " }}</div>{% endif %}
+                                <div class="form-text small text-muted">State where you ship from; used to calculate delivery fees.</div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label" for="{{ form.base_lga.id_for_label }}">Delivery base L.G.A.</label>
+                                {{ form.base_lga }}
+                                {% if form.base_lga.errors %}<div class="text-danger small mt-1" style="color: #c15a3c;">{{ form.base_lga.errors|join:", " }}</div>{% endif %}
+                                <div class="form-text small text-muted">Local government area for your delivery origin.</div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label" for="{{ form.base_city.id_for_label }}">Delivery base town / area</label>
+                                {{ form.base_city }}
+                                {% if form.base_city.errors %}<div class="text-danger small mt-1" style="color: #c15a3c;">{{ form.base_city.errors|join:", " }}</div>{% endif %}
+                                <div class="form-text small text-muted">Optional town within your L.G.A. You can add more towns later from your Vendor Dashboard.</div>
+                            </div>
+                            <div class="col-12 mb-4">
+                                <section class="delivery-prices" aria-labelledby="delivery-prices-title">
+                                    <div class="delivery-prices__header">
+                                        <div class="delivery-prices__heading">
+                                            <span class="delivery-prices__eyebrow">Delivery setup</span>
+                                            <h2 class="delivery-prices__title" id="delivery-prices-title">Base delivery prices</h2>
+                                            <p class="delivery-prices__description">Set your starting delivery charge for each item size. You can fine-tune distance-based pricing later from your dashboard.</p>
+                                        </div>
+                                        <span class="delivery-prices__badge"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i>From your base location</span>
+                                    </div>
+
+                                    <div class="row g-3">
+                                        <div class="col-md-4">
+                                            <div class="delivery-price-card delivery-price-card--small">
+                                                <div class="delivery-price-card__top">
+                                                    <div class="d-flex align-items-start gap-3">
+                                                        <div class="delivery-price-card__icon" aria-hidden="true"><i class="bi bi-box"></i></div>
+                                                        <div class="delivery-price-card__meta">
+                                                            <p class="delivery-price-card__size">Small</p>
+                                                            <p class="delivery-price-card__detail">Accessories, cosmetics, small parcels.</p>
+                                                        </div>
+                                                    </div>
+                                                    <span class="delivery-price-card__pill" aria-label="Small size">S</span>
+                                                </div>
+                                                <div class="delivery-price-card__field">
+                                                    <label class="delivery-price-card__label" for="{{ form.base_price.id_for_label }}">Starting price</label>
+                                                    <div class="input-group delivery-price-input-group">
+                                                        <span class="input-group-text">₦</span>
+                                                        {{ form.base_price }}
+                                                    </div>
+                                                    {% if form.base_price.errors %}<div class="text-danger small mt-2" style="color: #ff9a7a;">{{ form.base_price.errors|join:", " }}</div>{% endif %}
+                                                    <div class="delivery-price-card__hint"><i class="bi bi-info-circle" aria-hidden="true"></i><span>Base charge for small deliveries from your location.</span></div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="col-md-4">
+                                            <div class="delivery-price-card delivery-price-card--medium">
+                                                <div class="delivery-price-card__top">
+                                                    <div class="d-flex align-items-start gap-3">
+                                                        <div class="delivery-price-card__icon" aria-hidden="true"><i class="bi bi-box-seam"></i></div>
+                                                        <div class="delivery-price-card__meta">
+                                                            <p class="delivery-price-card__size">Medium</p>
+                                                            <p class="delivery-price-card__detail">Shoes, bags, clothing bundles, boxed items.</p>
+                                                        </div>
+                                                    </div>
+                                                    <span class="delivery-price-card__pill" aria-label="Medium size">M</span>
+                                                </div>
+                                                <div class="delivery-price-card__field">
+                                                    <label class="delivery-price-card__label" for="{{ form.base_price_medium.id_for_label }}">Starting price</label>
+                                                    <div class="input-group delivery-price-input-group">
+                                                        <span class="input-group-text">₦</span>
+                                                        {{ form.base_price_medium }}
+                                                    </div>
+                                                    {% if form.base_price_medium.errors %}<div class="text-danger small mt-2" style="color: #ff9a7a;">{{ form.base_price_medium.errors|join:", " }}</div>{% endif %}
+                                                    <div class="delivery-price-card__hint"><i class="bi bi-info-circle" aria-hidden="true"></i><span>For mid-size items that need extra handling.</span></div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="col-md-4">
+                                            <div class="delivery-price-card delivery-price-card--large">
+                                                <div class="delivery-price-card__top">
+                                                    <div class="d-flex align-items-start gap-3">
+                                                        <div class="delivery-price-card__icon" aria-hidden="true"><i class="bi bi-boxes"></i></div>
+                                                        <div class="delivery-price-card__meta">
+                                                            <p class="delivery-price-card__size">Large</p>
+                                                            <p class="delivery-price-card__detail">Bulk orders, appliances, oversized packages.</p>
+                                                        </div>
+                                                    </div>
+                                                    <span class="delivery-price-card__pill" aria-label="Large size">L</span>
+                                                </div>
+                                                <div class="delivery-price-card__field">
+                                                    <label class="delivery-price-card__label" for="{{ form.base_price_large.id_for_label }}">Starting price</label>
+                                                    <div class="input-group delivery-price-input-group">
+                                                        <span class="input-group-text">₦</span>
+                                                        {{ form.base_price_large }}
+                                                    </div>
+                                                    {% if form.base_price_large.errors %}<div class="text-danger small mt-2" style="color: #ff9a7a;">{{ form.base_price_large.errors|join:", " }}</div>{% endif %}
+                                                    <div class="delivery-price-card__hint"><i class="bi bi-info-circle" aria-hidden="true"></i><span>For bulky items or higher delivery effort.</span></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <p class="delivery-prices__footnote"><i class="bi bi-lightbulb" aria-hidden="true"></i><span>You can leave these at 0 and set them later in your Vendor Dashboard.</span></p>
+                                </section>
+                            </div>
+
+                            <div class="col-12"><div class="as-signup-divider"></div><h6 class="mb-3" style="color: var(--as-ink); font-weight: 800;">Payout details</h6></div>
+                            <div class="col-md-6 mb-3">
+                                <div class="form-floating">
+                                    <input type="text" name="bank_name" id="{{ form.bank_name.id_for_label }}" class="form-control form-control-lg" readonly placeholder=" " value="{{ form.bank_name.value|default:'' }}">
+                                    <label for="{{ form.bank_name.id_for_label }}">Bank name (auto-filled)</label>
+                                </div>
+                                {% if form.bank_name.errors %}<div class="text-danger small mt-1" style="color: #c15a3c;">{{ form.bank_name.errors|join:", " }}</div>{% endif %}
+                                <div class="form-text small text-muted">Bank where you want payouts deposited.</div>
+                            </div>
+                                <div class="col-md-6 mb-3">
+                                    <div class="form-floating">
+                                        <input type="text" id="bank_search" class="form-control form-control-lg" placeholder="Search bank..." autocomplete="off">
+                                        <label for="bank_search">Search bank</label>
+                                    </div>
+                                    <div class="form-floating mt-2">
+                                        <select name="bank_code" id="{{ form.bank_code.id_for_label }}" class="form-select form-control-lg">
+                                            <option value="">Select bank</option>
+                                            {% for b in banks %}
+                                            <option value="{{ b.code }}" data-bank-name="{{ b.name }}"{% if form.bank_code.value == b.code or selected_bank_code == b.code %} selected{% endif %}>{{ b.name }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <label for="{{ form.bank_code.id_for_label }}">Bank</label>
+                                    </div>
+                                    {% if form.bank_code.errors %}<div class="text-danger small mt-1" style="color: #c15a3c;">{{ form.bank_code.errors|join:", " }}</div>{% endif %}
+                                    <div class="form-text small text-muted">Optional bank sort code (helps route payouts faster).</div>
+                                </div>
+                            <div class="col-md-6 mb-3">
+                                <div class="form-floating">
+                                    {{ form.account_number }}
+                                    <label for="{{ form.account_number.id_for_label }}">Account number</label>
+                                </div>
+                                {% if form.account_number.errors %}<div class="text-danger small mt-1" style="color: #c15a3c;">{{ form.account_number.errors|join:", " }}</div>{% endif %}
+                                <div class="form-text small text-muted">Enter your 10-digit account number.</div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <div class="form-floating">
+                                    {{ form.account_holder_name }}
+                                    <label for="{{ form.account_holder_name.id_for_label }}">Account holder name</label>
+                                </div>
+                                {% if form.account_holder_name.errors %}<div class="text-danger small mt-1" style="color: #c15a3c;">{{ form.account_holder_name.errors|join:", " }}</div>{% endif %}
+                                <div id="accountNameStatus" class="form-text small text-muted">Select a bank and enter your account number — we’ll confirm the account name automatically.</div>
+                            </div>
+                        </div>
+
+<script>
+                document.addEventListener('DOMContentLoaded', function() {
+                    const form = document.getElementById('signup-form');
+                    const submitBtn = document.getElementById('signup-submit-button');
+                    if (!form || !submitBtn) return;
+
+                    const vendorBlock = document.getElementById('vendor-fields');
+                    const customerBlock = document.getElementById('customer-fields');
+                    const vendorRadios = form.querySelectorAll('input[name="account_type"]');
+                    const vendorInputs = vendorBlock ? Array.from(vendorBlock.querySelectorAll('input, select')) : [];
+
+                    const detailsBlock = document.getElementById('account-details-fields');
+                    const submitButton = document.getElementById('signup-submit-button');
+                    const submitNote = document.getElementById('signup-submit-note');
+                    function syncVendorFields() {
+                        const chosen = form.querySelector('input[name="account_type"]:checked');
+                        const isVendor = chosen && chosen.value === 'vendor';
+                        const isCustomer = chosen && chosen.value === 'customer';
+                        if (vendorBlock) vendorBlock.hidden = !isVendor;
+                        if (customerBlock) customerBlock.hidden = !isCustomer;
+                        if (detailsBlock) detailsBlock.hidden = false;
+                        if (submitButton) submitButton.style.display = '';
+                        if (submitNote) submitNote.style.display = '';
+                        vendorInputs.forEach(function(input) {
+                            input.disabled = !isVendor;
+                            input.setAttribute('placeholder', ' ');
+                        });
+                    }
+
+                    vendorRadios.forEach(function(radio) {
+                        radio.addEventListener('change', syncVendorFields);
+                    });
+                    syncVendorFields();
+
+                    // Shop-situation branch: "already have a shop" routes to login
+                    // (to add another shop under the same account) instead of
+                    // submitting a new signup with reused details.
+                    const situationRadios = form.querySelectorAll('input[name="shop_situation"]');
+                    const existingPanel = document.getElementById('existing-shop-panel');
+                    function syncShopSituation() {
+                        const chosen = form.querySelector('input[name="shop_situation"]:checked');
+                        const isExisting = chosen && chosen.value === 'existing';
+                        if (existingPanel) existingPanel.hidden = !isExisting;
+                        if (isExisting) {
+                            // "Already have a shop" -> prove ownership via the
+                            // existing-vendor flow (sign in + security questions),
+                            // then create a linked new shop. Navigate immediately.
+                            window.location.href = "{% url 'users:signup_existing' %}";
+                        }
+                    }
+                    situationRadios.forEach(function(r) { r.addEventListener('change', syncShopSituation); });
+                    syncShopSituation();
+
+                    form.addEventListener('submit', function(e) {
+                        const chosen = form.querySelector('input[name="shop_situation"]:checked');
+                        if (chosen && chosen.value === 'existing') {
+                            e.preventDefault();
+                            window.location.href = "{% url 'users:signup_existing' %}";
+                        }
+                    });
+
+                    const stateSelect = document.getElementById('{{ form.base_state.id_for_label }}');
+                    const lgaSelect = document.getElementById('{{ form.base_lga.id_for_label }}');
+                    const citySelect = document.getElementById('{{ form.base_city.id_for_label }}');
+                    const lgasByState = {{ delivery_lgas_json|safe }};
+
+                    function signupLoadTowns() {
+                        if (!stateSelect || !lgaSelect || !citySelect) return;
+                        const state = stateSelect.value;
+                        const lga = lgaSelect.value;
+                        const savedValue = citySelect.value;
+                        if (!state || !lga) {
+                            citySelect.replaceChildren(new Option('Select state and L.G.A. first', ''));
+                            citySelect.disabled = true;
+                            return;
+                        }
+                        citySelect.disabled = false;
+                        citySelect.replaceChildren(new Option('Loading towns...', ''));
+                        fetch('/delivery/towns/by-lga/?' + new URLSearchParams({state: state, lga: lga}))
+                            .then(function (r) { return r.json(); })
+                            .then(function (data) {
+                                const towns = data.towns || [];
+                                citySelect.replaceChildren(new Option(towns.length ? 'Select town (optional)' : 'No towns found (you can continue)', ''));
+                                towns.forEach(function (name) {
+                                    citySelect.add(new Option(name, name));
+                                });
+                                if (savedValue && towns.includes(savedValue)) {
+                                    citySelect.value = savedValue;
+                                }
+                            })
+                            .catch(function () {
+                                citySelect.replaceChildren(new Option('Could not load towns (you can continue)', ''));
+                            });
+                    }
+
+                    if (stateSelect && lgaSelect) {
+                        stateSelect.addEventListener('change', function() {
+                            const selectedLga = lgaSelect.value;
+                            const lgas = lgasByState[stateSelect.value] || [];
+                            lgaSelect.replaceChildren(new Option('Select L.G.A.', ''));
+                            lgas.forEach(function(lga) {
+                                lgaSelect.add(new Option(lga, lga));
+                            });
+                            if (lgas.includes(selectedLga)) lgaSelect.value = selectedLga;
+                            signupLoadTowns();
+                        });
+                        lgaSelect.addEventListener('change', signupLoadTowns);
+                    }
+                    // When vendor mode is selected, ensure towns load for the current LGA.
+                    vendorRadios.forEach(function(radio) {
+                        radio.addEventListener('change', function () {
+                            if (radio.checked && radio.value === 'vendor') signupLoadTowns();
+                        });
+                    });
+                    signupLoadTowns();
+
+                    const bankSelect = document.getElementById('{{ form.bank_code.id_for_label }}');
+                    const bankNameInput = document.getElementById('{{ form.bank_name.id_for_label }}');
+                    const bankSearch = document.getElementById('bank_search');
+                    const accountNumberInput = document.getElementById('{{ form.account_number.id_for_label }}');
+                    const accountNameInput = document.getElementById('{{ form.account_holder_name.id_for_label }}');
+                    const allBanks = bankSelect ? Array.from(bankSelect.options).filter(function (o) { return o.value; }).map(function (o) {
+                        return { code: o.value, name: (o.dataset.bankName || o.textContent || '').trim() };
+                    }) : [];
+
+                    function renderBankOptions(filter) {
+                        if (!bankSelect) return;
+                        const q = (filter || '').toLowerCase().trim();
+                        const current = bankSelect.value;
+                        bankSelect.innerHTML = '';
+                        const placeholder = document.createElement('option');
+                        placeholder.value = '';
+                        placeholder.textContent = q ? 'Select matching bank' : 'Select bank';
+                        bankSelect.appendChild(placeholder);
+                        allBanks.forEach(function (b) {
+                            if (q && b.name.toLowerCase().indexOf(q) === -1) return;
+                            const opt = document.createElement('option');
+                            opt.value = b.code;
+                            opt.textContent = b.name;
+                            opt.dataset.bankName = b.name;
+                            if (b.code === current) opt.selected = true;
+                            bankSelect.appendChild(opt);
+                        });
+                    }
+
+                    if (bankSelect && bankNameInput) {
+                        renderBankOptions('');
+                        if (bankSearch) {
+                            bankSearch.addEventListener('input', function() {
+                                renderBankOptions(bankSearch.value);
+                            });
+                        }
+                        bankSelect.addEventListener('change', function() {
+                            const opt = bankSelect.options[bankSelect.selectedIndex];
+                            if (opt && opt.dataset.bankName) bankNameInput.value = opt.dataset.bankName;
+                            else if (bankNameInput) bankNameInput.value = '';
+                        });
+                    }
+                    form.addEventListener('submit', function() {
+                        submitBtn.disabled = true;
+                        submitBtn.innerHTML = '<i class="bi bi-hourglass-split me-2"></i>Creating Account...';
+                    });
+
+                    const password1 = document.getElementById('{{ form.password1.id_for_label }}');
+                    const strengthDiv = document.getElementById('password-strength');
+                    const strengthFill = document.getElementById('strength-fill');
+                    const strengthText = document.getElementById('strength-text');
+
+                    if (password1) {
+                        password1.addEventListener('input', function() {
+                            const pwd = this.value;
+
+                            if (pwd.length === 0) {
+                                strengthDiv.style.display = 'none';
+                                return;
+                            }
+
+                            strengthDiv.style.display = 'block';
+                            let score = 0;
+
+                            if (pwd.length >= 8) score++;
+                            if (pwd.length >= 12) score++;
+                            if (/[a-z]/.test(pwd) && /[A-Z]/.test(pwd)) score++;
+                            if (/\d/.test(pwd)) score++;
+                            if (/[^a-zA-Z0-9]/.test(pwd)) score++;
+
+                            const colors = ['#c15a3c', '#c98a2d', '#d4a017', '#3d5a3f', '#2f4f2f'];
+                            const texts = ['Very Weak', 'Weak', 'Fair', 'Strong', 'Very Strong'];
+
+                            strengthFill.style.width = ((score / 5) * 100) + '%';
+                            strengthFill.style.background = colors[Math.min(score, 4)];
+                            strengthText.textContent = texts[Math.min(score, 4)];
+                            strengthText.style.color = colors[Math.min(score, 4)];
+                        });
+                    }
+                });
+                
+</script>
+
+<script>
+                document.addEventListener('DOMContentLoaded', function () {
+                    const container = document.getElementById('social-links-container');
+                    const addBtn = document.getElementById('add-social-link');
+                    const hidden = document.getElementById('{{ form.vendor_social.id_for_label }}');
+                    if (!container || !addBtn || !hidden) return;
+
+                    function collect() {
+                        const values = Array.from(container.querySelectorAll('.social-link-input'))
+                            .map(function (input) { return input.value.trim(); })
+                            .filter(function (value) { return value !== ''; });
+                        hidden.value = values.join('\n');
+                    }
+
+                    function addRow(value, removeable) {
+                        const row = document.createElement('div');
+                        row.className = 'input-group mb-2 social-link-row';
+                        row.innerHTML = '<span class="input-group-text"><i class="bi bi-link-45deg"></i></span>' +
+                            '<input type="url" class="form-control form-control-lg social-link-input" name="social_link_input" placeholder="https://instagram.com/your_shop">' +
+                            '<button type="button" class="btn btn-outline-danger remove-social-link"' + (removeable ? '' : ' style="display:none;"') + ' aria-label="Remove link"><i class="bi bi-trash"></i></button>';
+                        const input = row.querySelector('.social-link-input');
+                        input.value = value || '';
+                        input.addEventListener('input', collect);
+                        const removeBtn = row.querySelector('.remove-social-link');
+                        removeBtn.addEventListener('click', function () {
+                            row.remove();
+                            collect();
+                        });
+                        container.appendChild(row);
+                    }
+
+                    const existing = (hidden.value || '').split(/[\n,]+/).map(function (value) { return value.trim(); }).filter(function (value) { return value !== ''; });
+                    if (existing.length === 0) {
+                        addRow('', false);
+                    } else {
+                        existing.forEach(function (value, index) { addRow(value, index > 0); });
+                    }
+
+                    addBtn.addEventListener('click', function () {
+                        addRow('', true);
+                        const rows = container.querySelectorAll('.social-link-input');
+                        if (rows.length) rows[rows.length - 1].focus();
+                        collect();
+                    });
+
+                    const signupForm = document.getElementById('signup-form');
+                    if (signupForm) {
+                        signupForm.addEventListener('submit', collect);
+                    }
+
+                    collect();
+                });
+                
+</script>
+
+<script>
+                document.addEventListener('DOMContentLoaded', function () {
+                    const bankSelect = document.getElementById('{{ form.bank_code.id_for_label }}');
+                    const bankNameInput = document.getElementById('{{ form.bank_name.id_for_label }}');
+                    const accountNumberInput = document.getElementById('{{ form.account_number.id_for_label }}');
+                    const accountNameInput = document.getElementById('{{ form.account_holder_name.id_for_label }}');
+                    const accountNameStatus = document.getElementById('accountNameStatus');
+                    if (!bankSelect || !accountNumberInput) return;
+
+                    let resolveTimer = null;
+
+                    const allBanks = Array.from(bankSelect.options)
+                        .filter(function (o) { return o.value; })
+                        .map(function (o) {
+                            return { code: o.value, name: (o.dataset.bankName || o.textContent || '').trim() };
+                        });
+
+                    function setAccountStatus(msg, kind) {
+                        if (!accountNameStatus) return;
+                        accountNameStatus.textContent = msg;
+                        accountNameStatus.style.color = kind === 'error' ? '#c15a3c' : (kind === 'ok' ? '#2f6b3a' : '#7a695d');
+                    }
+
+                    function resolveAccountName() {
+                        const bankCode = (bankSelect.value || '').trim();
+                        const accountNumber = (accountNumberInput.value || '').trim();
+                        if (!/^\d{10}$/.test(accountNumber) || !bankCode) {
+                            if (accountNumber && !/^\d{10}$/.test(accountNumber)) {
+                                setAccountStatus('Enter a valid 10-digit account number.', 'error');
+                            } else {
+                                setAccountStatus('Select a bank and enter your account number — we’ll confirm the account name automatically.', 'muted');
+                            }
+                            return;
+                        }
+                        setAccountStatus('Checking account name...', 'muted');
+                        fetch('{% url "users:resolve_bank_account" %}?' + new URLSearchParams({account_number: accountNumber, bank_code: bankCode}), {
+                            headers: {'X-Requested-With': 'XMLHttpRequest'}
+                        })
+                        .then(function (r) { return r.json().then(function (d) { return {okHttp: r.ok, data: d}; }); })
+                        .then(function (res) {
+                            const data = res.data || {};
+                            if (data.ok && data.account_name) {
+                                if (accountNameInput) accountNameInput.value = data.account_name;
+                                setAccountStatus('Account name confirmed: ' + data.account_name, 'ok');
+                            } else {
+                                setAccountStatus(data.error || 'Could not confirm this account. Check the number and bank.', 'error');
+                            }
+                        })
+                        .catch(function () {
+                            setAccountStatus('Could not confirm account name right now. You can still continue.', 'error');
+                        });
+                    }
+
+                    function scheduleResolve() {
+                        clearTimeout(resolveTimer);
+                        resolveTimer = setTimeout(resolveAccountName, 450);
+                    }
+
+                    function renderBankOptions(filter) {
+                        const q = (filter || '').toLowerCase().trim();
+                        const current = bankSelect.value;
+                        bankSelect.innerHTML = '';
+                        const placeholder = document.createElement('option');
+                        placeholder.value = '';
+                        placeholder.textContent = q ? 'Select matching bank' : 'Select bank';
+                        bankSelect.appendChild(placeholder);
+                        allBanks.forEach(function (b) {
+                            if (q && b.name.toLowerCase().indexOf(q) === -1) return;
+                            const opt = document.createElement('option');
+                            opt.value = b.code;
+                            opt.textContent = b.name;
+                            opt.dataset.bankName = b.name;
+                            if (b.code === current) opt.selected = true;
+                            bankSelect.appendChild(opt);
+                        });
+                    }
+
+                    if (bankNameInput) {
+                        renderBankOptions('');
+                        const bankSearch = document.getElementById('bank_search');
+                        if (bankSearch) {
+                            bankSearch.addEventListener('input', function() {
+                                renderBankOptions(bankSearch.value);
+                            });
+                        }
+                        bankSelect.addEventListener('change', function() {
+                            const opt = bankSelect.options[bankSelect.selectedIndex];
+                            if (opt && opt.dataset.bankName) bankNameInput.value = opt.dataset.bankName;
+                            else if (bankNameInput) bankNameInput.value = '';
+                            scheduleResolve();
+                        });
+                    }
+
+                    accountNumberInput.addEventListener('input', scheduleResolve);
+                    accountNumberInput.addEventListener('blur', resolveAccountName);
+                });
+                
+</script>

@@ -16,12 +16,12 @@ from django.contrib import messages
 from django.contrib.auth import authenticate, login
 from django.contrib.auth.hashers import check_password
 from django.http import Http404
+from django.db import transaction
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
-from stores.onboarding_views import VENDOR_TERMS_VERSION, VendorApplicationForm, _add_form_validation_errors
-from stores.onboarding_views import VENDOR_TERMS_VERSION, VendorApplicationForm, _add_form_validation_errors
+from stores.onboarding_views import VENDOR_TERMS_VERSION
 from stores.payouts import ensure_owner_membership
 from stores.models import Store, StoreStatus
 from users.models import SecurityQuestion
@@ -77,6 +77,30 @@ def _no_cache(view):
     return wrapper
 
 
+EXISTING_VENDOR_VERIFICATION_TTL = 10 * 60
+
+
+def _mark_existing_vendor_verified(request, user):
+    request.session['existing_vendor_verified_user_id'] = user.pk
+    request.session['existing_vendor_verified_at'] = timezone.now().timestamp()
+
+
+def _has_fresh_existing_vendor_verification(request, user):
+    verified_user_id = request.session.get('existing_vendor_verified_user_id')
+    verified_at = request.session.get('existing_vendor_verified_at')
+    if verified_user_id != user.pk or not verified_at:
+        return False
+    try:
+        expired = timezone.now().timestamp() - float(verified_at) > EXISTING_VENDOR_VERIFICATION_TTL
+    except (TypeError, ValueError):
+        expired = True
+    if expired:
+        request.session.pop('existing_vendor_verified_user_id', None)
+        request.session.pop('existing_vendor_verified_at', None)
+        return False
+    return True
+
+
 @_no_cache
 def signup_existing(request):
     if not vendor_mode_enabled():
@@ -84,9 +108,12 @@ def signup_existing(request):
 
     step = request.POST.get('step') or request.GET.get('step') or 'creds'
 
-    # If already authenticated (e.g. session restored), go to the form.
+    # An authenticated browser still needs a fresh password/security-question
+    # proof before it can reuse account credentials for another shop.
     if request.user.is_authenticated and step != 'creds':
-        return _render_form(request, request.user)
+        if _has_fresh_existing_vendor_verification(request, request.user):
+            return _render_form(request, request.user)
+        return render(request, 'users/signup_existing.html', {'step': 'creds'})
 
     if request.method == 'GET' or step == 'creds':
         return render(request, 'users/signup_existing.html', {'step': 'creds'})
@@ -104,7 +131,8 @@ def signup_existing(request):
             # straight to the new-shop form instead of blocking.
             request.session['existing_verify_user_id'] = user.pk
             login(request, user, backend='django.contrib.auth.backends.ModelBackend')
-            return _render_form(request, user)
+            _mark_existing_vendor_verified(request, user)
+            return redirect(f"{reverse('users:signup_existing')}?step=form")
         request.session['existing_verify_user_id'] = user.pk
         return render(request, 'users/signup_existing.html', {
             'step': 'questions',
@@ -140,7 +168,8 @@ def signup_existing(request):
             })
         request.session.pop('existing_verify_user_id', None)
         login(request, user, backend='django.contrib.auth.backends.ModelBackend')
-        return _render_form(request, user)
+        _mark_existing_vendor_verified(request, user)
+        return redirect(f"{reverse('users:signup_existing')}?step=form")
 
     # step == 'form'
     if not request.user.is_authenticated:
@@ -149,93 +178,126 @@ def signup_existing(request):
 
 
 def _render_form(request, user):
+    from users.forms import VendorShopForm
+    from users.views_verification import _parse_social_links
+
+    # Owner is the canonical link, but older/sample shops may only have the
+    # membership populated. Fall back to the OWNER membership so the new-shop
+    # form still pre-fills for those accounts instead of appearing blank.
     existing = Store.objects.filter(owner=user).order_by('-created_at').first()
-    form = VendorApplicationForm(request.POST or None, instance=Store())
-    prefill_base_state = prefill_base_lga = prefill_base_city = prefill_base_price = prefill_base_price_medium = prefill_base_price_large = ''
+    if existing is None:
+        from stores.models import StoreMembership, StoreMembershipRole
+        existing = (
+            Store.objects.filter(
+                memberships__user=user,
+                memberships__role=StoreMembershipRole.OWNER,
+            )
+            .distinct()
+            .order_by('-created_at')
+            .first()
+        )
+    form = VendorShopForm(request.POST or None)
     if request.method == 'POST':
         action = request.POST.get('action', 'submit')
         if form.is_valid():
-            if action == 'submit':
-                try:
-                    form.validate_for_submission()
-                except Exception as exc:
-                    _add_form_validation_errors(form, exc)
             if not form.errors:
-                store = form.save(commit=False)
-                store.owner = user
-                store.social_links = form.cleaned_data['social_links_text']
-                store.status = StoreStatus.SUBMITTED if action == 'submit' else StoreStatus.DRAFT
-                if action == 'submit':
-                    store.terms_version_accepted = VENDOR_TERMS_VERSION
-                    store.terms_accepted_at = timezone.now()
-                store.save()
-                ensure_owner_membership(store)
-                from delivery.models import StoreDeliverySettings
-                ds = StoreDeliverySettings.for_store(store, _skip_recalc=True)
-                ds.base_state = request.POST.get('base_state', '').strip()
-                ds.base_lga = request.POST.get('base_lga', '').strip()
-                ds.base_city = (request.POST.get('base_city') or '').strip()
-                try:
-                    ds.base_price = Decimal(request.POST.get('base_price') or '0')
-                except Exception:
-                    ds.base_price = Decimal('0')
-                try:
-                    ds.base_price_medium = Decimal(request.POST.get('base_price_medium') or '0')
-                except Exception:
-                    ds.base_price_medium = Decimal('0')
-                try:
-                    ds.base_price_large = Decimal(request.POST.get('base_price_large') or '0')
-                except Exception:
-                    ds.base_price_large = Decimal('0')
-                ds.save()
-                from delivery.distance import reassign_bands_from_base
-                reassign_bands_from_base(store)
-                if action == 'submit':
-                    messages.success(
-                        request,
-                        f'Congratulations! Your new shop "{store.name}" is linked to your '
-                        f'existing account and submitted for review.',
+                data = form.cleaned_data
+                with transaction.atomic():
+                    store = Store(
+                        name=(data.get('vendor_shop_name') or '').strip() or f"{user.first_name} {user.last_name}",
+                        owner=user,
+                        # Adding another shop always starts a fresh draft. The
+                        # vendor must complete that shop's delivery settings
+                        # and submit it through the normal review workflow.
+                        status=StoreStatus.DRAFT,
+                        contact_email=(data.get('vendor_email') or '').strip(),
+                        contact_phone=(data.get('vendor_phone') or '').strip(),
+                        bank_name=(data.get('bank_name') or '').strip(),
+                        bank_code=(data.get('bank_code') or '').strip(),
+                        account_number=(data.get('account_number') or '').strip(),
+                        account_holder_name=(data.get('account_holder_name') or '').strip(),
                     )
-                else:
-                    messages.success(request, 'New shop draft saved and linked to your account.')
+                    social_raw = (data.get('vendor_social') or '').strip()
+                    store.social_links = _parse_social_links(social_raw) if social_raw else {}
+                    store.save()
+                    ensure_owner_membership(store)
+                    from delivery.models import StoreDeliverySettings
+                    ds = StoreDeliverySettings.for_store(store, _skip_recalc=True)
+                    ds.base_state = (data.get('base_state') or '').strip()
+                    ds.base_lga = (data.get('base_lga') or '').strip()
+                    ds.base_city = (data.get('base_city') or '').strip()
+                    ds.base_price = data.get('base_price') or Decimal('0')
+                    ds.base_price_medium = data.get('base_price_medium')
+                    ds.base_price_large = data.get('base_price_large')
+                    ds.save()
+                    from delivery.distance import reassign_bands_from_base
+                    reassign_bands_from_base(store)
+                messages.success(
+                    request,
+                    f'Your new shop "{store.name}" was created as a draft and linked to your '
+                    'account. Complete its delivery settings, then submit it for review from '
+                    'the shop dashboard.',
+                )
+                # If the vendor now has more than one shop (e.g. the existing
+                # one plus the new one), send them to the shop chooser so
+                # they can pick which shop to work in.
+                from stores.models import StoreMembership
+                request.session.pop('existing_vendor_verified_user_id', None)
+                request.session.pop('existing_vendor_verified_at', None)
+                if StoreMembership.objects.filter(user=user).count() > 1:
+                    return redirect('stores_vendor:chooser')
                 return redirect('stores_vendor:home')
     else:
         if existing:
-            # Pre-fill everything the user shouldn't have to re-enter, but leave
-            # the shop name and about blank for them to write. Delivery base
-            # (state/LGA/price) is carried over from the existing shop too.
             form.initial.update({
-                'name': '',
-                'tagline': existing.tagline or '',
-                'about': '',
-                'contact_email': existing.contact_email or user.email or '',
-                'contact_phone': existing.contact_phone or user.phone or '',
+                # Require a deliberate new shop identity. Other details are
+                # copied for convenience, but the new shop name must be entered
+                # instead of silently reusing the old name.
+                'vendor_shop_name': '',
+                'vendor_email': existing.contact_email or '',
+                'vendor_phone': existing.contact_phone or '',
+                'vendor_social': '\n'.join((existing.social_links or {}).values()),
                 'bank_name': existing.bank_name or '',
                 'bank_code': existing.bank_code or '',
                 'account_number': existing.account_number or '',
                 'account_holder_name': existing.account_holder_name or '',
-                'social_links_text': ', '.join(
-                    f'{net}={url}' for net, url in (existing.social_links or {}).items()
-                ),
             })
-            prefill_base_state = ''
-            prefill_base_lga = ''
-            prefill_base_price = ''
             try:
                 from delivery.models import StoreDeliverySettings
                 ds = StoreDeliverySettings.objects.filter(store=existing).first()
                 if ds:
-                    prefill_base_state = ds.base_state or ''
-                    prefill_base_lga = ds.base_lga or ''
-                    prefill_base_city = ds.base_city or ''
-                    prefill_base_price = ds.base_price or ''
-                    prefill_base_price_medium = ds.base_price_medium or ''
-                    prefill_base_price_large = ds.base_price_large or ''
+                    form.initial['base_state'] = ds.base_state or ''
+                    form.initial['base_lga'] = ds.base_lga or ''
+                    form.initial['base_city'] = ds.base_city or ''
+                    form.initial['base_price'] = ds.base_price
+                    form.initial['base_price_medium'] = ds.base_price_medium
+                    form.initial['base_price_large'] = ds.base_price_large
             except Exception:
                 pass
-        else:
-            prefill_base_state = prefill_base_lga = ''
-            prefill_base_price = ''
+
+            # The form was created before these initial values were known, so
+            # rebuild the dependent choices for the first render. Without this
+            # the saved LGA/town exists in initial data but is not an option in
+            # the select element.
+            from delivery.data_nigeria import NIGERIA_STATES
+            selected_state = form.initial.get('base_state') or ''
+            selected_lga = form.initial.get('base_lga') or ''
+            form.fields['base_lga'].choices = [('', 'Select L.G.A.')] + [
+                (lga, lga) for lga in sorted(NIGERIA_STATES.get(selected_state, {}))
+            ]
+            town_choices = [('', 'Select town (optional)')]
+            if selected_state and selected_lga:
+                from delivery.models import Town
+                town_choices += [
+                    (name, name) for name in Town.objects.filter(
+                        city__state__iexact=selected_state,
+                        lga__lga__iexact=selected_lga,
+                        is_active=True,
+                        is_reviewed=True,
+                        needs_decision=False,
+                    ).order_by('sort_order', 'name').values_list('name', flat=True)
+                ]
+            form.fields['base_city'].choices = town_choices
 
     from django.core.cache import cache
     from paystack.client import PaystackClient
@@ -262,6 +324,8 @@ def _render_form(request, user):
         except Exception:
             delivery_missing.append('Delivery settings')
 
+    import json
+    from delivery.data_nigeria import NIGERIA_STATES
     return render(request, 'users/signup_existing.html', {
         'step': 'form',
         'form': form,
@@ -269,13 +333,8 @@ def _render_form(request, user):
         'existing': existing,
         'terms_version': VENDOR_TERMS_VERSION,
         'banks': banks or [],
-        'selected_bank_code': '',
+        'selected_bank_code': (existing.bank_code if existing else '') or '',
         'delivery_ready': delivery_ready,
         'delivery_missing': delivery_missing,
-        'prefill_base_state': prefill_base_state,
-        'prefill_base_lga': prefill_base_lga,
-        'prefill_base_city': prefill_base_city,
-        'prefill_base_price': prefill_base_price,
-        'prefill_base_price_medium': prefill_base_price_medium,
-        'prefill_base_price_large': prefill_base_price_large,
+        'delivery_lgas_json': json.dumps({s: sorted(lgas) for s, lgas in NIGERIA_STATES.items()}),
     })

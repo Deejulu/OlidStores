@@ -67,19 +67,14 @@ def vendor_store_for(user, store_id=None):
 	"""
 	if not user or not user.is_authenticated:
 		return None
-	# Ordered by primary key, not by the model's default ordering: "the shop
-	# this vendor set up first" has to be a deliberate choice, not an accident
-	# of how two shop names happen to sort.
-	membership = (
-		StoreMembership.objects
-		.filter(user=user)
-		.select_related('store')
-		.order_by('pk')
-		.first()
-	)
+	# When a chooser selection is present, resolve that exact membership. If no
+	# selection was supplied, default to the first shop the vendor joined.
+	memberships = StoreMembership.objects.filter(user=user).select_related('store')
+	if store_id is not None:
+		membership = memberships.filter(store_id=store_id).first()
+	else:
+		membership = memberships.order_by('pk').first()
 	if membership is None:
-		return None
-	if store_id is not None and membership.store_id != store_id:
 		return None
 	return membership.store
 

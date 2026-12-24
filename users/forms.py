@@ -120,8 +120,8 @@ class SignupForm(forms.Form):
     ACCOUNT_CUSTOMER = 'customer'
     ACCOUNT_VENDOR = 'vendor'
     ACCOUNT_TYPE_CHOICES = [
-        (ACCOUNT_CUSTOMER, 'I want to buy'),
-        (ACCOUNT_VENDOR, 'I want to sell'),
+        (ACCOUNT_CUSTOMER, 'I only want to shop'),
+        (ACCOUNT_VENDOR, 'I want to shop and sell'),
     ]
 
     account_type = forms.ChoiceField(
@@ -246,7 +246,7 @@ class SignupForm(forms.Form):
         widget=forms.Select(attrs={'class': 'form-control form-control-lg'}),
     )
     base_price = forms.DecimalField(
-        max_digits=10, decimal_places=0, min_value=0, required=False,
+        max_digits=10, decimal_places=2, min_value=0, required=False,
         label='Base delivery price',
         widget=forms.NumberInput(attrs={
             'class': 'form-control form-control-lg',
@@ -256,7 +256,7 @@ class SignupForm(forms.Form):
         }),
     )
     base_price_medium = forms.DecimalField(
-        max_digits=10, decimal_places=0, min_value=0, required=False,
+        max_digits=10, decimal_places=2, min_value=0, required=False,
         label='Base delivery price (Medium)',
         widget=forms.NumberInput(attrs={
             'class': 'form-control form-control-lg',
@@ -266,7 +266,7 @@ class SignupForm(forms.Form):
         }),
     )
     base_price_large = forms.DecimalField(
-        max_digits=10, decimal_places=0, min_value=0, required=False,
+        max_digits=10, decimal_places=2, min_value=0, required=False,
         label='Base delivery price (Large)',
         widget=forms.NumberInput(attrs={
             'class': 'form-control form-control-lg',
@@ -483,7 +483,8 @@ class SignupForm(forms.Form):
                     # one already raised by the field's own clean_* method.
                     if self.errors.get(field):
                         continue
-                    self.add_error(field, f'A {label} is required to open a shop.')
+                    article = 'An' if label[:1].lower() in 'aeiou' else 'A'
+                    self.add_error(field, f'{article} {label} is required to open a shop.')
                     missing.append(label)
             if missing:
                 raise forms.ValidationError(
@@ -504,6 +505,62 @@ class SignupForm(forms.Form):
             if len({q1, q2, q3}) != 3:
                 raise forms.ValidationError("Please select 3 different security questions.")
         
+        return cleaned_data
+
+
+class VendorShopForm(SignupForm):
+    """Vendor-only shop form used by the existing-vendor new-shop flow.
+
+    Carries the same fields as the public signup form's vendor section so
+    both flows render one shared template.
+    """
+
+    _ACCOUNT_ONLY_FIELDS = (
+        'first_name', 'last_name', 'password1', 'password2',
+        'security_question_1', 'security_answer_1',
+        'security_question_2', 'security_answer_2',
+        'security_question_3', 'security_answer_3',
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in self._ACCOUNT_ONLY_FIELDS:
+            self.fields.pop(name, None)
+
+    # In the existing-vendor flow the shop is linked to an already-verified
+    # account, so the same phone/email/bank account that the account already
+    # uses must be allowed to be reused. Skip the duplicate checks that the
+    # public signup form applies.
+    def clean_vendor_phone(self):
+        return (self.cleaned_data.get('vendor_phone') or '').strip()
+
+    def clean_vendor_email(self):
+        return (self.cleaned_data.get('vendor_email') or '').strip()
+
+    def clean_account_number(self):
+        return (self.cleaned_data.get('account_number') or '').strip()
+
+    def clean(self):
+        cleaned_data = super().clean()
+        # This form always represents a vendor shop, so enforce the same
+        # required vendor fields the public signup form enforces when the
+        # account type is "vendor".
+        for field, label in (
+            ('vendor_email', 'business email'),
+            ('vendor_phone', 'phone number'),
+            ('vendor_shop_name', 'shop name'),
+            ('base_state', 'base state'),
+            ('base_lga', 'base L.G.A.'),
+            ('base_price', 'base delivery price'),
+            ('bank_name', 'bank name'),
+            ('account_number', 'account number'),
+            ('account_holder_name', 'account holder name'),
+        ):
+            value = cleaned_data.get(field)
+            if value is None or (isinstance(value, str) and not value.strip()):
+                if field not in self.errors:
+                    article = 'An' if label[:1].lower() in 'aeiou' else 'A'
+                    self.add_error(field, f'{article} {label} is required to open a shop.')
         return cleaned_data
 
 

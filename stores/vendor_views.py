@@ -51,7 +51,6 @@ def vendor_only(view_func):
 
 
 @login_required
-@login_required
 def shop_chooser(request):
 	"""Pick which of the signed-in vendor's shops to enter.
 
@@ -94,7 +93,11 @@ def vendor_home(request):
 	# Optional: open a specific one of the vendor's shops (from the chooser).
 	# A shop the user is not a member of is ignored and falls back to their shop.
 	requested_store_id = request.GET.get('store') or request.GET.get('store_id')
-	store = vendor_store_for(request.user, int(requested_store_id) if requested_store_id else None)
+	try:
+		requested_store_id = int(requested_store_id) if requested_store_id else None
+	except (TypeError, ValueError):
+		requested_store_id = None
+	store = vendor_store_for(request.user, requested_store_id)
 	if store is None:
 		if not request.user.is_superuser:
 			# Not a vendor and not an operator: this is not their page, and a 404
