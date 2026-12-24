@@ -582,14 +582,13 @@
                     if (data.per_store && Object.keys(data.per_store).length > 1) {
                         breakdown = Object.values(data.per_store)
                             .map(function(info) {
-                                return `${info.store_name}: ${formatNaira(info.amount)} (${info.size || 'cart'} x ${info.zone_multiplier || '1'} zone)`;
+                                return `${info.store_name}: ${formatNaira(info.amount)}`;
                             })
                             .join(' + ');
                     } else {
-                        breakdown = `${formatNaira(data.base_price)} size base x ${data.zone_multiplier} distance-adjusted zone`;
-                        if (data.distance_km) breakdown += ` (${data.distance_km} km)`;
+                        breakdown = `Delivery to ${data.matched || data.lga || state}`;
+                        if (data.distance_km) breakdown += ` · ${data.distance_km} km`;
                     }
-                    if (data.matched) breakdown += ` - ${data.matched} (via ${data.source})`;
                     zoneBreakdown.textContent = breakdown;
                     zonePrice.textContent = formatNaira(data.amount);
                     // Populate explain fields
