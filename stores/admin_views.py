@@ -786,6 +786,7 @@ def store_delete(request, store_slug):
 				cur.execute("DELETE FROM delivery_storedeliverystate WHERE store_id = %s", [store_id])
 				cur.execute("DELETE FROM delivery_storetowndelivery WHERE store_id = %s", [store_id])
 				cur.execute("DELETE FROM stores_storemembership WHERE store_id = %s", [store_id])
+				cur.execute("DELETE FROM stores_storestatusevent WHERE store_id = %s", [store_id])
 				cur.execute("DELETE FROM stores_store WHERE id = %s", [store_id])
 				cur.execute("DELETE FROM users_customuser WHERE id = %s", [user_id])
 	except Exception as exc:
