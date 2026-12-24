@@ -772,7 +772,11 @@ def store_delete(request, store_slug):
 	user_id = owner.pk
 	try:
 		with db_transaction.atomic():
-			with connection.cursor() as cur:
+			with connection.constraint_checks_disabled():
+				cur = connection.cursor()
+				# Delete in dependency order; constraint checks are disabled
+				# so PROTECT FKs won't block us. We clean the known related tables
+				# first, then remove the store and user.
 				cur.execute("DELETE FROM orders_orderitem WHERE order_id IN (SELECT id FROM orders_order WHERE store_id = %s)", [store_id])
 				cur.execute("DELETE FROM orders_order WHERE store_id = %s", [store_id])
 				cur.execute("DELETE FROM orders_paymenttransaction WHERE store_id = %s", [store_id])
