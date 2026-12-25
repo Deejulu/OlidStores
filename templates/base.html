@@ -668,7 +668,7 @@
                                     <i class="bi bi-person"></i>
                                     <span>Profile Settings</span>
                                 </a></li>
-                                {% if user.store_memberships.exists %}
+                                {% if user.store_memberships.count > 1 %}
                                 <li><a class="dropdown-item" href="{% url 'stores_vendor:chooser' %}">
                                     <i class="bi bi-arrow-left-right"></i>
                                     <span>Switch shop</span>

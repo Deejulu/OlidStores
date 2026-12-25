@@ -262,6 +262,18 @@ SHOW_SAMPLE_DATA = os.getenv('SHOW_SAMPLE_DATA', 'False').lower() in ('1', 'true
 # For production: set REDIS_URL environment variable for Redis backend
 REDIS_URL = os.getenv('REDIS_URL', '')
 
+# Driving-distance pricing. OSRM returns the road distance between the shop's
+# base coordinates and the customer's selected town/LGA. The pricing engine
+# falls back to Haversine distance when the router is unavailable.
+DELIVERY_ROUTING_ENABLED = os.getenv('DELIVERY_ROUTING_ENABLED', 'True').lower() in (
+	'1', 'true', 'yes', 'on'
+)
+DELIVERY_ROUTING_URL = os.getenv(
+	'DELIVERY_ROUTING_URL', 'https://router.project-osrm.org'
+).strip()
+DELIVERY_ROUTING_TIMEOUT = float(os.getenv('DELIVERY_ROUTING_TIMEOUT', '2.5'))
+DELIVERY_ROUTING_CACHE_TTL = int(os.getenv('DELIVERY_ROUTING_CACHE_TTL', '86400'))
+
 if REDIS_URL:
     # Production: Use Redis for distributed caching (recommended for Render, Heroku, etc.)
     CACHES = {

@@ -109,11 +109,11 @@ management screen when they asked to see their shop.
             <input type="text" readonly value="{{ request.scheme }}://{{ request.get_host }}{% url 'stores:shop_home' store.slug %}" class="form-control form-control-sm" id="vendorShopUrlInput">
             <button class="btn btn-sm btn-outline-secondary" onclick="navigator.clipboard.writeText(document.getElementById('vendorShopUrlInput').value);this.textContent='Copied!';setTimeout(()=>this.textContent='Copy',1500);">Copy</button>
         </div>
-        <div class="mb-4">
+        {% if request.user.store_memberships.count > 1 %}<div class="mb-4">
             <a href="{% url 'stores_vendor:chooser' %}" class="btn btn-outline-primary btn-sm">
                 <i class="bi bi-arrow-left-right me-1"></i>Switch shop
             </a>
-        </div>
+        </div>{% endif %}
             {% comment %}
             The owner's own storefront, served whatever the shop's status. The
             public /shops/<slug>/ page refuses a shop that is not ACTIVE, so

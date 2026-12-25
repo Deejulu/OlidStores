@@ -18,7 +18,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.views import redirect_to_login
 from django.conf import settings
-from django.db import transaction
+from django.db import connection, transaction
 from django.db.models import (
 	Avg,
 	Count,
@@ -64,7 +64,7 @@ from .ledger import current_commission_rate_for
 
 
 from orders.models import Order, PaymentTransaction
-from stores.models import Payout, Refund, StoreAdjustment, VendorConversation
+from stores.models import Payout, Refund, StoreAdjustment, VendorConversation, VendorMessage
 from delivery.models import StoreDeliveryBand, StoreDeliveryState, StoreTownDelivery
 
 
@@ -210,8 +210,17 @@ def business_owners(request):
 			),
 		})
 
+	# Group shop rows by owner so an account with multiple shops is shown as one
+	# vendor with a clear shop picker, rather than as unrelated cards.
+	owner_groups = {}
+	for row in rows:
+		owner = row['store'].owner
+		group = owner_groups.setdefault(owner.pk, {'owner': owner, 'shops': []})
+		group['shops'].append(row)
+
 	context = {
 		'rows': rows,
+		'vendor_groups': list(owner_groups.values()),
 		'search': search,
 		'status': status,
 		'statuses': StoreStatus.choices,
@@ -773,7 +782,23 @@ def store_delete(request, store_slug):
 	try:
 		with transaction.atomic():
 			# These relations protect the store and must be removed first.
-			StoreAdjustment.objects.filter(store=store).delete()
+			# StoreAdjustment and VendorMessage reject normal ORM deletes because
+			# they are append-only during normal operation. Hard delete is the
+			# explicit administrative escape hatch, so remove those rows with
+			# parameterized SQL inside this transaction.
+			with connection.cursor() as cursor:
+				adjustment_table = connection.ops.quote_name(StoreAdjustment._meta.db_table)
+				message_table = connection.ops.quote_name(VendorMessage._meta.db_table)
+				conversation_table = connection.ops.quote_name(VendorConversation._meta.db_table)
+				cursor.execute(
+					f'DELETE FROM {adjustment_table} WHERE store_id = %s',
+					[store.pk],
+				)
+				cursor.execute(
+					f'DELETE FROM {message_table} WHERE conversation_id IN '
+					f'(SELECT id FROM {conversation_table} WHERE store_id = %s)',
+					[store.pk],
+				)
 			Refund.objects.filter(store=store).delete()
 			Payout.objects.filter(store=store).delete()
 			PaymentTransaction.objects.filter(store=store).delete()

@@ -1,9 +1,11 @@
 """
 Distance bands.
 
-Distances are measured from a SHOP's base location out to every other LGA, using
-great-circle distance. Each shop's StoreDeliveryBand carries a `max_km` upper
-edge, so a destination lands in the first band whose edge covers it.
+Distances are measured from a SHOP's base location out to every destination
+using driving distance when the configured router is available, with
+great-circle distance as a fallback. Each shop's StoreDeliveryBand carries a
+`max_km` upper edge, so a destination lands in the first band whose edge covers
+it.
 
 Before the tenant layer this was one origin and one set of zones, stored on
 DeliveryLocation itself. Now each shop has its own bands and its own
@@ -17,7 +19,13 @@ silently reverting it every time the base location moves would make the
 override useless.
 """
 from decimal import Decimal
+import hashlib
+import logging
+from urllib.parse import quote
 
+import requests
+from django.conf import settings
+from django.core.cache import cache
 from django.db import transaction
 
 from .models import (
@@ -30,6 +38,7 @@ from .models import (
 )
 
 EARTH_RADIUS_KM = 6371.0088
+logger = logging.getLogger(__name__)
 
 
 def haversine_km(lat1, lon1, lat2, lon2):
@@ -133,6 +142,85 @@ def distance_between(origin_lat, origin_lon, location):
     return Decimal(str(round(
         haversine_km(origin_lat, origin_lon, location.latitude, location.longitude), 1
     )))
+
+
+def road_distance_between(origin_lat, origin_lon, destination_lat, destination_lon):
+    """Return driving distance in kilometres using the configured OSRM router.
+
+    The result is cached because the same shop/town pairs are quoted repeatedly
+    during checkout. ``None`` means routing was unavailable; callers should use
+    :func:`haversine_km` as the deterministic fallback rather than blocking an
+    otherwise valid order.
+    """
+    if not getattr(settings, 'DELIVERY_ROUTING_ENABLED', True):
+        return None
+    if None in (origin_lat, origin_lon, destination_lat, destination_lon):
+        return None
+
+    origin = (round(float(origin_lat), 6), round(float(origin_lon), 6))
+    destination = (round(float(destination_lat), 6), round(float(destination_lon), 6))
+    router = getattr(
+        settings,
+        'DELIVERY_ROUTING_URL',
+        'https://router.project-osrm.org',
+    ).rstrip('/')
+    key_material = '|'.join((router, *(str(value) for value in (*origin, *destination))))
+    cache_key = 'delivery:road-distance:' + hashlib.sha256(
+        key_material.encode('ascii')
+    ).hexdigest()
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return Decimal(str(cached))
+
+    coordinates = '{} ,{};{},{}'.format(
+        origin[1], origin[0], destination[1], destination[0],
+    ).replace(' ', '')
+    url = f'{router}/route/v1/driving/{quote(coordinates, safe=";,.")}'
+    try:
+        response = requests.get(
+            url,
+            params={'overview': 'false', 'alternatives': 'false'},
+            headers={'User-Agent': 'OlidStores/1.0 delivery-pricing'},
+            timeout=getattr(settings, 'DELIVERY_ROUTING_TIMEOUT', 2.5),
+        )
+        response.raise_for_status()
+        payload = response.json()
+        distance_metres = payload['routes'][0]['distance']
+        distance_km = Decimal(str(round(float(distance_metres) / 1000, 1)))
+        if distance_km < 0:
+            return None
+        cache.set(
+            cache_key,
+            str(distance_km),
+            getattr(settings, 'DELIVERY_ROUTING_CACHE_TTL', 86400),
+        )
+        return distance_km
+    except (requests.RequestException, KeyError, IndexError, TypeError, ValueError) as exc:
+        logger.warning('Road-distance lookup failed: %s', exc)
+        return None
+
+
+def routed_distance_between(origin_lat, origin_lon, destination_lat, destination_lon):
+    """Road distance with a straight-line fallback, rounded to 0.1 km."""
+    routed = road_distance_between(
+        origin_lat, origin_lon, destination_lat, destination_lon,
+    )
+    if routed is not None:
+        return routed
+    if None in (origin_lat, origin_lon, destination_lat, destination_lon):
+        return None
+    return Decimal(str(round(
+        haversine_km(origin_lat, origin_lon, destination_lat, destination_lon), 1
+    )))
+
+
+def routed_distance_to_location(origin_lat, origin_lon, location):
+    """Road distance from an origin to a model carrying latitude/longitude."""
+    if location is None:
+        return None
+    return routed_distance_between(
+        origin_lat, origin_lon, location.latitude, location.longitude,
+    )
 
 
 @transaction.atomic
