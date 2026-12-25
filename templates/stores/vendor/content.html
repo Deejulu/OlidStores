@@ -31,6 +31,15 @@
             </div>
 
             <div class="vc-form-row">
+              <label class="vc-form-label" for="shop_name">
+                <i class="bi bi-type"></i> Shop name
+              </label>
+              <input type="text" name="name" id="shop_name" class="vc-form-control"
+                     value="{{ store.name }}" maxlength="200" required>
+              <div class="vc-form-text">This is the name customers see across your storefront and products.</div>
+            </div>
+
+            <div class="vc-form-row">
               <label class="vc-form-label" for="shopUrl">
                 <i class="bi bi-link-45deg"></i> Shop URL
               </label>
@@ -54,7 +63,7 @@
               <div id="shopNamePreview" style="padding: 1rem; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc; font-size: 1.5rem; text-align: center; font-weight: 700;">
                 {{ store.name }}
               </div>
-              <div class="small text-muted mt-2 text-center">Current font: {{ store.shop_font_family|default:"Platform default" }} &middot; Style: {{ store.shop_font_style|default:"normal" }}</div>
+              <div class="small text-muted mt-2 text-center">Entire shop font: {{ store.shop_font_family|default:"Platform default" }} &middot; Style: {{ store.shop_font_style|default:"normal" }}</div>
             </div>
 
             <div class="vc-form-row">
@@ -82,7 +91,7 @@
 
               <div class="vc-form-row">
                 <label class="vc-form-label" for="shop_font_family">
-                  <i class="bi bi-fonts"></i> Shop name font
+                  <i class="bi bi-fonts"></i> Entire shop font family
                 </label>
                 <select name="shop_font_family" id="shop_font_family" class="vc-form-control" onchange="this.form.submit()">
                   {% for value,label in store.FONT_FAMILY_CHOICES %}
@@ -101,6 +110,7 @@
                   {% endfor %}
                 </select>
               </div>
+
             </div>
           </div>
           <p class="small text-muted">
@@ -201,6 +211,7 @@
 (function() {
   var fontSelect = document.getElementById('shop_font_family');
   var styleSelect = document.getElementById('shop_font_style');
+  var nameInput = document.getElementById('shop_name');
   var preview = document.getElementById('shopNamePreview');
   var storeName = '{{ store.name|escapejs }}';
 
@@ -226,6 +237,11 @@
 
   if (fontSelect) fontSelect.addEventListener('change', updatePreview);
   if (styleSelect) styleSelect.addEventListener('change', updatePreview);
+  if (nameInput && preview) {
+    nameInput.addEventListener('input', function() {
+      preview.textContent = nameInput.value.trim() || storeName;
+    });
+  }
   updatePreview();
 })();
 </script>

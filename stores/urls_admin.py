@@ -7,6 +7,7 @@ app_name = 'stores_admin'
 admin_patterns = [
 	path('admin/', admin_views.platform_overview, name='admin_overview'),
 	path('admin/business-owners/', admin_views.business_owners, name='admin_business_owners'),
+	path('admin/business-owners/<int:owner_id>/', admin_views.vendor_shops, name='admin_vendor_shops'),
 	path('admin/payouts/', admin_views.payouts_dashboard, name='admin_payouts'),
 	path('admin/stores/<slug:store_slug>/', admin_views.store_drilldown, name='admin_store'),
     path('admin/stores/<slug:store_slug>/delete/', admin_views.store_delete, name='admin_store_delete'),

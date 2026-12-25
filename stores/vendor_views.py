@@ -910,7 +910,10 @@ def vendor_delivery_settings(request):
 					is_active=True,
 				)
 			messages.success(request, 'Saved. Your additional delivery states are updated.')
-			return redirect('stores_vendor:delivery_settings' + ('?next=application' if request.POST.get('next') == 'application' else ''))
+			target_url = reverse('stores_vendor:delivery_settings')
+			if request.POST.get('next') == 'application':
+				target_url += '?next=application'
+			return redirect(target_url)
 
 		if 'save_delivery_towns' in request.POST:
 			coverage_states = set(
@@ -940,6 +943,26 @@ def vendor_delivery_settings(request):
 				is_reviewed=True,
 				needs_decision=False,
 			)
+
+			# An additional state is not valid coverage by itself. The vendor must
+			# choose at least one town (or use the entire-LGA/state controls, which
+			# submit that LGA's towns) before the state can remain deliverable.
+			selected_states = {
+				name.strip().lower()
+				for name in allowed.values_list('city__state', flat=True)
+			}
+			missing_states = sorted(
+				name for name in coverage_states
+				if name.strip().lower() != (settings_obj.base_state or '').strip().lower()
+				and name.strip().lower() not in selected_states
+			)
+			if missing_states:
+				messages.error(
+					request,
+					'Choose at least one town or LGA in each additional state before saving: '
+					f'{", ".join(missing_states)}.',
+				)
+				return redirect('stores_vendor:delivery_settings')
 
 			if wanted_ids and not allowed.exists():
 				messages.error(
@@ -1165,11 +1188,25 @@ def vendor_delivery_settings(request):
 			needs_decision=False,
 		).order_by('sort_order', 'name').values_list('name', flat=True)
 	)
-	vendor_delivery_states = set(
-		StoreDeliveryState.objects.filter(
+	saved_delivery_states = {
+		(name or '').strip().casefold()
+		for name in StoreDeliveryState.objects.filter(
 			store=settings_obj.store, is_active=True
 		).values_list('name', flat=True)
-	)
+	}
+	# Render the exact canonical state labels used by the checkbox list. This
+	# keeps a saved value such as "delta " or "DELTA" visibly checked.
+	vendor_delivery_states = {
+		state for state in states if state.strip().casefold() in saved_delivery_states
+	}
+	vendor_state_options = [
+		{
+			'name': state,
+			'is_selected': state.strip().casefold() in saved_delivery_states,
+			'is_base': state.strip().casefold() == (settings_obj.base_state or '').strip().casefold(),
+		}
+		for state in states
+	]
 	coverage_states = set(vendor_delivery_states)
 	coverage_states.add(settings_obj.base_state)
 	cms_towns_qs = Town.objects.filter(
@@ -1233,6 +1270,7 @@ def vendor_delivery_settings(request):
 		'delivery_settings': settings_obj,
 		'base_label': base_location_label(settings_obj),
 		'cms_states': states,
+		'vendor_state_options': vendor_state_options,
 		'cms_active_states': active,
 		'vendor_delivery_states': vendor_delivery_states,
 		'cms_towns': cms_towns,

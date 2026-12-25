@@ -170,7 +170,7 @@
         </h5>
         <p class="dl-hint">
             Choose the towns this shop serves in your base state and your additional states.
-            If no town is selected, LGA-level delivery remains available.
+            The base state may use LGA-level delivery, but every additional state must have at least one selected town or LGA.
         </p>
         <form method="post" action="{% url 'admin_dashboard:cms_delivery_settings' %}">
             {% csrf_token %}

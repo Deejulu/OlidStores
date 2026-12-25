@@ -50,6 +50,65 @@ def _build_vendor_groups(vendor_groups, per_vendor_delivery):
 	return built
 
 
+def _delivery_profile(store):
+	"""Return the customer-facing delivery summary for one shop.
+
+	The cart and checkout must describe the shop that owns the line item, not a
+	platform-wide delivery setting. Keep this small, read-only summary in one
+	place so the two pages cannot drift apart.
+	"""
+	try:
+		settings_obj = store.delivery_settings
+	except Exception:
+		settings_obj = None
+	base_state = getattr(settings_obj, 'base_state', '') or ''
+	base_lga = getattr(settings_obj, 'base_lga', '') or ''
+	base_city = getattr(settings_obj, 'base_city', '') or ''
+	additional_states = list(
+		store.delivery_states.filter(is_active=True)
+		.values_list('name', flat=True)
+	)
+	if base_state and base_state not in additional_states:
+		additional_states.insert(0, base_state)
+
+	coverage = {}
+	covered_town_count = 0
+	for delivery in store.town_delivery.filter(is_active=True).select_related('town__lga'):
+		town = delivery.town
+		lga = town.lga
+		state_name = getattr(lga, 'state', '') or ''
+		lga_name = getattr(lga, 'lga', '') or ''
+		coverage.setdefault(state_name, {}).setdefault(lga_name, []).append(town.name)
+		covered_town_count += 1
+
+	return {
+		'base_state': base_state,
+		'base_lga': base_lga,
+		'base_city': base_city,
+		'covered_states': additional_states,
+		'extra_states': [state for state in additional_states if state != base_state],
+		'coverage': coverage,
+		'extra_coverage': coverage,
+		'covered_town_count': covered_town_count,
+		'extra_towns': [town for lgas in coverage.values() for towns in lgas.values() for town in towns],
+	}
+
+
+def _delivery_profiles_for_items(items):
+	"""Build one delivery profile per shop represented in a cart."""
+	profiles = []
+	seen = set()
+	for item in items:
+		store = item.product.store
+		if store.pk in seen:
+			continue
+		seen.add(store.pk)
+		profile = _delivery_profile(store)
+		profile['store'] = store
+		profiles.append(profile)
+	return profiles
+
+
 @login_required
 def checkout_view(request):
 	# ...existing code...
@@ -167,6 +226,7 @@ def checkout_view(request):
 	# Pre-compute per-vendor subtotals for the template.
 	for store_id, group_data in vendor_groups.items():
 		group_data['subtotal'] = sum((item.subtotal() for item in group_data['items']), Decimal('0.00'))
+	delivery_profiles = _delivery_profiles_for_items(items)
 
 	# per_vendor_delivery is referenced by the context below regardless of the
 	# request method, so initialise it before the POST branch rather than
@@ -478,6 +538,7 @@ def checkout_view(request):
 		),
 		'is_multi_vendor': is_multi_vendor,
 		'vendor_groups': vendor_groups,
+	'delivery_profiles': delivery_profiles,
 		'per_vendor_delivery': per_vendor_delivery if is_multi_vendor else {},
 	'bank_name': bank_name,
 	'account_name': account_name,
@@ -488,6 +549,63 @@ def checkout_view(request):
 		for _store_id, _group_data in vendor_groups.items():
 			_group_data['delivery_fee'] = per_vendor_delivery.get(_store_id, {}).get('fee', Decimal('0.00'))
 	return render(request, 'orders/checkout.html', context)
+
+
+def checkout_split_preview(request):
+	"""Build the multi-vendor split before Paystack opens its payment modal."""
+	if request.method != 'POST':
+		return JsonResponse({'error': 'POST required.'}, status=405)
+
+	if request.user.is_authenticated:
+		cart = Cart.objects.filter(user=request.user).first()
+	else:
+		session_key = request.session.session_key
+		cart = Cart.objects.filter(session_key=session_key, user=None).first() if session_key else None
+	items = list(cart.items.select_related('product', 'variant').all()) if cart else []
+	store_ids = {item.product.store_id for item in items}
+	if len(store_ids) < 2:
+		return JsonResponse({'error': 'This split preview is only for multi-vendor carts.'}, status=400)
+
+	delivery_state = (request.POST.get('delivery_state') or '').strip()
+	delivery_lga = (request.POST.get('delivery_lga') or '').strip()
+	delivery_city = (request.POST.get('delivery_city') or '').strip()
+	delivery_town = (request.POST.get('delivery_town') or '').strip()
+	if delivery_city == '__not_listed__':
+		delivery_city = ''
+	if delivery_town == '__not_listed__':
+		delivery_town = ''
+	if delivery_town and not delivery_lga:
+		delivery_town = ''
+	if delivery_town:
+		resolved = resolve_location(
+			delivery_state, delivery_lga, delivery_city, town=delivery_town, store=None,
+		)
+		if resolved[4]:
+			delivery_lga = resolved[4]
+
+	groups = {}
+	for item in items:
+		groups.setdefault(item.product.store_id, {'store': item.product.store, 'items': []})['items'].append(item)
+
+	splits = []
+	total_delivery = Decimal('0.00')
+	for group in groups.values():
+		quote = calculate_delivery(
+			group['items'], delivery_state, delivery_lga, delivery_city,
+			town=delivery_town, store=group['store'],
+		)
+		if not quote.is_available:
+			return JsonResponse({'error': f"{group['store'].name}: {quote.reason or 'Delivery is unavailable for that area.'}"}, status=400)
+		goods_total = authoritative_total(group['items'], authoritative_prices(group['items']))
+		splits.append((group['store'], goods_total, quote.amount))
+		total_delivery += quote.amount
+
+	split_code = ensure_multi_vendor_split_group(splits)
+	if not split_code:
+		return JsonResponse({
+			'error': 'Automatic vendor payout is not ready for one or more shops. Please try again later or contact support.',
+		}, status=503)
+	return JsonResponse({'split_code': split_code, 'delivery_fee': str(total_delivery)})
 
 
 @csrf_exempt
@@ -576,28 +694,8 @@ def cart_view(request):
 		for _sid, _g in vendor_groups.items():
 			_g['subtotal'] = sum((i.subtotal() for i in _g['items']), Decimal('0.00'))
 			store = _g['store']
-			# Delivery coverage info
-			s = store.delivery_settings
-			_g['base_state'] = s.base_state
-			_g['base_lga'] = s.base_lga
-			_g['base_city'] = s.base_city or ''
-			_g['extra_states'] = list(
-				store.delivery_states.filter(is_active=True).values_list('name', flat=True)
-			)
-			# Group covered towns hierarchically: {state: {lga: [town, ...]}}
-			_coverage = {}
-			for td in store.town_delivery.filter(is_active=True).select_related('town__lga'):
-				town = td.town
-				lga_name = town.lga.lga if town.lga else ''
-				state_name = town.lga.state if (town.lga and hasattr(town.lga, 'state')) else ''
-				# fall back to the LGA's state string
-				if not state_name and town.lga is not None:
-					state_name = getattr(town.lga, 'state', '') or ''
-				_coverage.setdefault(state_name, {}).setdefault(lga_name, []).append(town.name)
-			_g['extra_coverage'] = _coverage
-			_g['extra_towns'] = list(
-				store.town_delivery.filter(is_active=True).values_list('town__name', flat=True)
-			)
+			# Use the same shop-specific delivery summary as checkout.
+			_g.update(_delivery_profile(store))
 
 	return render(request, 'orders/cart.html', {
 		'cart': cart,
@@ -606,6 +704,7 @@ def cart_view(request):
 		'vendor_groups': vendor_groups,
 		'is_multi_vendor': len(vendor_groups) > 1,
 		'single_group': next(iter(vendor_groups.values())) if len(vendor_groups) == 1 else None,
+		'delivery_profiles': _delivery_profiles_for_items(items),
 	})
 
 def get_or_create_cart(request, store=None):

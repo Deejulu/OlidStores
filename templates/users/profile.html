@@ -875,11 +875,10 @@
                         {{ user.username|first|upper }}
                     </div>
                     {% endif %}
-                    <button type="button" class="profile-avatar-cam"
-                            data-bs-toggle="modal" data-bs-target="#editProfileModal"
+                    <a href="{% url 'users:profile_edit' %}" class="profile-avatar-cam"
                             title="Change photo">
                         <i class="bi bi-camera-fill"></i>
-                    </button>
+                    </a>
                     <div class="profile-avatar-badge">
                         <i class="bi bi-check-lg"></i>
                     </div>
@@ -918,16 +917,15 @@
         </div>
         
         <!-- Phone number missing banner -->
-        {% if not user.phone %}
+        {% if not profile_phone %}
         <div class="phone-banner" id="phone-missing-banner">
             <i class="bi bi-telephone-x-fill ph-icon"></i>
             <div style="flex:1;">
                 <div class="ph-title">Phone number missing!</div>
                 <div class="ph-body">Your phone number is needed for delivery updates and order confirmations. Please add it so we can reach you about your orders.</div>
-                <button class="btn btn-sm rounded-pill fw-bold mt-2" style="background:#f59e0b;color:white;border:none;padding:0.4rem 1rem;"
-                        data-bs-toggle="modal" data-bs-target="#editProfileModal">
+                <a href="{% url 'users:profile_edit' %}" class="btn btn-sm rounded-pill fw-bold mt-2" style="background:#f59e0b;color:white;border:none;padding:0.4rem 1rem;">
                     <i class="bi bi-pencil me-1"></i>Add Phone Number
-                </button>
+                </a>
             </div>
             <button type="button" class="btn-close" onclick="document.getElementById('phone-missing-banner').remove()" aria-label="Dismiss"></button>
         </div>
@@ -953,11 +951,17 @@
                             <i class="bi bi-person-lines-fill"></i>
                             <span>Personal Information</span>
                         </h3>
-                        <button class="btn-profile btn-profile-secondary"
-                                data-bs-toggle="modal" data-bs-target="#editProfileModal">
+                        {% if vendor_store %}
+                        <a href="{% url 'stores_vendor:content_management' %}" class="btn-profile btn-profile-secondary">
+                            <i class="bi bi-sliders"></i>
+                            <span>Content Management</span>
+                        </a>
+                        {% else %}
+                        <a href="{% url 'users:profile_edit' %}" class="btn-profile btn-profile-secondary">
                             <i class="bi bi-pencil-square"></i>
                             <span>Edit Profile</span>
-                        </button>
+                        </a>
+                        {% endif %}
                     </div>
                     <div class="profile-card-body">
                         <div class="profile-info-item">
@@ -980,22 +984,21 @@
                             </div>
                         </div>
                         
-                        <div class="profile-info-item {% if not user.phone %}missing{% endif %}">
+                        <div class="profile-info-item {% if not profile_phone %}missing{% endif %}">
                             <div class="icon">
                                 <i class="bi bi-telephone-fill"></i>
                             </div>
                             <div class="content">
                                 <span class="label">Phone Number
-                                    {% if not user.phone %}<span class="badge bg-danger ms-1" style="font-size:0.65rem;vertical-align:middle;">Missing</span>{% endif %}
+                                    {% if not profile_phone %}<span class="badge bg-danger ms-1" style="font-size:0.65rem;vertical-align:middle;">Missing</span>{% endif %}
                                 </span>
-                                <span class="value">{{ user.phone|default:"Not provided" }}</span>
+                                <span class="value">{{ profile_phone|default:"Not provided" }}</span>
                             </div>
-                            {% if not user.phone %}
-                            <button type="button" class="btn btn-sm btn-outline-danger rounded-pill ms-auto"
-                                    data-bs-toggle="modal" data-bs-target="#editProfileModal"
+                            {% if not profile_phone %}
+                            <a href="{% url 'users:profile_edit' %}" class="btn btn-sm btn-outline-danger rounded-pill ms-auto"
                                     style="font-size:0.75rem;white-space:nowrap;">
                                 <i class="bi bi-plus-circle me-1"></i>Add
-                            </button>
+                            </a>
                             {% endif %}
                         </div>
 
@@ -1058,10 +1061,24 @@
                     <div class="profile-card-header">
                         <h3 class="profile-card-title">
                             <i class="bi bi-shop"></i>
-                            <span>My Shop</span>
+                            <span>{% if vendor_stores|length > 1 %}My Shops{% else %}My Shop{% endif %}</span>
                         </h3>
                     </div>
                     <div class="profile-card-body">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 p-3 rounded-3" style="background:rgba(212,175,55,.08);border:1px solid rgba(212,175,55,.18);">
+                            <div>
+                                <div class="fw-bold">{{ vendor_store.name }}</div>
+                                <div class="small text-muted">
+                                    {% if vendor_store.status %}{{ vendor_store.get_status_display }}{% endif %}
+                                    {% if vendor_store.delivery_settings.base_state %} · Ships from {{ vendor_store.delivery_settings.base_state }}{% endif %}
+                                </div>
+                            </div>
+                            {% if vendor_stores|length > 1 %}
+                            <a href="{% url 'stores_vendor:chooser' %}" class="btn btn-sm btn-outline-primary rounded-pill">
+                                <i class="bi bi-arrow-left-right me-1"></i>Switch shop
+                            </a>
+                            {% endif %}
+                        </div>
                         {% if vendor_store.logo %}
                         <div class="mb-2"><img src="{{ vendor_store.logo.url }}" alt="{{ vendor_store.name }} logo" style="max-height:48px;"></div>
                         {% endif %}
@@ -1389,7 +1406,7 @@
                         <div class="col-12">
                             <label class="form-label">
                                 Phone Number
-                                {% if not user.phone %}
+                                {% if not profile_phone %}
                                 <span class="badge bg-danger ms-1" style="font-size:0.7rem;vertical-align:middle;">Required</span>
                                 {% endif %}
                             </label>
@@ -1430,10 +1447,50 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    // Bootstrap normally handles these data attributes. Keep a small fallback
+    // so editing the profile still works if the CDN script is slow or blocked.
+    var profileModalEl = document.getElementById('editProfileModal');
+    function openProfileEditor(event) {
+        if (event) event.preventDefault();
+        if (!profileModalEl) return;
+        if (window.bootstrap && window.bootstrap.Modal) {
+            window.bootstrap.Modal.getOrCreateInstance(profileModalEl).show();
+            return;
+        }
+        profileModalEl.style.display = 'block';
+        profileModalEl.classList.add('show');
+        profileModalEl.removeAttribute('aria-hidden');
+        document.body.classList.add('modal-open');
+        var backdrop = document.createElement('div');
+        backdrop.className = 'modal-backdrop fade show profile-modal-backdrop';
+        backdrop.addEventListener('click', closeProfileEditor);
+        document.body.appendChild(backdrop);
+    }
+    function closeProfileEditor() {
+        if (!profileModalEl) return;
+        if (window.bootstrap && window.bootstrap.Modal) {
+            window.bootstrap.Modal.getOrCreateInstance(profileModalEl).hide();
+            return;
+        }
+        profileModalEl.style.display = 'none';
+        profileModalEl.classList.remove('show');
+        profileModalEl.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('modal-open');
+        var backdrop = document.querySelector('.profile-modal-backdrop');
+        if (backdrop) backdrop.remove();
+    }
+    document.querySelectorAll('[data-profile-edit]').forEach(function (button) {
+        button.addEventListener('click', openProfileEditor);
+    });
+    if (profileModalEl) {
+        profileModalEl.querySelectorAll('[data-bs-dismiss="modal"]').forEach(function (button) {
+            button.addEventListener('click', closeProfileEditor);
+        });
+    }
+
     // Auto-open modal if there are form errors
     {% if form.errors %}
-    var editModal = new bootstrap.Modal(document.getElementById('editProfileModal'));
-    editModal.show();
+    openProfileEditor();
     {% endif %}
 
     // Live avatar preview before upload

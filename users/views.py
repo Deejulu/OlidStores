@@ -158,6 +158,21 @@ def profile(request):
     from orders.models import Order
     profile_obj, _ = Profile.objects.get_or_create(user=request.user)
 
+    # Vendor contact details live on the shop as well as on the account. A
+    # vendor can therefore have a valid shop phone while the older account
+    # phone field is empty. Resolve the visible contact once and use it for
+    # both the banner and the edit form.
+    from stores.scopes import vendor_store_for
+    vendor_store = vendor_store_for(request.user)
+    vendor_stores = [
+        membership.store
+        for membership in request.user.store_memberships.select_related('store').order_by('store__name')
+    ]
+    profile_phone = (request.user.phone or '').strip() or (
+        (getattr(vendor_store, 'contact_phone', '') or '').strip()
+        if vendor_store else ''
+    )
+
     if request.method == 'POST':
         form = ProfileEditForm(request.POST, request.FILES)
         if form.is_valid():
@@ -185,7 +200,7 @@ def profile(request):
             'first_name': request.user.first_name,
             'last_name': request.user.last_name,
             'email': request.user.email,
-            'phone': request.user.phone,
+            'phone': profile_phone,
             'address': profile_obj.address,
         })
 
@@ -193,9 +208,6 @@ def profile(request):
     wishlist_count = 0
     if hasattr(request.user, 'wishlist'):
         wishlist_count = request.user.wishlist.products.count()
-
-    from stores.scopes import vendor_store_for
-    vendor_store = vendor_store_for(request.user)
 
     vendor_stats = None
     if vendor_store:
@@ -226,8 +238,64 @@ def profile(request):
         'order_count': order_count,
         'wishlist_count': wishlist_count,
         'vendor_store': vendor_store,
+        'vendor_stores': vendor_stores,
+        'profile_phone': profile_phone,
         'vendor_stats': vendor_stats,
         'security_answers': security_answers,
+    })
+
+
+@login_required
+def profile_edit(request):
+    """Dedicated profile editor; intentionally avoids modal/overlay state."""
+    if getattr(request.user, 'role', None) == 'admin' and request.user.is_superuser:
+        return redirect('admin_dashboard:admin_profile')
+
+    from users.models import Profile
+    from users.forms import ProfileEditForm
+    from django.contrib.auth import get_user_model
+    from stores.scopes import vendor_store_for
+
+    profile_obj, _ = Profile.objects.get_or_create(user=request.user)
+    vendor_store = vendor_store_for(request.user)
+    profile_phone = (request.user.phone or '').strip() or (
+        (getattr(vendor_store, 'contact_phone', '') or '').strip()
+        if vendor_store else ''
+    )
+
+    if request.method == 'POST':
+        form = ProfileEditForm(request.POST, request.FILES)
+        if form.is_valid():
+            User = get_user_model()
+            new_email = form.cleaned_data['email']
+            if User.objects.filter(email__iexact=new_email).exclude(pk=request.user.pk).exists():
+                messages.error(request, 'That email address is already in use by another account.')
+            else:
+                request.user.first_name = form.cleaned_data.get('first_name', '')
+                request.user.last_name = form.cleaned_data.get('last_name', '')
+                request.user.email = new_email
+                request.user.phone = form.cleaned_data.get('phone', '')
+                request.user.save()
+                profile_obj.address = form.cleaned_data.get('address', '')
+                if form.cleaned_data.get('avatar'):
+                    profile_obj.avatar = form.cleaned_data['avatar']
+                profile_obj.save()
+                messages.success(request, 'Profile updated successfully!')
+                return redirect('users:profile')
+    else:
+        form = ProfileEditForm(initial={
+            'first_name': request.user.first_name,
+            'last_name': request.user.last_name,
+            'email': request.user.email,
+            'phone': profile_phone,
+            'address': profile_obj.address,
+        })
+
+    return render(request, 'users/profile_edit.html', {
+        'form': form,
+        'profile': profile_obj,
+        'profile_phone': profile_phone,
+        'vendor_store': vendor_store,
     })
 
 @login_required

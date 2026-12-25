@@ -1298,10 +1298,11 @@
         <section class="fc-assistant-guidance" id="fcAssistantGuidance"
                  data-context-url="{% url 'core:assistant_guidance' %}"
                  data-current-path="{{ request.path }}"
+                 data-tour-complete-url="{% url 'core:mark_onboarding_tour_complete' %}"
                  aria-live="polite">
             <p class="fc-assistant-loading">Checking for anything that needs your attentionâ€¦</p>
         </section>
-        <script src="{% static 'js/chat-assistant-guidance.js' %}?v=7" defer></script>
+        <script src="{% static 'js/chat-assistant-guidance.js' %}?v=8" defer></script>
 
         {% endif %}
 

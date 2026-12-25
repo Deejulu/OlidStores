@@ -245,7 +245,7 @@
                         tourCompleted = true;
                         // Mark the compulsory tour complete on the server so it
                         // cannot be dismissed on another device.
-                        fetch('{% url 'core:mark_onboarding_tour_complete' %}', {
+                        fetch(root.dataset.tourCompleteUrl, {
                             method: 'POST',
                             headers: {
                                 'X-Requested-With': 'XMLHttpRequest',

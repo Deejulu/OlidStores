@@ -33,6 +33,37 @@
 	position: relative;
 	z-index: 2;
 }
+
+/* Apply vendor font choices at the storefront root, not only to the heading. */
+.shop-page {
+    --sh-font: {% if shop.shop_font_family and shop.shop_font_family != 'inherit' %}'{{ shop.shop_font_family }}', {% endif %}var(--pg-font-ui, Inter, sans-serif);
+    --shop-heading-font: {% if shop.shop_font_family and shop.shop_font_family != 'inherit' %}'{{ shop.shop_font_family }}', {% endif %}var(--sh-font);
+}
+.shop-page .shop-hero h1 { font-family: var(--shop-heading-font) !important; }
+.shop-page.shop-layout-modern .shop-hero { border-radius: 28px !important; box-shadow: 0 18px 55px rgba(15,23,42,.10) !important; }
+.shop-page.shop-layout-modern .shop-product-card { border-radius: 18px !important; box-shadow: 0 10px 30px rgba(15,23,42,.08) !important; }
+.shop-page.shop-layout-minimal .shop-hero { border-radius: 12px !important; box-shadow: none !important; background: #fff !important; }
+.shop-page.shop-layout-minimal .shop-product-card { border-radius: 10px !important; box-shadow: none !important; border: 1px solid #e5e7eb !important; }
+.shop-page.shop-layout-minimal .shop-product-card:hover { transform: none !important; }
+.shop-page .shop-product-card { overflow: hidden; transition: transform .2s ease, box-shadow .2s ease; }
+.shop-page .shop-product-card:hover { transform: translateY(-3px); box-shadow: 0 14px 35px rgba(15,23,42,.12) !important; }
+.shop-page .shop-product-card img, .shop-page .shop-product-placeholder { aspect-ratio: 1 / 1; object-fit: cover; }
+.shop-page .shop-product-card .card-body { padding: 1rem; }
+.shop-page .shop-categories { position: sticky; top: .5rem; z-index: 3; padding: .55rem; background: rgba(255,255,255,.94); backdrop-filter: blur(12px); border: 1px solid #e5e7eb; border-radius: 999px; }
+@media (max-width: 575.98px) {
+    .shop-page { padding-left: .75rem; padding-right: .75rem; }
+    .shop-page .shop-hero { padding: 1.25rem !important; border-radius: 16px !important; }
+    .shop-page .shop-hero > .d-flex { gap: 1rem !important; }
+    .shop-page .shop-hero > .d-flex > div:first-child { width: 72px !important; height: 72px !important; border-radius: 18px !important; font-size: 2rem !important; }
+    .shop-page .shop-hero h1 { font-size: clamp(1.7rem, 9vw, 2.35rem) !important; }
+    .shop-page .shop-url-bar { overflow-x: auto; }
+    .shop-page .shop-url-bar input { min-width: 0; }
+    .shop-page .shop-categories { border-radius: 14px; overflow-x: auto; flex-wrap: nowrap !important; white-space: nowrap; }
+    .shop-page .shop-categories .btn { flex: 0 0 auto; }
+    .shop-page .shop-product-grid { --bs-gutter-x: .65rem; --bs-gutter-y: .9rem; }
+    .shop-page .shop-product-grid > [class*="col-"] { width: 50%; }
+    .shop-page .shop-product-card .card-body { padding: .75rem; }
+}
 </style>
 {% endblock %}
 {% block content %}
@@ -74,7 +105,7 @@
                 <div style="display:inline-flex; align-items:center; gap:.45rem; padding:.35rem .85rem; background:#f5f3ff; color:#6d28d9; border-radius:999px; font-size:.72rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; margin-bottom:.9rem;">
                     <i class="bi bi-shop" style="font-size:.8rem;"></i> Official Store
                 </div>
-                <h1 class="mb-2" style="font-size: clamp(2rem, 4.5vw, 3rem); font-weight:800; margin:0; line-height:1.15; letter-spacing:-0.03em; color:#0f172a; font-family: {% if shop.shop_font_family and shop.shop_font_family != 'inherit' %}'{{ shop.shop_font_family }}', {% endif %}inherit; font-style: {% if shop.shop_font_style == 'italic' %}italic{% else %}normal{% endif %};">
+                <h1 class="mb-2" style="font-size: clamp(2rem, 4.5vw, 3rem); margin:0; line-height:1.15; letter-spacing:-0.03em; color:#0f172a; font-family: var(--shop-heading-font); font-style: {% if shop.shop_font_style == 'italic' %}italic{% else %}normal{% endif %}; font-weight: {% if shop.shop_font_style == 'bold' %}700{% else %}600{% endif %};">
                     {{ shop.name }}
                 </h1>
                 {% if shop.tagline %}<p class="mb-0" style="font-size:1.05rem; color:#475569; max-width:600px; line-height:1.7;">{{ shop.tagline }}</p>{% endif %}

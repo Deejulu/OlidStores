@@ -1,6 +1,6 @@
 
 from django.urls import path
-from .views import test_users, UserLoginView, UserLogoutView, profile, customer_dashboard, order_history, wishlist_view, wishlist_add_view, wishlist_remove_view, activity_view, notifications_view, mark_notification_read, mark_all_notifications_read, feedback_view, CustomPasswordChangeView, addresses_view, address_edit_view, address_delete_view, chat_history, chat_conversation_detail, resolve_bank_account
+from .views import test_users, UserLoginView, UserLogoutView, profile, profile_edit, customer_dashboard, order_history, wishlist_view, wishlist_add_view, wishlist_remove_view, activity_view, notifications_view, mark_notification_read, mark_all_notifications_read, feedback_view, CustomPasswordChangeView, addresses_view, address_edit_view, address_delete_view, chat_history, chat_conversation_detail, resolve_bank_account
 from .signup_existing import signup_existing
 from .views_verification import (
     signup as security_question_signup, credentials_download, credentials_download_file,
@@ -37,6 +37,7 @@ urlpatterns = [
 	path('signup/credentials/download/', credentials_download_file, name='credentials_download_file'),
 	
 	path('profile/', profile, name='profile'),
+	path('profile/edit/', profile_edit, name='profile_edit'),
 	path('dashboard/', customer_dashboard, name='dashboard'),
 	path('orders/', order_history, name='order_history'),
 	# Customer-initiated cancellation of their own order. The view lives in the

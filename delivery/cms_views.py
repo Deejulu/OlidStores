@@ -83,6 +83,23 @@ def cms_delivery_settings(request):
                 needs_decision=False,
             )
 
+            selected_states = {
+                name.strip().lower()
+                for name in allowed.values_list('city__state', flat=True)
+            }
+            missing_states = sorted(
+                name for name in coverage_states
+                if name.strip().lower() != (settings_obj.base_state or '').strip().lower()
+                and name.strip().lower() not in selected_states
+            )
+            if missing_states:
+                messages.error(
+                    request,
+                    'Choose at least one town or LGA in each additional state before saving: '
+                    f'{", ".join(missing_states)}.',
+                )
+                return redirect(request.POST.get('next') or 'admin_dashboard:content_manage')
+
             StoreTownDelivery.objects.filter(store=settings_obj.store).delete()
             StoreTownDelivery.objects.bulk_create([
                 StoreTownDelivery(store=settings_obj.store, town=town, is_active=True)

@@ -2,6 +2,18 @@
 {% load static %}
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/checkout.css' %}">
+<style>
+    .ck-vendor-delivery-guide { background: linear-gradient(135deg, #fffaf0, #fff); border: 1px solid rgba(184, 134, 11, .22); border-radius: 1rem; padding: 1rem; margin-bottom: 1.25rem; }
+    .ck-vendor-delivery-guide__eyebrow { color: #8a6500; font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+    .ck-vendor-delivery-profile { border-top: 1px solid rgba(184, 134, 11, .14); padding-top: .85rem; margin-top: .85rem; }
+    .ck-vendor-delivery-profile:first-of-type { border-top: 0; padding-top: 0; margin-top: .65rem; }
+    .ck-vendor-delivery-profile__name { font-weight: 800; color: #1f1c16; }
+    .ck-vendor-delivery-profile__line { color: #69645a; font-size: .82rem; line-height: 1.5; }
+    .ck-vendor-delivery-profile__label { color: #3b352a; font-weight: 700; }
+    .ck-vendor-delivery-profile__coverage { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .45rem; }
+    .ck-vendor-delivery-profile__state { background: #f6ecd0; border-radius: 999px; color: #6b4d00; font-size: .72rem; font-weight: 700; padding: .25rem .55rem; }
+    .ck-vendor-delivery-profile__towns { color: #69645a; font-size: .76rem; margin-top: .45rem; }
+</style>
 {% endblock %}
 {% block content %}
 <div class="checkout-page py-5">
@@ -266,6 +278,44 @@
                             <span class="ck-item-count">{{ items|length }} item{{ items|length|pluralize }}</span>
                         </div>
                         <div class="card-body p-4">
+                            <section class="ck-vendor-delivery-guide" aria-labelledby="checkout-delivery-guide-title">
+                                <div class="ck-vendor-delivery-guide__eyebrow"><i class="bi bi-truck me-1"></i>Delivery from your shops</div>
+                                <h6 id="checkout-delivery-guide-title" class="mb-0 mt-1">Know where each order is coming from</h6>
+                                <p class="small text-muted mb-0 mt-1">Each shop below has its own dispatch location and delivery coverage.</p>
+                                {% for profile in delivery_profiles %}
+                                <div class="ck-vendor-delivery-profile">
+                                    <div class="d-flex align-items-center gap-2 mb-1">
+                                        <i class="bi bi-shop text-warning"></i>
+                                        <span class="ck-vendor-delivery-profile__name">{{ profile.store.name }}</span>
+                                    </div>
+                                    <div class="ck-vendor-delivery-profile__line">
+                                        <span class="ck-vendor-delivery-profile__label">Ships from:</span>
+                                        {% if profile.base_city %}{{ profile.base_city }}, {% endif %}{{ profile.base_lga }}{% if profile.base_lga and profile.base_state %}, {% endif %}{{ profile.base_state }}
+                                    </div>
+                                    <div class="ck-vendor-delivery-profile__line">
+                                        <span class="ck-vendor-delivery-profile__label">Delivers to:</span>
+                                        {% if profile.covered_states %}{{ profile.covered_states|join:", " }}{% else %}base location only{% endif %}
+                                    </div>
+                                    {% if profile.covered_town_count %}
+                                    <div class="ck-vendor-delivery-profile__towns"><i class="bi bi-geo-alt me-1"></i>{{ profile.covered_town_count }} covered town{{ profile.covered_town_count|pluralize }} with more specific pricing</div>
+                                    <details class="mt-2">
+                                        <summary class="small fw-semibold text-secondary" style="cursor:pointer;">View covered towns and LGAs</summary>
+                                        <div class="ck-vendor-delivery-profile__towns mt-2">
+                                            {% for state_name, lgas in profile.coverage.items %}
+                                            <div class="mb-1"><strong>{{ state_name }}</strong></div>
+                                            {% for lga_name, towns in lgas.items %}
+                                            <div class="ms-2 mb-1"><span class="fw-semibold">{{ lga_name }}:</span> {{ towns|join:", " }}</div>
+                                            {% endfor %}
+                                            {% endfor %}
+                                        </div>
+                                    </details>
+                                    {% elif profile.covered_states %}
+                                    <div class="ck-vendor-delivery-profile__towns"><i class="bi bi-check-circle me-1"></i>State and LGA delivery coverage is available</div>
+                                    {% endif %}
+                                </div>
+                                {% endfor %}
+                            </section>
+
                             <!-- Items List -->
                             {% if is_multi_vendor %}
                                 {% for store_id, group_data in vendor_groups.items %}
@@ -925,7 +975,7 @@
                 let paystackProcessing = false;
                 let callbackFired = false; // track whether Paystack called our success callback
 
-                paystackBtn.onclick = function (e) {
+                paystackBtn.onclick = async function (e) {
                     e.preventDefault();
 
                     // use exposed guard (fallback to false if not available)
@@ -964,6 +1014,45 @@
                         return;
                     }
 
+                    // Multi-vendor delivery fees are only known after the
+                    // customer chooses the destination. Build the split now,
+                    // before Paystack opens, so the payment is routed to the
+                    // correct vendor subaccounts.
+                    let checkoutSplitCode = '{{ paystack_split_code|escapejs }}';
+                    let effectiveDeliveryFee = deliveryFee;
+                    const isMultiVendor = {{ is_multi_vendor|yesno:"true,false" }};
+                    if (isMultiVendor) {
+                        const csrf = form.querySelector('input[name="csrfmiddlewaretoken"]');
+                        const splitPayload = new URLSearchParams({
+                            delivery_state: (document.getElementById('delivery_state') || {}).value || '',
+                            delivery_lga: (document.getElementById('delivery_lga') || {}).value || '',
+                            delivery_city: form.delivery_city ? form.delivery_city.value : '',
+                            delivery_town: (document.getElementById('delivery_town') || {}).value || '',
+                        });
+                        try {
+                            const splitResponse = await fetch('{% url "orders:checkout_split_preview" %}', {
+                                method: 'POST',
+                                credentials: 'same-origin',
+                                headers: {
+                                    'X-CSRFToken': csrf ? csrf.value : '',
+                                    'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                                },
+                                body: splitPayload,
+                            });
+                            const splitData = await splitResponse.json();
+                            if (!splitResponse.ok || !splitData.split_code) {
+                                showPaystackDebug(splitData.error || 'Automatic vendor payout is not ready. Please try again later.');
+                                return;
+                            }
+                            checkoutSplitCode = splitData.split_code;
+                            effectiveDeliveryFee = Number(splitData.delivery_fee || 0);
+                        } catch (splitError) {
+                            console.error('[Paystack] multi-vendor split preview failed:', splitError);
+                            showPaystackDebug('We could not prepare the vendor payment split. Please try again.');
+                            return;
+                        }
+                    }
+
                     hidePaystackDebug();
                     callbackFired = false;
 
@@ -976,6 +1065,8 @@
                     }
 
                     // Build config — phone is required for USSD dial-code generation
+                    const effectiveTotal = baseTotal + (effectiveDeliveryFee || 0);
+                    const effectiveAmount = Math.round(effectiveTotal * 100);
                     const paystackRef = 'REF_' + Date.now() + '_' + Math.floor(Math.random() * 1000000);
                     const paystackConfig = {
                         key: '{{ PAYSTACK_PUBLIC }}',
@@ -983,7 +1074,7 @@
                         phone: phone,          // REQUIRED for USSD — Paystack uses this to send the dial code
                         firstname: fullName.split(' ')[0] || fullName,
                         lastname: fullName.split(' ').slice(1).join(' ') || '',
-                        amount: amount,
+                        amount: effectiveAmount,
                         currency: 'NGN',
                         channels: ['card', 'bank_transfer', 'ussd', 'qr'],
                         ref: paystackRef,
@@ -991,7 +1082,7 @@
                         // Routes this charge through the vendor's Paystack split so
                         // their share settles to their bank account automatically.
                         // Empty when payouts are not wired, and Paystack ignores it.
-                        splitCode: '{{ paystack_split_code|escapejs }}',
+                        splitCode: checkoutSplitCode,
                         metadata: {
                             custom_fields: [
                                 { display_name: 'Full Name',        variable_name: 'full_name',        value: fullName },

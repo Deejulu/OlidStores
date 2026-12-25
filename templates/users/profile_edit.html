@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}Edit Profile - Olid Stores{% endblock %}
+{% block content %}
+<main class="container py-5" style="max-width:900px;">
+    <div class="d-flex align-items-center gap-3 mb-4">
+        <a href="{% url 'users:profile' %}" class="btn btn-light rounded-circle" aria-label="Back to profile">
+            <i class="bi bi-arrow-left"></i>
+        </a>
+        <div>
+            <p class="text-uppercase text-muted small fw-bold mb-1">Account settings</p>
+            <h1 class="h3 mb-0">Edit your profile</h1>
+        </div>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }} rounded-3">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-header border-0 text-white p-4" style="background:linear-gradient(135deg,#3b3025,#8a6500);">
+            <h2 class="h5 mb-1"><i class="bi bi-person-lines-fill me-2"></i>Personal information</h2>
+            <p class="mb-0 opacity-75 small">Keep your contact details current for order updates and delivery questions.</p>
+        </div>
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="card-body p-4 p-md-5">
+                <div class="text-center mb-4">
+                    {% if profile.avatar %}
+                    <img src="{{ profile.avatar.url }}" alt="{{ user.username }}" class="rounded-circle" style="width:88px;height:88px;object-fit:cover;">
+                    {% else %}
+                    <div class="rounded-circle d-inline-flex align-items-center justify-content-center bg-light fw-bold fs-2" style="width:88px;height:88px;">{{ user.username|first|upper }}</div>
+                    {% endif %}
+                    <div class="mt-3">{{ form.avatar }}</div>
+                </div>
+                <div class="row g-4">
+                    <div class="col-md-6"><label class="form-label fw-semibold">First name</label>{{ form.first_name }}</div>
+                    <div class="col-md-6"><label class="form-label fw-semibold">Last name</label>{{ form.last_name }}</div>
+                    <div class="col-12"><label class="form-label fw-semibold">Email address</label>{{ form.email }}</div>
+                    <div class="col-12"><label class="form-label fw-semibold">Phone number</label>{{ form.phone }}<div class="form-text">Used for delivery updates and order confirmations.</div></div>
+                    <div class="col-12"><label class="form-label fw-semibold">Delivery address</label>{{ form.address }}</div>
+                </div>
+                {% if form.errors %}
+                <div class="alert alert-danger mt-4 mb-0">
+                    {% for field in form %}{% for error in field.errors %}<div>{{ field.label }}: {{ error }}</div>{% endfor %}{% endfor %}
+                    {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            <div class="card-footer bg-white border-0 p-4 p-md-5 pt-0 d-flex gap-2 justify-content-end">
+                <a href="{% url 'users:profile' %}" class="btn btn-light rounded-pill px-4">Cancel</a>
+                <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold"><i class="bi bi-check-circle me-2"></i>Save changes</button>
+            </div>
+        </form>
+    </div>
+</main>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block title %}{{ owner.username }} · Shops{% endblock %}
+{% block content %}
+<style>
+  .vendor-shops-page { max-width: 1080px; margin: 0 auto; padding: 2rem 1rem 4rem; }
+  .vendor-shops-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: 1.25rem; }
+  .vendor-shops-kicker { color: #9a701e; font-size: .75rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+  .vendor-shops-head h1 { margin: .35rem 0 .25rem; font-weight: 800; }
+  .vendor-shops-head p { margin: 0; color: #6b7280; }
+  .vendor-tabs { display: flex; gap: .5rem; overflow-x: auto; padding: .35rem; border: 1px solid #e8e1d7; border-radius: 1rem; background: #faf8f4; }
+  .vendor-tab { min-width: 180px; padding: .85rem 1rem; border: 1px solid transparent; border-radius: .75rem; color: #6b7280; text-decoration: none; white-space: nowrap; }
+  .vendor-tab:hover { color: #8a641f; background: #fff; }
+  .vendor-tab.active { border-color: #dfc27a; color: #5b431b; background: #fff; box-shadow: 0 .25rem .8rem rgba(60, 43, 18, .08); }
+  .vendor-tab-name { display: block; font-weight: 800; }
+  .vendor-tab-meta { display: block; margin-top: .2rem; font-size: .75rem; }
+  .vendor-shop-panel { margin-top: 1rem; padding: 1.5rem; border: 1px solid #e8e1d7; border-radius: 1.1rem; background: #fff; box-shadow: 0 .5rem 1.5rem rgba(45, 33, 18, .06); }
+  .vendor-shop-panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; padding-bottom: 1.25rem; border-bottom: 1px solid #eee8df; }
+  .vendor-shop-panel h2 { margin: 0; font-size: 1.4rem; font-weight: 800; }
+  .vendor-shop-slug { margin-top: .25rem; color: #6b7280; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .82rem; }
+  .vendor-shop-detail { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1.25rem; }
+  .vendor-detail-box { padding: 1rem; border-radius: .85rem; background: #faf8f4; }
+  .vendor-detail-label { color: #7a746b; font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+  .vendor-detail-value { margin-top: .35rem; color: #253044; font-weight: 700; }
+  .vendor-shop-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: .65rem; margin-top: 1.25rem; }
+  .vendor-metric { padding: .85rem .6rem; border: 1px solid #eee8df; border-radius: .75rem; text-align: center; }
+  .vendor-metric-label { color: #7a746b; font-size: .65rem; font-weight: 800; text-transform: uppercase; }
+  .vendor-metric-value { margin-top: .3rem; color: #253044; font-size: 1.05rem; font-weight: 800; }
+  @media (max-width: 650px) { .vendor-shops-head { align-items: flex-start; flex-direction: column; } .vendor-shop-detail, .vendor-shop-metrics { grid-template-columns: 1fr 1fr; } .vendor-shop-panel-head { flex-direction: column; } }
+</style>
+
+<main class="vendor-shops-page">
+  <div class="vendor-shops-head">
+    <div>
+      <div class="vendor-shops-kicker"><i class="bi bi-person-badge me-1"></i> Vendor account</div>
+      <h1>{{ owner.username }}'s shops</h1>
+      <p>{{ rows|length }} shop{% if rows|length != 1 %}s{% endif %} under this account. Use the tabs to inspect one.</p>
+    </div>
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'stores_admin:admin_business_owners' %}"><i class="bi bi-arrow-left me-1"></i>All vendors</a>
+  </div>
+
+  <nav class="vendor-tabs" aria-label="Shops owned by {{ owner.username }}">
+    {% for row in rows %}
+      <a class="vendor-tab {% if selected.store.pk == row.store.pk %}active{% endif %}" href="?store={{ row.store.slug }}">
+        <span class="vendor-tab-name">{{ row.store.name }}</span>
+        <span class="vendor-tab-meta">{{ row.store.get_status_display }} · /{{ row.store.slug }}</span>
+      </a>
+    {% endfor %}
+  </nav>
+
+  {% if selected %}
+  <section class="vendor-shop-panel">
+    <div class="vendor-shop-panel-head">
+      <div>
+        <h2>{{ selected.store.name }}</h2>
+        <div class="vendor-shop-slug">/{{ selected.store.slug }}</div>
+      </div>
+      <a class="btn btn-primary" href="{% url 'stores_admin:admin_store' selected.store.slug %}">Open full drilldown <i class="bi bi-arrow-right ms-1"></i></a>
+    </div>
+    <div class="vendor-shop-detail">
+      <div class="vendor-detail-box"><div class="vendor-detail-label">Status</div><div class="vendor-detail-value">{{ selected.store.get_status_display }}</div></div>
+      <div class="vendor-detail-box"><div class="vendor-detail-label">Delivery base</div><div class="vendor-detail-value">{% if selected.store.delivery_settings %}{{ selected.store.delivery_settings.base_state }} / {{ selected.store.delivery_settings.base_lga }}{% if selected.store.delivery_settings.base_city %} / {{ selected.store.delivery_settings.base_city }}{% endif %}{% else %}Not configured{% endif %}</div></div>
+      <div class="vendor-detail-box"><div class="vendor-detail-label">Payout routing</div><div class="vendor-detail-value">{% if selected.store.paystack_subaccount_code %}Subaccount connected{% else %}Not connected{% endif %}</div></div>
+      <div class="vendor-detail-box"><div class="vendor-detail-label">Shop URL</div><div class="vendor-detail-value">/{{ selected.store.slug }}</div></div>
+    </div>
+    <div class="vendor-shop-metrics">
+      <div class="vendor-metric"><div class="vendor-metric-label">Products</div><div class="vendor-metric-value">{{ selected.product_count }}</div></div>
+      <div class="vendor-metric"><div class="vendor-metric-label">Orders</div><div class="vendor-metric-value">{{ selected.order_count }}</div></div>
+      <div class="vendor-metric"><div class="vendor-metric-label">Customers</div><div class="vendor-metric-value">{{ selected.customer_count }}</div></div>
+      <div class="vendor-metric"><div class="vendor-metric-label">Revenue</div><div class="vendor-metric-value">&#8358;{{ selected.revenue|floatformat:0 }}</div></div>
+    </div>
+  </section>
+  {% endif %}
+</main>
+{% endblock %}

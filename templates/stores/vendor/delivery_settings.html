@@ -256,12 +256,10 @@
             {% csrf_token %}
             <input type="hidden" name="save_delivery_states" value="1">
             <div class="dlv-states">
-            {% for s in cms_states %}
+            {% for state_option in vendor_state_options %}
             <label class="dlv-state">
-                <input type="checkbox" name="delivery_states" value="{{ s }}"
-                       {% if s in vendor_delivery_states %}checked{% endif %}
-                       {% if s == delivery_settings.base_state %}disabled checked{% endif %}>
-                <span>{{ s }}{% if s == delivery_settings.base_state %} <small class="text-muted">(base)</small>{% endif %}</span>
+                <input type="checkbox" name="delivery_states" value="{{ state_option.name }}" {% if state_option.is_selected or state_option.is_base %}checked="checked"{% endif %} {% if state_option.is_base %}disabled{% endif %}>
+                <span>{{ state_option.name }}{% if state_option.is_base %} <small class="text-muted">(base)</small>{% endif %}</span>
             </label>
             {% endfor %}
             </div>
@@ -278,7 +276,7 @@
         <span class="dlv-section-kicker">Coverage</span>
         <h5><i class="bi bi-signpost-split"></i> Towns you deliver to</h5>
         <p class="dlv-hint">
-            Choose the towns you serve in your selected states. You can pick whole LGAs/states, or specific towns. If no town is selected, LGA-level delivery remains available.
+            Choose the towns you serve in your selected states. You can pick whole LGAs/states, or specific towns. The base state may use LGA-level delivery, but every additional state must have at least one selected town or LGA.
         </p>
         {% if not town_catalog_ready %}
         <div class="dlv-note" style="border-color: #f59e0b; background: #fef3c7;">
@@ -289,7 +287,7 @@
             {% csrf_token %}
             <input type="hidden" name="save_delivery_towns" value="1">
             {% for state_group in cms_town_groups %}
-            <details class="dlv-fold-state" {% if state_group.is_base %}open{% endif %}>
+            <details class="dlv-fold-state">
                 <summary>
                     <span>{{ state_group.state }}</span>
                     {% if state_group.is_base %}
@@ -303,7 +301,7 @@
                 <div class="dlv-fold-state-body">
                 {% if state_group.lgas %}
                     {% for lga_group in state_group.lgas %}
-                    <details class="dlv-fold-lga" {% if lga_group.is_base_lga %}open{% endif %}>
+                    <details class="dlv-fold-lga">
                         <summary>
                             <span>{{ lga_group.lga }}</span>
                             <span class="lga-coverage-badge" style="display:none;color:#10b981;font-weight:700;"><i class="bi bi-check-circle-fill"></i> Entire LGA</span>
@@ -428,18 +426,12 @@ function dlvReloadLgas() {
             lgaToggles.forEach(function (lt) { lt.checked = true; });
             stateDetails.querySelectorAll('.lga-coverage-badge').forEach(function (b) { b.style.display = 'inline'; });
             stateDetails.querySelectorAll('.lga-town-count').forEach(function (c) { c.style.display = 'none'; });
-            document.querySelectorAll('input[name="delivery_states"]').forEach(function (ss) {
-                if (ss.value === cb.dataset.state) ss.checked = true;
-            });
         } else {
             cb.checked = false;
             townLists.forEach(function (tl) { tl.style.display = ''; });
             lgaToggles.forEach(function (lt) { lt.checked = false; });
             stateDetails.querySelectorAll('.lga-coverage-badge').forEach(function (b) { b.style.display = 'none'; });
             stateDetails.querySelectorAll('.lga-town-count').forEach(function (c) { c.style.display = ''; });
-            document.querySelectorAll('input[name="delivery_states"]').forEach(function (ss) {
-                if (ss.value === cb.dataset.state) ss.checked = false;
-            });
         }
         function updateFromTowns() {
             const anyChecked = Array.from(towns).some(function (t) { return t.checked && !t.disabled; });
@@ -456,9 +448,6 @@ function dlvReloadLgas() {
                 stateDetails.querySelectorAll('.lga-coverage-badge').forEach(function (b) { b.style.display = 'none'; });
                 stateDetails.querySelectorAll('.lga-town-count').forEach(function (c) { c.style.display = ''; });
             }
-            document.querySelectorAll('input[name="delivery_states"]').forEach(function (ss) {
-                if (ss.value === cb.dataset.state) ss.checked = anyChecked || allCheckedNow;
-            });
         }
         towns.forEach(function (t) {
             t.addEventListener('change', updateFromTowns);
@@ -470,18 +459,12 @@ function dlvReloadLgas() {
                 lgaToggles.forEach(function (lt) { lt.checked = true; });
                 stateDetails.querySelectorAll('.lga-coverage-badge').forEach(function (b) { b.style.display = 'inline'; });
                 stateDetails.querySelectorAll('.lga-town-count').forEach(function (c) { c.style.display = 'none'; });
-                document.querySelectorAll('input[name="delivery_states"]').forEach(function (ss) {
-                    if (ss.value === cb.dataset.state) ss.checked = true;
-                });
             } else {
                 towns.forEach(function (t) { if (!t.disabled) t.checked = false; });
                 townLists.forEach(function (tl) { tl.style.display = ''; });
                 lgaToggles.forEach(function (lt) { lt.checked = false; });
                 stateDetails.querySelectorAll('.lga-coverage-badge').forEach(function (b) { b.style.display = 'none'; });
                 stateDetails.querySelectorAll('.lga-town-count').forEach(function (c) { c.style.display = ''; });
-                document.querySelectorAll('input[name="delivery_states"]').forEach(function (ss) {
-                    if (ss.value === cb.dataset.state) ss.checked = false;
-                });
             }
         });
     });

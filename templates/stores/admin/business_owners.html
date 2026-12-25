@@ -113,6 +113,21 @@ instead of hard-coding a second palette.
 
 	{# ---- Shop cards ---- #}
 	{% if rows %}
+	<div class="v-card-grid vendor-summary-grid">
+		{% for group in vendor_groups %}
+		<a class="v-card vendor-summary-card" href="{% url 'stores_admin:admin_vendor_shops' group.owner.pk %}">
+			<div class="v-card-body">
+				<div class="vendor-summary-icon"><i class="bi bi-person-badge"></i></div>
+				<div class="vendor-summary-copy">
+					<div class="v-card-shop">{{ group.owner.username }}</div>
+					<div class="v-card-slug">Vendor account</div>
+				</div>
+				<div class="vendor-summary-count">{{ group.shops|length }}<span>shop{% if group.shops|length != 1 %}s{% endif %}</span></div>
+				<div class="vendor-summary-action">Manage shops <i class="bi bi-arrow-right"></i></div>
+			</div>
+		</a>
+		{% endfor %}
+	</div>
 	<div class="v-card-grid vendor-group-grid">
 		{% for group in vendor_groups %}
 		<div class="v-card vendor-group-card">
@@ -252,9 +267,22 @@ instead of hard-coding a second palette.
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 1.25rem;
 }
+.vendor-group-grid {
+  display: none;
+}
 .vendor-group-grid + .v-card-grid {
   display: none;
 }
+.vendor-summary-card { color: inherit; text-decoration: none; }
+.vendor-summary-card:hover { color: inherit; text-decoration: none; }
+.vendor-summary-card .v-card-body { position: relative; min-height: 170px; }
+.vendor-summary-icon { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border-radius: 1rem; color: #8a641f; background: #fbf3df; font-size: 1.45rem; }
+.vendor-summary-copy { margin-top: 1rem; }
+.vendor-summary-count { position: absolute; top: 1.1rem; right: 1.2rem; color: var(--accent-dark, #6b5a44); font-size: 2rem; font-weight: 800; line-height: 1; text-align: right; }
+.vendor-summary-count span { display: block; margin-top: .25rem; color: var(--bs-secondary-color, #6c757d); font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+.vendor-summary-action { display: flex; align-items: center; gap: .45rem; margin-top: 1.25rem; color: var(--accent-color, #8B7355); font-size: .88rem; font-weight: 800; }
+.vendor-summary-action i { transition: transform .18s ease; }
+.vendor-summary-card:hover .vendor-summary-action i { transform: translateX(4px); }
 .vendor-shop-choice {
   padding: .75rem;
   border: 1px solid color-mix(in srgb, var(--bs-border-color, #e9ecef) 70%, transparent);

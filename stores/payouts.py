@@ -218,10 +218,37 @@ def _basket_signature(store_ids, shares):
 	"""
 	if not store_ids:
 		return ''
-	sorted_ids = sorted(str(s) for s in store_ids)
-	sorted_shares = sorted(float(s) for s in shares)
-	raw = '|'.join(sorted_ids) + '||' + '|'.join(f'{s:.2f}' for s in sorted_shares)
+	pairs = sorted(
+		(str(store_id), Decimal(share).quantize(Decimal('0.01')))
+		for store_id, share in zip(store_ids, shares)
+	)
+	raw = '|'.join(f'{store_id}:{share:.2f}' for store_id, share in pairs)
 	return hashlib.sha256(raw.encode()).hexdigest()[:16]
+
+
+def round_multi_vendor_shares(shares):
+	"""Round vendor shares without taking the platform's remainder.
+
+	Paystack's main account receives the percentage left after the listed
+	subaccounts. Multi-vendor checkout must therefore preserve a total below
+	100% when commission is due; only a rounding overflow is trimmed.
+	"""
+	rounded = [
+		Decimal(share).quantize(Decimal('1'), rounding='ROUND_HALF_UP')
+		for share in shares
+	]
+	if sum(rounded, Decimal('0')) <= Decimal('100'):
+		return rounded
+
+	excess = sum(rounded, Decimal('0')) - Decimal('100')
+	for index in sorted(range(len(rounded)), key=lambda i: rounded[i], reverse=True):
+		room = max(Decimal('0'), rounded[index] - Decimal('1'))
+		adjustment = min(room, excess)
+		rounded[index] -= adjustment
+		excess -= adjustment
+		if excess <= 0:
+			break
+	return rounded
 
 
 def ensure_split_group_for_checkout(store, goods_total, delivery_fee, commission_rate=None):
@@ -280,8 +307,9 @@ def ensure_multi_vendor_split_group(vendor_splits):
 	"""A split group for a multi-vendor checkout, cached by basket signature.
 
 	`vendor_splits` is an iterable of (store, goods_total, delivery_fee) tuples.
-	Each store's share is computed with `checkout_split_percent`, then all shares
-	are normalized to sum to exactly 100%. The resulting split group is cached
+	Each store's share is computed with `checkout_split_percent`. The platform's
+	remaining percentage is deliberately left unassigned so it stays in the main
+	Paystack account. The resulting split group is cached
 	by a hash of the sorted vendor ids and rounded shares, so identical baskets
 	reuse one group instead of hitting Paystack rate limits.
 	"""
@@ -303,7 +331,7 @@ def ensure_multi_vendor_split_group(vendor_splits):
 		store_ids.append(store.pk)
 		subaccounts.append({'subaccount': store.paystack_subaccount_code, 'share': float(share)})
 
-	rounded = normalize_split_shares(shares)
+	rounded = round_multi_vendor_shares(shares)
 	for i, entry in enumerate(subaccounts):
 		entry['share'] = float(rounded[i])
 

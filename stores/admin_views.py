@@ -13,6 +13,7 @@ What must still hold:
 """
 
 from decimal import Decimal, DecimalException
+import logging
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
@@ -66,6 +67,9 @@ from .ledger import current_commission_rate_for
 from orders.models import Order, PaymentTransaction
 from stores.models import Payout, Refund, StoreAdjustment, VendorConversation, VendorMessage
 from delivery.models import StoreDeliveryBand, StoreDeliveryState, StoreTownDelivery
+
+
+logger = logging.getLogger(__name__)
 
 
 def platform_overview(request):
@@ -234,6 +238,45 @@ def business_owners(request):
 	context.pop('own', None)
 	context.pop('own_shop_label', None)
 	return render(request, 'stores/admin/business_owners.html', context)
+
+
+@superuser_required
+def vendor_shops(request, owner_id):
+	"""Show one vendor account with tabs for each shop it owns."""
+	from django.contrib.auth import get_user_model
+
+	owner = get_object_or_404(get_user_model(), pk=owner_id)
+	stores = Store.objects.filter(owner=owner).annotate(
+		product_count=Count('products', distinct=True),
+		order_count=Count('orders', distinct=True),
+		customer_count=Count('orders__user', distinct=True),
+	).order_by('-created_at')
+	revenues = {
+		row['store_id']: row['revenue']
+		for row in Order.objects.filter(store__owner=owner)
+		.values('store_id').annotate(revenue=Sum('total'))
+	}
+	rows = []
+	platform_store = get_default_store()
+	for store in stores:
+		rows.append({
+			'store': store,
+			'product_count': store.product_count,
+			'order_count': store.order_count,
+			'customer_count': store.customer_count,
+			'revenue': revenues.get(store.pk) or Decimal('0.00'),
+			'is_platform_shop': platform_store is not None and platform_store.pk == store.pk,
+		})
+	selected_slug = request.GET.get('store')
+	selected = next(
+		(row for row in rows if row['store'].slug == selected_slug),
+		rows[0] if rows else None,
+	)
+	return render(request, 'stores/admin/vendor_shops.html', {
+		'owner': owner,
+		'rows': rows,
+		'selected': selected,
+	})
 
 
 @superuser_required
@@ -707,6 +750,11 @@ def store_delete(request, store_slug):
 	store_name = store.name
 	store_slug = store.slug
 	hard_delete = request.POST.get('action') == 'hard_delete'
+	logger.info(
+		'Vendor shop deletion requested: shop_id=%s shop_slug=%s owner_id=%s '
+		'owner_username=%s action=%s',
+		store.pk, store_slug, owner.pk, owner.username, 'hard_delete' if hard_delete else 'normal_delete',
+	)
 
 	# Clear any Paystack payout state first so we never leave dangling codes.
 	if store.paystack_subaccount_code or store.paystack_split_code:
@@ -739,6 +787,15 @@ def store_delete(request, store_slug):
 			or Payout.objects.filter(store=store).exists()
 		)
 		if blocked:
+			logger.warning(
+				'Normal vendor shop deletion refused: shop_id=%s shop_slug=%s '
+				'owner_id=%s orders=%s payments=%s adjustments=%s payouts=%s',
+				store.pk, store_slug, owner.pk,
+				Order.objects.filter(store=store).count(),
+				PaymentTransaction.objects.filter(store=store).count(),
+				StoreAdjustment.objects.filter(store=store).count(),
+				Payout.objects.filter(store=store).count(),
+			)
 			messages.error(
 				request,
 				f'The shop "{store_name}" still has orders/payments/ledger records, so it '
@@ -750,6 +807,11 @@ def store_delete(request, store_slug):
 		try:
 			store.delete()
 		except ProtectedError:
+			logger.exception(
+				'Normal vendor shop deletion blocked by a protected relation: '
+				'shop_id=%s shop_slug=%s owner_id=%s',
+				store.pk, store_slug, owner.pk,
+			)
 			messages.error(
 				request,
 				f'The shop "{store_name}" could not be deleted because it is still '
@@ -761,6 +823,11 @@ def store_delete(request, store_slug):
 			try:
 				owner.delete()
 			except Exception:
+				logger.exception(
+					'Owner account deletion failed after normal shop deletion: '
+					'shop_id=%s shop_slug=%s owner_id=%s',
+					store.pk, store_slug, owner.pk,
+				)
 				messages.warning(
 					request,
 					f'The shop "{store_name}" was deleted, but the owner account could not be '
@@ -811,6 +878,11 @@ def store_delete(request, store_slug):
 			if not other_store_exists and not other_membership_exists:
 				owner.delete()
 	except Exception as exc:
+		logger.exception(
+			'Hard vendor shop deletion failed: shop_id=%s shop_slug=%s owner_id=%s '
+			'owner_username=%s',
+			store.pk, store_slug, owner.pk, owner.username,
+		)
 		messages.error(
 			request,
 			f'Hard delete failed while removing "{store_name}": {exc}. Nothing further was changed.',
