@@ -679,4 +679,33 @@ a.v-tile:hover::before {
   .vendors-page .v-coverage-card__body { max-height: 220px; }
 }
 
+
+
+/* ------------------------------------------------------------------
+   Layout stability: prevent horizontal scroll / shifting on mobile.
+   ------------------------------------------------------------------ */
+.vendors-page .admin-store-drilldown,
+.admin-store-drilldown {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+.vendors-page .v-coverage-section {
+  max-width: 100%;
+  overflow: hidden;
+}
+.vendors-page .v-coverage-grid {
+  max-width: 100%;
+}
+.vendors-page .v-coverage-card {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+/* Prevent any flex/grid child from forcing horizontal overflow */
+.vendors-page .v-grid,
+.vendors-page .v-col,
+.vendors-page .v-card {
+  min-width: 0;
+  max-width: 100%;
+}
+
 </style>
