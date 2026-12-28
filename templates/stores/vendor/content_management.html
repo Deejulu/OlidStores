@@ -145,7 +145,7 @@
     </div>
 
     <div class="cm-list">
-        <a href="{% url 'stores_vendor:content' %}" class="cm-card">
+        <a href="{% url 'stores_vendor:content' %}?store={{ store.pk }}" class="cm-card">
             <span class="cm-card-icon"><i class="bi bi-shop"></i></span>
             <span class="cm-card-body">
                 <strong class="cm-card-title">Shop details</strong>
@@ -154,7 +154,7 @@
             <span class="cm-card-arrow"><i class="bi bi-chevron-right"></i></span>
         </a>
 
-        <a href="{% url 'stores_vendor:delivery_settings' %}" class="cm-card">
+        <a href="{% url 'stores_vendor:delivery_settings' %}?store={{ store.pk }}" class="cm-card">
             <span class="cm-card-icon" style="background:color-mix(in srgb,#22c55e 12%,transparent);color:#22c55e;"><i class="bi bi-palette"></i></span>
             <span class="cm-card-body">
                 <strong class="cm-card-title">Shop colour</strong>
@@ -172,7 +172,7 @@
             <span class="cm-card-arrow"><i class="bi bi-chevron-right"></i></span>
         </a>
 
-        <a href="{% url 'stores_vendor:delivery_settings' %}" class="cm-card">
+        <a href="{% url 'stores_vendor:delivery_settings' %}?store={{ store.pk }}" class="cm-card">
             <span class="cm-card-icon" style="background:color-mix(in srgb,#f59e0b 12%,transparent);color:#f59e0b;"><i class="bi bi-geo-alt"></i></span>
             <span class="cm-card-body">
                 <strong class="cm-card-title">Delivery location &amp; pricing</strong>

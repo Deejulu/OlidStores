@@ -107,6 +107,17 @@ def vendor_scope(*, role=None, allow_superuser=False, store_slug_kwarg=None, fal
 			store_id = kwargs.get('store_id')
 			slug = kwargs.get(store_slug_kwarg) if store_slug_kwarg else None
 
+			# Persist the vendor's chosen shop across navigation. A multi-store
+			# vendor who picks a shop (via ?store=<id> or the chooser) keeps it
+			# selected on every subsequent vendor page, even when a link omits
+			# the param. Without this, content management and its sub-pages
+			# silently fell back to the vendor's first shop.
+			if store_id is None and slug is None:
+				try:
+					store_id = request.session.get('vendor_store_id')
+				except Exception:
+					store_id = None
+
 			named = None
 			if store_id is not None:
 				named = Store.objects.filter(pk=store_id).first()
@@ -129,6 +140,10 @@ def vendor_scope(*, role=None, allow_superuser=False, store_slug_kwarg=None, fal
 				raise VendorScopeError('No vendor access to this store.')
 
 			request.store = store
+			try:
+				request.session['vendor_store_id'] = store.pk
+			except Exception:
+				pass
 			if role is not None:
 				membership = StoreMembership.objects.filter(
 					user=request.user, store=store,
