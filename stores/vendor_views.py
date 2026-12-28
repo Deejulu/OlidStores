@@ -1016,7 +1016,7 @@ def vendor_delivery_settings(request):
 				[StoreTownDelivery(store=settings_obj.store, town=town, is_active=True)
 				 for town in allowed],
 				batch_size=500,
-				ignore_conflicts=True,
+				ignore_conflicts=False,
 			)
 
 			# When every rendered town in a coverage state is selected, treat
