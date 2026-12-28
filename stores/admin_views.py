@@ -593,7 +593,7 @@ def store_status_change(request, store_slug):
 	note = (request.POST.get('note') or '').strip()
 
 	allowed = {
-		'approve': StoreStatus.ACTIVE,
+		'approve': StoreStatus.APPROVED,
 		'suspend': StoreStatus.SUSPENDED,
 		'reactivate': StoreStatus.ACTIVE,
 		'submit': StoreStatus.SUBMITTED,
@@ -635,23 +635,17 @@ def store_status_change(request, store_slug):
 	store.save(update_fields=['status', 'updated_at'])
 
 	verb = {
-		'approve': 'approved. Their shop is live and customers can buy from them.',
+		'approve': 'approved. Their shop is approved but stays private until payout '
+		           'is wired (run "Approve payout").',
 		'suspend': 'suspended.',
 		'reactivate': 'reactivated and public again.',
 		'submit': 'marked as submitted.',
 	}[action]
 
-	# Approving the vendor and wiring their payout are separate decisions, and
-	# this one is the cheap one: the shop goes live now. If the payout is not
-	# wired yet their share stays with the platform - the ledger already records
-	# what they are owed, so nothing is lost, and "Approve payout" settles it.
-	# The consequence is spelled out to the operator rather than discovered.
-	if action == 'approve' and not store.paystack_subaccount_code:
-		messages.warning(
-			request,
-			f'{store.name} is live but has no verified payout account yet. Their sales '
-			f'share is being held by the platform until you approve the payout.',
-		)
+	# Approval and payout wiring are separate decisions (see store_setup_payout).
+	# Approving only marks the shop approved; it does not make it public or
+	# payable. The shop goes live only once payout setup succeeds, so a vendor
+	# can never be publicly active without a verified payout account.
 
 	StoreStatusEvent.objects.create(
 		store=store,

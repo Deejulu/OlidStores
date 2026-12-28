@@ -557,7 +557,7 @@ def setup_payout(store, client=None):
 		logger.warning('payout setup failed for store %s: %s (raw: %s)', store.pk, exc.message, getattr(exc, 'raw', ''))
 		raise
 
-	if store.status in (StoreStatus.PAYOUT_SETUP_PENDING, StoreStatus.VERIFICATION_FAILED):
+	if store.status in (StoreStatus.APPROVED, StoreStatus.PAYOUT_SETUP_PENDING, StoreStatus.VERIFICATION_FAILED):
 		previous = store.status
 		store.status = StoreStatus.ACTIVE
 		store.payout_verification_error = ''
