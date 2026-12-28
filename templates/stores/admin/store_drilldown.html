@@ -214,6 +214,7 @@ Uses the shared .vendors-page design system from _vendors_style.html.
                     <h6 class="mb-0 fw-semibold">{{ group.state }}</h6>
                     <span class="badge rounded-pill text-bg-light border">{{ group.lgas|length }} LGA{{ group.lgas|length|pluralize }}</span>
                   </div>
+                  <div class="small text-muted mb-1">{{ group.covered_town_count }} of {{ group.total_town_count }} town{{ group.total_town_count|pluralize }} selected</div>
                   <details class="mt-2">
                     <summary class="small fw-semibold text-secondary" style="cursor:pointer;">View LGAs and towns</summary>
                     <div class="mt-2" style="max-height:260px; overflow:auto;">

@@ -1921,5 +1921,7 @@ def _store_coverage_groups(store):
 			result.append({
 				'state': state_name,
 				'lgas': lga_list,
+				'covered_town_count': sum(lg['covered_count'] for lg in lga_list),
+				'total_town_count': sum(lg['total_count'] for lg in lga_list),
 			})
 	return result
