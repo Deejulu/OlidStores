@@ -109,6 +109,10 @@ def vendor_home(request):
 		})
 
 	request.store = store
+	try:
+		request.session['vendor_store_id'] = store.pk
+	except Exception:
+		pass
 	# From here on this is the ordinary vendor dashboard, scoped to one store.
 	#
 	# If the shop is still a draft, raise the "complete your application" popup
