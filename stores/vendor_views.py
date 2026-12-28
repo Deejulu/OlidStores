@@ -1012,12 +1012,30 @@ def vendor_delivery_settings(request):
 			StoreTownDelivery.objects.filter(store=settings_obj.store).delete()
 			_log.info('delivery_settings: delete done')
 			_log.info('delivery_settings: bulk_create start (allowed=%d)', allowed.count())
-			StoreTownDelivery.objects.bulk_create(
-				[StoreTownDelivery(store=settings_obj.store, town=town, is_active=True)
-				 for town in allowed],
-				batch_size=500,
-				ignore_conflicts=False,
-			)
+			# Use raw SQL multi-row INSERT instead of ORM bulk_create: Django's
+			# bulk_create of 6000+ rows hangs on Render/Postgres (11s+ with no
+			# completion). A single multi-row INSERT is orders of magnitude
+			# faster and avoids ORM overhead.
+			from django.db import connection
+			from django.utils import timezone
+			now = timezone.now()
+			store_id = settings_obj.store_id
+			rows = [(store_id, town.id, True, now) for town in allowed]
+			_log.info('delivery_settings: raw insert start (rows=%d)', len(rows))
+			with connection.cursor() as cur:
+				# Chunk to keep SQL statement size reasonable.
+				chunk = 1000
+				for i in range(0, len(rows), chunk):
+					batch = rows[i:i+chunk]
+					placeholders = ','.join(['(%s,%s,%s,%s)'] * len(batch))
+					params = [v for r in batch for v in r]
+					cur.execute(
+						'INSERT INTO delivery_storetowndelivery (store_id, town_id, is_active, created_at) VALUES '
+						+ placeholders,
+						params,
+					)
+					_log.info('delivery_settings: inserted batch %d/%d', i//chunk + 1, (len(rows)+chunk-1)//chunk)
+			_log.info('delivery_settings: raw insert done')
 
 			# When every rendered town in a coverage state is selected, treat
 			# that state as covered at state level too (used by checkout).
@@ -1044,7 +1062,7 @@ def vendor_delivery_settings(request):
 					)
 
 			_log.info('delivery_settings: saved covered towns (allowed=%d) for store=%s', allowed.count() if hasattr(allowed,'count') else len(list(allowed)), settings_obj.store_id)
-			_log.info('delivery_settings: bulk_create done, success')
+			_log.info('delivery_settings: raw insert done, success')
 			messages.success(request, 'Saved. Your covered towns are updated.')
 			_url = reverse('stores_vendor:delivery_settings')
 			if request.POST.get('next') == 'application':
