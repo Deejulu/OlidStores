@@ -577,6 +577,8 @@ def store_drilldown(request, store_slug):
 		'payments': payments,
 		'shop_products': shop_products,
 		'storefront_url': f'/{store.slug}/',
+		'approval_pct': (100 if (store.status in ('active', 'approved') and store.payout_verified_at)
+		                 else (50 if store.status in ('active', 'approved') else 0)),
 	})
 
 
