@@ -996,22 +996,16 @@ def vendor_delivery_settings(request):
 				)
 				return redirect('stores_vendor:delivery_settings')
 
-			# Merge instead of wipe: remove only towns no longer selected,
-			# add newly selected ones. This preserves coverage for other states.
-			existing_ids = set(
-				StoreTownDelivery.objects.filter(
-					store=settings_obj.store,
-				).values_list('town_id', flat=True)
+			# Replace coverage in one pass: wipe this store's town rows and
+			# recreate from the allowed set. This avoids huge NOT-IN lists and
+			# per-row updates that made large selections (entire states) hang.
+			StoreTownDelivery.objects.filter(store=settings_obj.store).delete()
+			StoreTownDelivery.objects.bulk_create(
+				[StoreTownDelivery(store=settings_obj.store, town=town, is_active=True)
+				 for town in allowed],
+				batch_size=500,
+				ignore_conflicts=True,
 			)
-			allowed_ids = set(allowed.values_list('id', flat=True))
-			StoreTownDelivery.objects.filter(
-				store=settings_obj.store,
-			).exclude(town_id__in=allowed_ids).delete()
-			StoreTownDelivery.objects.bulk_create([
-				StoreTownDelivery(store=settings_obj.store, town=town, is_active=True)
-				for town in allowed
-				if town.id not in existing_ids
-			], ignore_conflicts=True)
 
 			# When every rendered town in a coverage state is selected, treat
 			# that state as covered at state level too (used by checkout).
@@ -1019,26 +1013,23 @@ def vendor_delivery_settings(request):
 			state_town_ids = defaultdict(set)
 			for town in allowed:
 				state_town_ids[town.city.state].add(town.id)
+			# Prefetch all state town id sets in one query.
+			state_pk_map = defaultdict(set)
+			for tid, st in Town.objects.filter(
+				city__state__in=list(coverage_states),
+				is_active=True,
+				is_reviewed=True,
+				needs_decision=False,
+			).values_list('id', 'city__state'):
+				state_pk_map[st].add(tid)
 			for state_name in list(coverage_states):
-				state_town_pks = set(
-					Town.objects.filter(
-						city__state=state_name,
-						is_active=True,
-						is_reviewed=True,
-						needs_decision=False,
-					).values_list('id', flat=True)
-				)
+				state_town_pks = state_pk_map.get(state_name, set())
 				submitted = state_town_ids.get(state_name, set())
 				if state_town_pks and state_town_pks == submitted:
 					StoreDeliveryState.objects.get_or_create(
 						store=settings_obj.store, name=state_name,
 						defaults={'is_active': True},
 					)
-				elif not submitted and state_name != settings_obj.base_state:
-					# Keep the state selection itself (managed by the
-					# "Additional delivery states" form). Saving towns should
-					# not silently remove a state the vendor selected.
-					pass
 
 			messages.success(request, 'Saved. Your covered towns are updated.')
 			_url = reverse('stores_vendor:delivery_settings')
