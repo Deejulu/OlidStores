@@ -975,7 +975,7 @@ def vendor_delivery_settings(request):
 				is_active=True,
 				is_reviewed=True,
 				needs_decision=False,
-			)
+			).select_related('city', 'lga')
 
 			# An additional state is not valid coverage by itself. The vendor must
 			# choose at least one town (or use the entire-LGA/state controls, which
