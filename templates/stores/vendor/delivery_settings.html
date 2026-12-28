@@ -299,6 +299,7 @@
             <details class="dlv-fold-state">
                 <summary>
                     <span>{{ state_group.state }}</span>
+                    <span class="dlv-note" style="display:inline-block;margin:0 0 0 .5rem;padding:.15rem .45rem;">{{ state_group.selected_count }}/{{ state_group.total_count }} towns</span>
                     {% if state_group.is_base %}
                     <span class="dlv-note" style="display:inline-block;margin:0 0 0 .5rem;padding:.15rem .45rem;">Base state</span>
                     {% endif %}
@@ -314,7 +315,7 @@
                         <summary>
                             <span>{{ lga_group.lga }}</span>
                             <span class="lga-coverage-badge" style="display:none;color:#10b981;font-weight:700;"><i class="bi bi-check-circle-fill"></i> Entire LGA</span>
-                            <span class="lga-town-count">{{ lga_group.towns|length }} towns</span>
+                            <span class="lga-town-count">{{ lga_group.selected_count }}/{{ lga_group.total_count }} selected</span>
                         </summary>
                         <div class="dlv-fold-lga-body">
                             <label class="dlv-state dlv-entire-lga" style="margin-bottom:0.5rem;">
@@ -414,12 +415,10 @@ function dlvReloadLgas() {
                 cb.checked = true;
                 if (townList) townList.style.display = 'none';
                 if (badge) badge.style.display = 'inline';
-                if (countBadge) countBadge.style.display = 'none';
             } else {
                 cb.checked = false;
                 if (townList) townList.style.display = '';
                 if (badge) badge.style.display = 'none';
-                if (countBadge) countBadge.style.display = '';
             }
             function updateFromTowns() {
                 const allCheckedNow = towns.length > 0 && Array.from(towns).every(function (t) { return t.checked || t.disabled; });
@@ -427,11 +426,9 @@ function dlvReloadLgas() {
                 if (allCheckedNow) {
                     if (townList) townList.style.display = 'none';
                     if (badge) badge.style.display = 'inline';
-                    if (countBadge) countBadge.style.display = 'none';
                 } else {
                     if (townList) townList.style.display = '';
                     if (badge) badge.style.display = 'none';
-                    if (countBadge) countBadge.style.display = '';
                 }
             }
             towns.forEach(function (t) {
@@ -442,12 +439,10 @@ function dlvReloadLgas() {
                     towns.forEach(function (t) { if (!t.disabled) t.checked = true; });
                     if (townList) townList.style.display = 'none';
                     if (badge) badge.style.display = 'inline';
-                    if (countBadge) countBadge.style.display = 'none';
                 } else {
                     towns.forEach(function (t) { if (!t.disabled) t.checked = false; });
                     if (townList) townList.style.display = '';
                     if (badge) badge.style.display = 'none';
-                    if (countBadge) countBadge.style.display = '';
                 }
             });
         });
@@ -482,12 +477,10 @@ function dlvReloadLgas() {
                 townLists.forEach(function (tl) { tl.style.display = 'none'; });
                 lgaToggles.forEach(function (lt) { lt.checked = true; });
                 stateDetails.querySelectorAll('.lga-coverage-badge').forEach(function (b) { b.style.display = 'inline'; });
-                stateDetails.querySelectorAll('.lga-town-count').forEach(function (c) { c.style.display = 'none'; });
             } else {
                 townLists.forEach(function (tl) { tl.style.display = ''; });
                 lgaToggles.forEach(function (lt) { lt.checked = false; });
                 stateDetails.querySelectorAll('.lga-coverage-badge').forEach(function (b) { b.style.display = 'none'; });
-                stateDetails.querySelectorAll('.lga-town-count').forEach(function (c) { c.style.display = ''; });
             }
         }
         towns.forEach(function (t) {
@@ -505,11 +498,35 @@ function dlvReloadLgas() {
                 townLists.forEach(function (tl) { tl.style.display = ''; });
                 lgaToggles.forEach(function (lt) { lt.checked = false; });
                 stateDetails.querySelectorAll('.lga-coverage-badge').forEach(function (b) { b.style.display = 'none'; });
-                stateDetails.querySelectorAll('.lga-town-count').forEach(function (c) { c.style.display = ''; });
             }
         });
     });
 });
 
+// Live-update selected-town counts as checkboxes toggle.
+document.addEventListener('change', function (e) {
+    if (!e.target || e.target.name !== 'delivery_towns') return;
+    // Update the owning LGA count.
+    const lgaBody = e.target.closest('.dlv-fold-lga-body');
+    const lgaDetails = lgaBody ? lgaBody.closest('.dlv-fold-lga') : null;
+    if (lgaDetails) {
+        const towns = lgaDetails.querySelectorAll('input[name="delivery_towns"]');
+        const sel = Array.from(towns).filter(t => t.checked || t.disabled).length;
+        const badge = lgaDetails.querySelector('.lga-town-count');
+        if (badge) badge.textContent = sel + '/' + towns.length + ' selected';
+    }
+    // Update the owning state count.
+    const stateDetails = (lgaDetails || e.target).closest('.dlv-fold-state');
+    if (stateDetails) {
+        const towns = stateDetails.querySelectorAll('input[name="delivery_towns"]');
+        const sel = Array.from(towns).filter(t => t.checked || t.disabled).length;
+        const badge = stateDetails.querySelector('summary .dlv-note');
+        // find the count badge (second dlv-note after state name)
+        const notes = stateDetails.querySelectorAll('summary .dlv-note');
+        if (notes.length) {
+            notes[0].textContent = sel + '/' + towns.length + ' towns';
+        }
+    }
+});
 </script>
 {% endblock %}

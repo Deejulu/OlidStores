@@ -1289,6 +1289,20 @@ def vendor_delivery_settings(request):
 		if base_town:
 			vendor_covered_towns.add(base_town.pk)
 
+	# Annotate each LGA/state group with how many towns are selected, so the
+	# summary is visible without expanding the accordions.
+	for group in cms_town_groups:
+		state_selected = 0
+		state_total = 0
+		for lg in group['lgas']:
+			sel = sum(1 for t in lg['towns'] if t.id in vendor_covered_towns)
+			lg['selected_count'] = sel
+			lg['total_count'] = len(lg['towns'])
+			state_selected += sel
+			state_total += len(lg['towns'])
+		group['selected_count'] = state_selected
+		group['total_count'] = state_total
+
 	return render(request, 'stores/vendor/delivery_settings.html', {
 		'store': request.store,
 		'delivery_settings': settings_obj,
