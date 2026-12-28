@@ -1158,6 +1158,9 @@ def vendor_delivery_settings(request):
 						'Background band recalc failed for store %s',
 						getattr(settings_obj.store, 'pk', None),
 					)
+				finally:
+					from django.db import connection
+					connection.close()
 
 			threading.Thread(target=_recalc, daemon=True).start()
 			messages.success(
