@@ -891,6 +891,8 @@ def vendor_content_management(request):
 
 @vendor_scope()
 def vendor_delivery_settings(request):
+	import logging
+	logging.getLogger(__name__).info('vendor_delivery_settings: method=%s user=%s path=%s', request.method, getattr(request.user,'username',None), request.path)
 	"""Where a vendor sets their shop's delivery location and pricing.
 
 	This is the vendor-side mirror of the platform's own delivery pricing
@@ -921,6 +923,9 @@ def vendor_delivery_settings(request):
 	location_saved = False
 
 	if request.method == 'POST':
+		import logging
+		_log = logging.getLogger(__name__)
+		_log.info('delivery_settings POST: keys=%s user=%s', list(request.POST.keys())[:10], getattr(request.user, 'username', None))
 		if 'save_delivery_states' in request.POST:
 			wanted = set(request.POST.getlist('delivery_states'))
 			StoreDeliveryState.objects.filter(store=settings_obj.store).delete()
@@ -930,6 +935,7 @@ def vendor_delivery_settings(request):
 					name=state_name,
 					is_active=True,
 				)
+			_log.info('delivery_settings: saved additional delivery states for store=%s', settings_obj.store_id)
 			messages.success(request, 'Saved. Your additional delivery states are updated.')
 			target_url = reverse('stores_vendor:delivery_settings')
 			if request.POST.get('next') == 'application':
@@ -1031,6 +1037,7 @@ def vendor_delivery_settings(request):
 						defaults={'is_active': True},
 					)
 
+			_log.info('delivery_settings: saved covered towns (allowed=%d) for store=%s', allowed.count() if hasattr(allowed,'count') else len(list(allowed)), settings_obj.store_id)
 			messages.success(request, 'Saved. Your covered towns are updated.')
 			_url = reverse('stores_vendor:delivery_settings')
 			if request.POST.get('next') == 'application':
