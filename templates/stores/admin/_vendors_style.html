@@ -456,4 +456,229 @@ a.v-tile:hover::before {
 	.vendors-page .v-shop { font-size: 0.875rem; }
 	.vendors-page .v-num { font-size: 0.825rem; }
 }
+
+
+/* ------------------------------------------------------------------
+   Delivery coverage panel — world-class, responsive.
+   ------------------------------------------------------------------ */
+.vendors-page .v-coverage-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.85rem;
+  padding: 0.85rem 1.1rem;
+  margin-bottom: 1.1rem;
+  background: var(--v-tint);
+  border: 1px solid var(--v-line);
+  border-radius: 12px;
+  font-size: 0.85rem;
+  color: var(--accent-dark, #6b5a44);
+}
+.vendors-page .v-coverage-summary__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 500;
+}
+.vendors-page .v-coverage-summary__item i { color: var(--accent-color, #8B7355); }
+.vendors-page .v-coverage-summary__item strong {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-dark, #6b5a44);
+}
+.vendors-page .v-coverage-summary__sep { opacity: 0.45; }
+
+.vendors-page .v-coverage-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+@media (min-width: 576px) {
+  .vendors-page .v-coverage-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (min-width: 992px) {
+  .vendors-page .v-coverage-grid { grid-template-columns: repeat(3, 1fr); }
+}
+@media (min-width: 1400px) {
+  .vendors-page .v-coverage-grid { grid-template-columns: repeat(4, 1fr); }
+}
+
+.vendors-page .v-coverage-card {
+  background: var(--bs-body-bg, #fff);
+  border: 1px solid var(--v-line);
+  border-radius: var(--v-radius);
+  padding: 1.1rem 1.2rem;
+  box-shadow: 0 2px 12px color-mix(in srgb, var(--accent-color, #8B7355) 8%, transparent);
+  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.vendors-page .v-coverage-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--accent-color, #8B7355) 22%, transparent);
+  border-color: var(--accent-color, #8B7355);
+}
+
+.vendors-page .v-coverage-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.vendors-page .v-coverage-card__title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #1e293b;
+  letter-spacing: -0.01em;
+}
+.vendors-page .v-coverage-card__badge {
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: var(--v-tint-strong);
+  color: var(--accent-dark, #6b5a44);
+  border: 1px solid var(--v-line);
+  white-space: nowrap;
+}
+
+.vendors-page .v-coverage-card__progress {
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bs-border-color, #e9ecef) 70%, transparent);
+  overflow: hidden;
+  position: relative;
+}
+.vendors-page .v-coverage-card__progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent-color, #8B7355), var(--theme-accent, #D4AF37));
+  transition: width 300ms ease;
+}
+
+.vendors-page .v-coverage-card__caption {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  color: var(--bs-secondary-color, #6c757d);
+  flex-wrap: wrap;
+}
+.vendors-page .v-coverage-card__count {
+  font-weight: 700;
+  color: var(--accent-dark, #6b5a44);
+  font-variant-numeric: tabular-nums;
+}
+.vendors-page .v-coverage-card__of { flex: 1; }
+.vendors-page .v-coverage-card__pct {
+  font-weight: 600;
+  color: var(--accent-color, #8B7355);
+  font-variant-numeric: tabular-nums;
+}
+
+.vendors-page .v-coverage-card__details {
+  margin-top: 0.25rem;
+  border-top: 1px solid color-mix(in srgb, var(--bs-border-color, #e9ecef) 60%, transparent);
+  padding-top: 0.6rem;
+}
+.vendors-page .v-coverage-card__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent-color, #8B7355);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.vendors-page .v-coverage-card__toggle::-webkit-details-marker { display: none; }
+.vendors-page .v-coverage-card__chev {
+  transition: transform 200ms ease;
+  font-size: 0.7rem;
+}
+.vendors-page .v-coverage-card__details[open] .v-coverage-card__chev {
+  transform: rotate(180deg);
+}
+.vendors-page .v-coverage-card__details[open] .v-coverage-card__toggle {
+  margin-bottom: 0.6rem;
+}
+
+.vendors-page .v-coverage-card__body {
+  max-height: 280px;
+  overflow: auto;
+  padding-right: 0.25rem;
+  scrollbar-width: thin;
+}
+.vendors-page .v-coverage-card__body::-webkit-scrollbar { width: 6px; }
+.vendors-page .v-coverage-card__body::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--accent-color, #8B7355) 40%, transparent);
+  border-radius: 999px;
+}
+
+.vendors-page .v-coverage-lga {
+  padding: 0.6rem 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--bs-border-color, #e9ecef) 50%, transparent);
+}
+.vendors-page .v-coverage-lga:last-child { border-bottom: none; }
+.vendors-page .v-coverage-lga__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+.vendors-page .v-coverage-lga__name {
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: #1e293b;
+}
+.vendors-page .v-coverage-lga__badge {
+  font-size: 0.62rem;
+  font-weight: 600;
+  padding: 0.18rem 0.5rem;
+  border-radius: 999px;
+  background: var(--v-tint-strong);
+  color: var(--accent-dark, #6b5a44);
+  border: 1px solid var(--v-line);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.vendors-page .v-coverage-lga__badge--full {
+  background: #dcfce7;
+  color: #15803d;
+  border-color: #86efac;
+}
+
+.vendors-page .v-coverage-lga__towns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.vendors-page .v-coverage-town {
+  font-size: 0.68rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  background: var(--bs-body-bg, #fff);
+  color: var(--bs-secondary-color, #6c757d);
+  border: 1px solid color-mix(in srgb, var(--bs-border-color, #e9ecef) 80%, transparent);
+  line-height: 1.3;
+}
+.vendors-page .v-coverage-town--on {
+  background: var(--v-tint-strong);
+  color: var(--accent-dark, #6b5a44);
+  border-color: color-mix(in srgb, var(--accent-color, #8B7355) 40%, transparent);
+  font-weight: 600;
+}
+
+@media (max-width: 575.98px) {
+  .vendors-page .v-coverage-card { padding: 0.9rem 1rem; }
+  .vendors-page .v-coverage-card__title { font-size: 0.95rem; }
+  .vendors-page .v-coverage-card__body { max-height: 220px; }
+}
+
 </style>
