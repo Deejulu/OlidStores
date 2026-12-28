@@ -1488,6 +1488,9 @@
             <div class="fc-onboarding-body">
               <p id="fcOnboardingMessage" class="fc-onboarding-message">
                 <strong id="fcOnboardingShopName">{{ show_draft_vendor_popup }}</strong> needs a few more details before an admin can review and approve it.
+                {% if draft_disapproval_reason %}
+                  <br><br><strong style="color:#b91c1c;">Admin note:</strong> {{ draft_disapproval_reason }}
+                {% endif %}
               </p>
               <ul class="fc-onboarding-steps">
                 <li><i class="bi bi-bank"></i> Complete payout details</li>

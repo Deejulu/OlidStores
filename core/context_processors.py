@@ -310,6 +310,7 @@ def customer_notifications(request):
 			'has_vendor_membership': False,
 			'own_vendor_store': None,
 			'show_draft_vendor_popup': None,
+		'draft_disapproval_reason': None,
 		}
 
 	from stores.models import StoreMembership
@@ -334,12 +335,14 @@ def customer_notifications(request):
 		or has_vendor_membership
 	)
 	show_draft_vendor_popup = request.session.pop('show_draft_vendor_popup', None)
+	draft_disapproval_reason = request.session.pop('draft_disapproval_reason', None)
 	if not is_customer:
 		return {
 			'customer_unread_notifications': 0,
 			'has_vendor_membership': has_vendor_membership,
 			'own_vendor_store': own_vendor_store,
 			'show_draft_vendor_popup': show_draft_vendor_popup,
+		'draft_disapproval_reason': draft_disapproval_reason,
 		}
 
 	try:
@@ -361,6 +364,7 @@ def customer_notifications(request):
 			'has_vendor_membership': has_vendor_membership,
 			'own_vendor_store': own_vendor_store,
 			'show_draft_vendor_popup': show_draft_vendor_popup,
+		'draft_disapproval_reason': draft_disapproval_reason,
 		}
 	except Exception:
 		return {
@@ -368,4 +372,5 @@ def customer_notifications(request):
 			'has_vendor_membership': has_vendor_membership,
 			'own_vendor_store': own_vendor_store,
 			'show_draft_vendor_popup': show_draft_vendor_popup,
+		'draft_disapproval_reason': draft_disapproval_reason,
 		}

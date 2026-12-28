@@ -594,6 +594,7 @@ def store_status_change(request, store_slug):
 
 	allowed = {
 		'approve': StoreStatus.APPROVED,
+		'disapprove': StoreStatus.DRAFT,
 		'suspend': StoreStatus.SUSPENDED,
 		'reactivate': StoreStatus.ACTIVE,
 		'submit': StoreStatus.SUBMITTED,
@@ -628,6 +629,14 @@ def store_status_change(request, store_slug):
 				f'details and submit again.',
 			)
 			return redirect('stores_admin:admin_store', store.slug)
+	if action == 'disapprove':
+		if not note:
+			messages.error(
+				request,
+				'A reason is required to disapprove a vendor. Enter it in the '
+				'Reason field so the vendor knows what to fix.',
+			)
+			return redirect('stores_admin:admin_store', store.slug)
 
 	target = allowed[action]
 
@@ -637,6 +646,8 @@ def store_status_change(request, store_slug):
 	verb = {
 		'approve': 'approved. Their shop is approved but stays private until payout '
 		           'is wired (run "Approve payout").',
+		'disapprove': 'disapproved and returned to draft. The vendor has been asked '
+		              'to fix the issues and re-submit.',
 		'suspend': 'suspended.',
 		'reactivate': 'reactivated and public again.',
 		'submit': 'marked as submitted.',
@@ -668,6 +679,8 @@ def store_reset_payout(request, store_slug):
 	database still holds its code.
 	"""
 	store = get_object_or_404(Store, slug=store_slug)
+	note = (request.POST.get('note') or '').strip()
+	disapprove = request.POST.get('action') == 'disapprove_payout'
 	from paystack.client import PaystackClient
 	from django.conf import settings as _settings
 	client = PaystackClient(secret_key=_settings.PAYSTACK_SECRET)
@@ -702,14 +715,29 @@ def store_reset_payout(request, store_slug):
 			client.update_subaccount(store.paystack_subaccount_code, active=False)
 		except Exception:
 			pass
+	previous_status = store.status
 	store.paystack_subaccount_code = ''
 	store.paystack_split_code = ''
 	store.paystack_split_commission_rate = None
-	store.save(update_fields=[
-		'paystack_subaccount_code', 'paystack_split_code',
-		'paystack_split_commission_rate', 'updated_at',
-	])
-	messages.info(request, 'Payout state cleared. Run "Approve payout" to recreate it.')
+	update_fields = ['paystack_subaccount_code', 'paystack_split_code',
+		'paystack_split_commission_rate', 'updated_at']
+	if disapprove and store.status == StoreStatus.ACTIVE:
+		store.status = StoreStatus.APPROVED
+		update_fields.append('status')
+	store.save(update_fields=update_fields)
+	if disapprove:
+		StoreStatusEvent.objects.create(
+			store=store, from_status=previous_status, to_status=store.status,
+			actor=request.user, note=note or 'Payout disapproved by admin.',
+		)
+	if disapprove:
+		messages.warning(
+			request,
+			f'{store.name} payout disapproved. Shop is no longer public until '
+			f'payout is re-approved.',
+		)
+	else:
+		messages.info(request, 'Payout state cleared. Run "Approve payout" to recreate it.')
 	return redirect('stores_admin:admin_store', store.slug)
 	
 	

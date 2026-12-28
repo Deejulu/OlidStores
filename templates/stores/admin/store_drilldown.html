@@ -318,6 +318,16 @@ Uses the shared .vendors-page design system from _vendors_style.html.
                 Reset payout
               </button>
             </form>
+            <form method="post" action="{% url 'stores_admin:admin_reset_payout' store.slug %}" class="d-inline">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="disapprove_payout">
+              <input type="text" name="note" class="form-control form-control-sm d-inline-block" style="width:180px;"
+                     placeholder="reason for disapproval" required>
+              <button type="submit" class="btn btn-sm btn-warning"
+                      onclick="return confirm('Disapprove this payout? The shop will be taken off public listings until payout is re-approved.');">
+                Disapprove payout
+              </button>
+            </form>
           {% else %}
             <form method="post" action="{% url 'stores_admin:admin_setup_payout' store.slug %}" class="d-inline">
               {% csrf_token %}
@@ -352,8 +362,14 @@ Uses the shared .vendors-page design system from _vendors_style.html.
             <input type="text" name="note" id="note" class="form-control form-control-sm" placeholder="e.g. details verified">
           </div>
           <div class="d-flex gap-2 flex-wrap">
-            {% if store.status != 'active' %}
+            {% if store.status != 'active' and store.status != 'draft' %}
               <button name="action" value="approve" class="btn btn-sm btn-success">Approve vendor</button>
+            {% endif %}
+            {% if store.status != 'draft' %}
+              <button name="action" value="disapprove" class="btn btn-sm btn-warning"
+                      onclick="return confirm('Disapprove this vendor and return the shop to draft? The vendor will be asked to fix the issues and re-submit.');">
+                Disapprove vendor
+              </button>
             {% endif %}
             {% if store.status == 'active' %}
               <button name="action" value="suspend" class="btn btn-sm btn-outline-danger">Suspend</button>

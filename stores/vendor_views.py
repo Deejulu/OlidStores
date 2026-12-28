@@ -133,6 +133,18 @@ def vendor_home(request):
 				request.session["show_draft_vendor_popup"] = store.name
 			except Exception:
 				pass
+		# Surface the admin's disapproval reason (if any) to the vendor.
+		try:
+			from stores.models import StoreStatusEvent
+			latest = StoreStatusEvent.objects.filter(
+				store=store, to_status=StoreStatus.DRAFT,
+			).exclude(note='').order_by('-created_at').first()
+			if latest is not None:
+				request.session['draft_disapproval_reason'] = latest.note
+			else:
+				request.session.pop('draft_disapproval_reason', None)
+		except Exception:
+			pass
 	#
 	# No figures are computed here. This page used to build a strip of numbers
 	# at the top, which meant two things: the dashboard looked nothing like the
