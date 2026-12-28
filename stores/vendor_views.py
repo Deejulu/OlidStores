@@ -1119,30 +1119,25 @@ def vendor_delivery_settings(request):
 				f'"{base_lga}" is not a known LGA in {base_state}.',
 			)
 			return redirect('stores_vendor:delivery_settings')
+		elif not base_city:
+			messages.error(request, 'Choose a base town for your delivery location.')
+			return redirect('stores_vendor:delivery_settings')
 		else:
+			base_city_valid = Town.objects.filter(
+				city__state__iexact=base_state,
+				lga__lga__iexact=base_lga,
+				name__iexact=base_city,
+				is_active=True,
+			).exists()
+			if not base_city_valid:
+				messages.error(
+					request,
+					f'"{base_city}" is not a known town in {base_lga}, {base_state}.',
+				)
+				return redirect('stores_vendor:delivery_settings')
 			settings_obj.base_state = base_state
 			settings_obj.base_lga = base_lga
-			if base_city:
-				base_city_valid = Town.objects.filter(
-					city__state__iexact=base_state,
-					lga__lga__iexact=base_lga,
-					name__iexact=base_city,
-					is_active=True,
-					is_reviewed=True,
-					needs_decision=False,
-				).exists()
-				if base_city_valid:
-					settings_obj.base_city = base_city
-				else:
-					# Base city/town is optional; don't block saving location/pricing
-					# because of a stale or unmatched town value.
-					settings_obj.base_city = ''
-					messages.warning(
-						request,
-						f'Base town "{base_city}" was not found in {base_lga}, {base_state}, so it was cleared. You can select a town from the Towns section below.',
-					)
-			else:
-				settings_obj.base_city = ''
+			settings_obj.base_city = base_city
 			settings_obj.base_price = base_price
 			settings_obj.base_price_medium = base_price_medium
 			settings_obj.base_price_large = base_price_large
