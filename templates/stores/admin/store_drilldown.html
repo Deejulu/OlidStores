@@ -202,77 +202,6 @@ Uses the shared .vendors-page design system from _vendors_style.html.
           </div>
           {% endif %}
 
-          {% if vendor_delivery_states %}
-          <div class="mb-3">
-            <dt class="fw-bold">Also delivers to</dt>
-            {% if vendor_coverage_groups %}
-            <!-- Summary header -->
-            <div class="v-coverage-summary">
-              <span class="v-coverage-summary__item">
-                <i class="bi bi-geo-alt-fill"></i>
-                <strong>{{ vendor_coverage_groups|length }}</strong> state{{ vendor_coverage_groups|length|pluralize }}
-              </span>
-              <span class="v-coverage-summary__sep">&middot;</span>
-              <span class="v-coverage-summary__item">
-                <strong>{{ vendor_covered_towns|length }}</strong> town{{ vendor_covered_towns|length|pluralize }} selected
-              </span>
-            </div>
-
-            <div class="v-coverage-grid">
-              {% for group in vendor_coverage_groups %}
-              {% with covered=group.covered_town_count total=group.total_town_count %}
-              {% widthratio covered total 100 as pct %}
-              <article class="v-coverage-card">
-                <header class="v-coverage-card__head">
-                  <h6 class="v-coverage-card__title">{{ group.state }}</h6>
-                  <span class="v-coverage-card__badge">{{ group.lgas|length }} LGA{{ group.lgas|length|pluralize }}</span>
-                </header>
-                <div class="v-coverage-card__progress" role="progressbar"
-                     aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100"
-                     aria-label="{{ group.state }} coverage">
-                  <div class="v-coverage-card__progress-fill" style="width: {{ pct }}%;"></div>
-                </div>
-                <div class="v-coverage-card__caption">
-                  <span class="v-coverage-card__count">{{ covered }}</span>
-                  <span class="v-coverage-card__of"> of {{ total }} town{{ total|pluralize }} selected</span>
-                  <span class="v-coverage-card__pct">{{ pct }}%</span>
-                </div>
-                <details class="v-coverage-card__details">
-                  <summary class="v-coverage-card__toggle">
-                    <i class="bi bi-chevron-down v-coverage-card__chev"></i>
-                    View LGAs and towns
-                  </summary>
-                  <div class="v-coverage-card__body">
-                    {% for lga_group in group.lgas %}
-                    <div class="v-coverage-lga">
-                      <div class="v-coverage-lga__head">
-                        <span class="v-coverage-lga__name">{{ lga_group.lga }}</span>
-                        {% if lga_group.all_towns_covered %}
-                          <span class="v-coverage-lga__badge v-coverage-lga__badge--full">All {{ lga_group.total_count }}</span>
-                        {% else %}
-                          <span class="v-coverage-lga__badge">{{ lga_group.covered_count }}/{{ lga_group.total_count }}</span>
-                        {% endif %}
-                      </div>
-                      <div class="v-coverage-lga__towns">
-                        {% for town in lga_group.towns %}
-                          {% if town.id in vendor_covered_towns %}
-                            <span class="v-coverage-town v-coverage-town--on">{{ town.name }}</span>
-                          {% else %}
-                            <span class="v-coverage-town">{{ town.name }}</span>
-                          {% endif %}
-                        {% endfor %}
-                      </div>
-                    </div>
-                    {% endfor %}
-                  </div>
-                </details>
-              </article>
-              {% endwith %}
-              {% endfor %}
-            </div>
-            {% endif %}
-          </div>
-          {% endif %}
           {% if vendor_covered_towns %}
           <div>
             <dt>Specific towns served</dt>
@@ -494,6 +423,86 @@ Uses the shared .vendors-page design system from _vendors_style.html.
       </section>
     </div>
   </div>
+
+  <!-- Delivery coverage: full width -->
+  <section class="v-card v-coverage-section" aria-labelledby="coverage-heading" style="grid-column: 1 / -1;">
+    <header class="v-card-header">
+      <h2 id="coverage-heading" class="h6 mb-0">Also delivers to</h2>
+    </header>
+    <div class="v-card-body">
+          {% if vendor_delivery_states %}
+          <div class="mb-3">
+            <dt class="fw-bold">Also delivers to</dt>
+            {% if vendor_coverage_groups %}
+            <!-- Summary header -->
+            <div class="v-coverage-summary">
+              <span class="v-coverage-summary__item">
+                <i class="bi bi-geo-alt-fill"></i>
+                <strong>{{ vendor_coverage_groups|length }}</strong> state{{ vendor_coverage_groups|length|pluralize }}
+              </span>
+              <span class="v-coverage-summary__sep">&middot;</span>
+              <span class="v-coverage-summary__item">
+                <strong>{{ vendor_covered_towns|length }}</strong> town{{ vendor_covered_towns|length|pluralize }} selected
+              </span>
+            </div>
+
+            <div class="v-coverage-grid">
+              {% for group in vendor_coverage_groups %}
+              {% with covered=group.covered_town_count total=group.total_town_count %}
+              {% widthratio covered total 100 as pct %}
+              <article class="v-coverage-card">
+                <header class="v-coverage-card__head">
+                  <h6 class="v-coverage-card__title">{{ group.state }}</h6>
+                  <span class="v-coverage-card__badge">{{ group.lgas|length }} LGA{{ group.lgas|length|pluralize }}</span>
+                </header>
+                <div class="v-coverage-card__progress" role="progressbar"
+                     aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100"
+                     aria-label="{{ group.state }} coverage">
+                  <div class="v-coverage-card__progress-fill" style="width: {{ pct }}%;"></div>
+                </div>
+                <div class="v-coverage-card__caption">
+                  <span class="v-coverage-card__count">{{ covered }}</span>
+                  <span class="v-coverage-card__of"> of {{ total }} town{{ total|pluralize }} selected</span>
+                  <span class="v-coverage-card__pct">{{ pct }}%</span>
+                </div>
+                <details class="v-coverage-card__details">
+                  <summary class="v-coverage-card__toggle">
+                    <i class="bi bi-chevron-down v-coverage-card__chev"></i>
+                    View LGAs and towns
+                  </summary>
+                  <div class="v-coverage-card__body">
+                    {% for lga_group in group.lgas %}
+                    <div class="v-coverage-lga">
+                      <div class="v-coverage-lga__head">
+                        <span class="v-coverage-lga__name">{{ lga_group.lga }}</span>
+                        {% if lga_group.all_towns_covered %}
+                          <span class="v-coverage-lga__badge v-coverage-lga__badge--full">All {{ lga_group.total_count }}</span>
+                        {% else %}
+                          <span class="v-coverage-lga__badge">{{ lga_group.covered_count }}/{{ lga_group.total_count }}</span>
+                        {% endif %}
+                      </div>
+                      <div class="v-coverage-lga__towns">
+                        {% for town in lga_group.towns %}
+                          {% if town.id in vendor_covered_towns %}
+                            <span class="v-coverage-town v-coverage-town--on">{{ town.name }}</span>
+                          {% else %}
+                            <span class="v-coverage-town">{{ town.name }}</span>
+                          {% endif %}
+                        {% endfor %}
+                      </div>
+                    </div>
+                    {% endfor %}
+                  </div>
+                </details>
+              </article>
+              {% endwith %}
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+          {% endif %}
+    </div>
+  </section>
 
 </div>
 

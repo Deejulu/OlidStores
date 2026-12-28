@@ -490,17 +490,15 @@ a.v-tile:hover::before {
 
 .vendors-page .v-coverage-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 1rem;
+  min-width: 0;
 }
-@media (min-width: 576px) {
-  .vendors-page .v-coverage-grid { grid-template-columns: repeat(2, 1fr); }
+.vendors-page .v-coverage-section {
+  grid-column: 1 / -1;
 }
-@media (min-width: 992px) {
-  .vendors-page .v-coverage-grid { grid-template-columns: repeat(3, 1fr); }
-}
-@media (min-width: 1400px) {
-  .vendors-page .v-coverage-grid { grid-template-columns: repeat(4, 1fr); }
+.vendors-page .v-coverage-card {
+  min-width: 0;
 }
 
 .vendors-page .v-coverage-card {
