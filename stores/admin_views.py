@@ -963,12 +963,42 @@ def store_delete(request, store_slug):
 				f'deactivate it instead (Status Actions).',
 			)
 			return redirect('stores_admin:admin_store', store_slug)
+		# Delete the shop's non-commercial dependents with raw SQL so the request
+		# does not depend on Django's ORM Collector (which can be slow / OOM on
+		# Render and turn into a 502). Commercial records were already ruled out
+		# by the blocked check above.
 		try:
-			store.delete()
-		except ProtectedError:
+			with connection.cursor() as cursor:
+				qn = connection.ops.quote_name
+				def _d(table, where):
+					cursor.execute(f'DELETE FROM {qn(table)} WHERE {where}', [store.pk])
+				cursor.execute("DELETE FROM products_reviewhelpful WHERE review_id IN (SELECT id FROM products_productreview WHERE product_id IN (SELECT id FROM products_product WHERE store_id = %s))", [store.pk])
+				_d('products_productreview', 'product_id IN (SELECT id FROM products_product WHERE store_id = %s)')
+				_d('products_productimage', 'product_id IN (SELECT id FROM products_product WHERE store_id = %s)')
+				_d('products_productvariant', 'product_id IN (SELECT id FROM products_product WHERE store_id = %s)')
+				cursor.execute("UPDATE orders_orderitem SET product_id = NULL WHERE product_id IN (SELECT id FROM products_product WHERE store_id = %s)", [store.pk])
+				_d('stores_storeshowcase', 'store_id = %s')
+				_d('stores_storeshowcase', 'product_id IN (SELECT id FROM products_product WHERE store_id = %s)')
+				_d('users_activity', 'product_id IN (SELECT id FROM products_product WHERE store_id = %s)')
+				cursor.execute(f'UPDATE users_activity SET product_id = NULL WHERE product_id IN (SELECT id FROM products_product WHERE store_id = %s)', [store.pk])
+				_d('products_product', 'store_id = %s')
+				_d('products_category', 'store_id = %s')
+				_d('orders_cartitem', 'cart_id IN (SELECT id FROM orders_cart WHERE store_id = %s)')
+				_d('orders_cart', 'store_id = %s')
+				_d('delivery_storelocationband', 'store_id = %s')
+				_d('delivery_storedeliveryband', 'store_id = %s')
+				_d('delivery_storedeliverystate', 'store_id = %s')
+				_d('delivery_storetowndelivery', 'store_id = %s')
+				_d('delivery_storedeliverysettings', 'store_id = %s')
+				_d('stores_storemembership', 'store_id = %s')
+				_d('stores_storestatusevent', 'store_id = %s')
+				cursor.execute(f'UPDATE chat_conversation SET store_id = NULL WHERE store_id = %s', [store.pk])
+				cursor.execute(f'UPDATE users_activity SET store_id = NULL WHERE store_id = %s', [store.pk])
+				cursor.execute(f'UPDATE users_notification SET store_id = NULL WHERE store_id = %s', [store.pk])
+				cursor.execute(f'DELETE FROM stores_store WHERE id = %s', [store.pk])
+		except Exception as exc:
 			logger.exception(
-				'Normal vendor shop deletion blocked by a protected relation: '
-				'shop_id=%s shop_slug=%s owner_id=%s',
+				'Normal vendor shop deletion failed: shop_id=%s shop_slug=%s owner_id=%s',
 				store.pk, store_slug, owner.pk,
 			)
 			messages.error(
