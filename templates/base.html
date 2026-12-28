@@ -483,6 +483,9 @@
     <link rel="stylesheet" href="{% static 'css/slider.css' %}?v=1">
 {% block extra_css %}{% endblock %}
     <link rel="stylesheet" href="{% static 'css/chat-widget.css' %}?v=9">
+{% if scroll_animations_enabled %}
+<link rel="stylesheet" href="{% static 'css/scroll-reveal.css' %}">
+{% endif %}
 </head>
 <body class="d-flex flex-column min-vh-100">
 
@@ -1156,7 +1159,7 @@
     </div>
 
     <!-- Footer -->
-    <footer class="main-footer">
+    <footer class="main-footer" data-reveal="fade">
         <div class="container">
             <div class="footer-grid">
                 <!-- Company Info with Logo -->
@@ -3581,6 +3584,9 @@
   });
 })();
 </script>
+{% if scroll_animations_enabled %}
+<script src="{% static 'js/scroll-reveal.js' %}" defer></script>
+{% endif %}
 </body>
 </html>
 

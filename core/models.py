@@ -226,7 +226,10 @@ class SiteContent(models.Model):
 	# ─── SEO Fields ───
 	meta_description = models.TextField(blank=True, help_text='SEO meta description for this page (150-160 characters recommended)')
 	meta_keywords = models.CharField(max_length=500, blank=True, help_text='SEO keywords, comma-separated')
-	
+
+	# ─── Scroll animations ───
+	scroll_animations_enabled = models.BooleanField(default=True, help_text='Enable scroll-reveal animations (fade/slide/pop) across public pages. Turn off to disable without a deploy.')
+
 	updated_at = models.DateTimeField(auto_now=True)
 
 	def save(self, *args, **kwargs):

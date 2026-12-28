@@ -1,0 +1,11 @@
+/* scroll-reveal.css */
+:root{--sr-dur:600ms;--sr-ease:cubic-bezier(0.22,1,0.36,1);--sr-dist:24px}
+.sr{opacity:0;transform:translateY(24px);transition:opacity var(--sr-dur) var(--sr-ease),transform var(--sr-dur) var(--sr-ease)}
+.sr.sr-in{opacity:1;transform:none}
+.sr-slide-left{transform:translateX(-32px)}
+.sr-slide-right{transform:translateX(32px)}
+.sr-pop{transform:scale(0.96)}
+.sr-fade{transform:none}
+.sr-img{transform:scale(1.04)}
+.sr-img.sr-in{transform:scale(1)}
+@media (prefers-reduced-motion:reduce){.sr,.sr-slide-left,.sr-slide-right,.sr-pop,.sr-fade,.sr-img{opacity:1;transform:none;transition:none}}

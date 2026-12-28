@@ -1284,7 +1284,7 @@ document.addEventListener('DOMContentLoaded', function() {
 {% endif %}
 
 {% if last_visited_shop and last_visited_shop.slug %}
-<section class="continue-shop-section">
+<section class="continue-shop-section" data-reveal="fade-up">
     <div class="container">
         <div class="continue-shop-head">
             <div class="continue-shop-id">
@@ -1334,7 +1334,7 @@ document.addEventListener('DOMContentLoaded', function() {
     {% endif %}
 
 <!-- Category Section -->
-<section class="category-section">
+<section class="category-section" data-reveal="fade-up">
     <div class="container">
         <div class="section-header">
             <span class="section-prefix">Shop By Category</span>
@@ -1345,7 +1345,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         <div class="category-grid">
             {% for cat in categories_preview %}
-            <a href="/shop/?category={{ cat.category.slug }}" class="category-card{% if forloop.first %} featured{% endif %}">
+            <a href="/shop/?category={{ cat.category.slug }}" class="category-card" data-reveal="fade-up"{% if forloop.first %} featured{% endif %}">
                 <div class="category-image-wrap">
                     {% if cat.image_url %}
                     <img src="{{ cat.image_url }}" alt="{{ cat.category.name }}" class="category-image" loading="lazy">
@@ -1372,11 +1372,11 @@ document.addEventListener('DOMContentLoaded', function() {
 </section>
 
 <!-- Stats Section -->
-<section class="stats-section">
+<section class="stats-section" data-reveal="fade-up">
     <div class="container">
         <div class="stats-grid">
             {% for stat in homepage_stats %}
-            <div class="stat-card">
+            <div class="stat-card" data-reveal="pop">
                 <div class="stat-number">{{ stat.value }}</div>
                 <div class="stat-label">{{ stat.label }}</div>
             </div>

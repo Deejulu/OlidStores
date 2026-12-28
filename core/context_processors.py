@@ -250,6 +250,7 @@ def site_contact(request):
     delivery_time_estimate = (site_settings.delivery_time_estimate if site_settings else '') or '1-5 days'
     site_meta_description = site_settings.meta_description if site_settings and site_settings.meta_description else ''
     site_meta_keywords = site_settings.meta_keywords if site_settings and site_settings.meta_keywords else ''
+    scroll_animations_enabled = bool(site_settings.scroll_animations_enabled) if site_settings else True
     
     # Get contact phone from contact SiteContent
     contact_phone = contact.phone if contact and contact.phone else ''
@@ -296,6 +297,8 @@ def site_contact(request):
         # SEO fields
         'site_meta_description': site_meta_description,
         'site_meta_keywords': site_meta_keywords,
+        # Scroll animations
+        'scroll_animations_enabled': scroll_animations_enabled,
     }
 
 

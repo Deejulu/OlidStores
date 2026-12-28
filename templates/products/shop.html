@@ -3053,7 +3053,7 @@ body .main-content .shop-container .product-card .product-category {
                 {% if products %}
                 <div class="products-grid">
                     {% for product in products %}
-                <div class="product-card shop-reveal" data-product-id="{{ product.id }}" data-stock="{{ product.display_stock|default:product.stock|default:0 }}">
+                <div class="product-card shop-reveal" data-reveal="fade-up" data-product-id="{{ product.id }}" data-stock="{{ product.display_stock|default:product.stock|default:0 }}">
                     <a href="{{ product.get_absolute_url|default:'/shop/' }}" class="product-card-link" aria-label="View {{ product.name }}"></a>
                     <div class="product-badges">
                         {% if product.is_new %}
