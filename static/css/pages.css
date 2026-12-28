@@ -320,7 +320,7 @@ body .main-content .product-card {
 }
 
 body .main-content .product-card:hover {
-    transform: none;
+    transform: translateY(-4px);
     border-color: var(--pg-hairline-strong);
     box-shadow: var(--pg-shadow);
 }
@@ -583,7 +583,7 @@ body .main-content .stat-card {
 }
 
 body .main-content .stat-card:hover {
-    transform: none;
+    transform: translateY(-3px);
     border-color: var(--pg-hairline-strong);
     box-shadow: var(--pg-shadow);
 }
@@ -1436,7 +1436,7 @@ body .main-content .shop-hero--storefront .shop-hero__meta-item i { color: #d9bc
 }
 
 body .main-content .shop-container .filter-sidebar {
-    position: static;
+    position: sticky;
     top: calc(var(--hdr-row-h, 72px) + 12px);
     align-self: start;
 }
@@ -1800,7 +1800,7 @@ body .main-content .mobile-cat-bar {
    the third column to 0px and pushed the cart onto its own row. Flex on the
    two groups is immune to how many children each one contains. */
 body .main-content .mobile-shop-nav {
-    position: static;
+    position: sticky;
     top: calc(var(--hdr-row-h, 72px) - 1px);
     z-index: 29;
     background: var(--pg-surface);
@@ -2039,7 +2039,7 @@ body .main-content .mission-card:hover,
 body .main-content .vision-card:hover,
 body .main-content .value-card:hover,
 body .main-content .testimonial-card:hover {
-    transform: none;
+    transform: translateY(-4px);
     border-color: var(--pg-hairline-strong);
     box-shadow: var(--pg-shadow);
 }
@@ -2291,7 +2291,7 @@ body .main-content .faq-section .faq-item {
     box-shadow: var(--pg-shadow-xs);
     transition: transform var(--pg-dur) var(--pg-ease), box-shadow var(--pg-dur) var(--pg-ease);
 }
-body .main-content .faq-section .faq-item:hover { transform: none; box-shadow: var(--pg-shadow); }
+body .main-content .faq-section .faq-item:hover { transform: translateY(-3px); box-shadow: var(--pg-shadow); }
 
 body .main-content .faq-section .faq-item h5,
 body .main-content .faq-section .faq-item h4 {
