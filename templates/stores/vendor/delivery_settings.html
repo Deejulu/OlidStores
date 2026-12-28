@@ -179,7 +179,6 @@
         <form method="post" action="">
             {% csrf_token %}
             <input type="hidden" name="theme_color" value="{{ store.theme_color }}">
-            <input type="hidden" name="base_city" value="{{ delivery_settings.base_city }}">
             <div class="dlv-grid">
                 <div>
                     <label class="dlv-label" for="base_state">Base state</label>
@@ -191,11 +190,21 @@
                 </div>
                 <div>
                     <label class="dlv-label" for="base_lga">Base LGA</label>
-                    <select name="base_lga" id="base_lga" class="dlv-input">
+                    <select name="base_lga" id="base_lga" class="dlv-input" onchange="dlvReloadLgas(); dlvReloadBaseTowns();">
                         {% for l in cms_base_lgas %}
                         <option value="{{ l }}" {% if l == delivery_settings.base_lga %}selected{% endif %}>{{ l }}</option>
                         {% endfor %}
                     </select>
+                </div>
+                <div>
+                    <label class="dlv-label" for="base_city">Base town (optional)</label>
+                    <select name="base_city" id="base_city" class="dlv-input">
+                        <option value="">Select town (optional)</option>
+                        {% for t in cms_base_towns %}
+                        <option value="{{ t }}" {% if t == delivery_settings.base_city %}selected{% endif %}>{{ t }}</option>
+                        {% endfor %}
+                    </select>
+                    <p class="dlv-note" style="margin-top:.35rem;">Town within the base LGA. Leave blank to use the LGA itself.</p>
                 </div>
                 <div>
                     <label class="dlv-label" for="base_price">Base price (Small item)</label>
@@ -359,6 +368,34 @@ function dlvReloadLgas() {
         })
         .catch(() => { sel.innerHTML = '<option>Could not load LGAs</option>'; });
 }
+
+    function dlvReloadBaseTowns() {
+        const state = document.getElementById('base_state').value;
+        const lga = document.getElementById('base_lga').value;
+        const sel = document.getElementById('base_city');
+        if (!sel) return;
+        const current = sel.value;
+        sel.innerHTML = '<option value="">Loading...</option>';
+        if (!state || !lga) { sel.innerHTML = '<option value="">Select town (optional)</option>'; return; }
+        fetch('/delivery/towns/by-lga/?state=' + encodeURIComponent(state) + '&lga=' + encodeURIComponent(lga))
+            .then(r => r.json())
+            .then(data => {
+                sel.innerHTML = '<option value="">Select town (optional)</option>';
+                (data.towns || []).forEach(name => {
+                    const opt = document.createElement('option');
+                    opt.value = name;
+                    opt.textContent = name;
+                    if (name === current) opt.selected = true;
+                    sel.appendChild(opt);
+                });
+            })
+            .catch(() => { sel.innerHTML = '<option value="">Could not load towns</option>'; });
+    }
+
+    // Populate base town list on initial load.
+    document.addEventListener('DOMContentLoaded', function () {
+        dlvReloadBaseTowns();
+    });
 
     // "Deliver to entire LGA" toggle
     document.addEventListener('DOMContentLoaded', function () {
