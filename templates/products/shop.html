@@ -3037,17 +3037,6 @@
                             </button>
                         </div>
                         
-                        <div class="quick-add-wrap">
-                            {% if product.display_stock|default:product.stock|default:0 > 0 %}
-                            <button type="button" class="quick-add-btn" data-product-id="{{ product.id }}" onclick="addToCartQuick(this)">
-                                <i class="bi bi-cart-plus"></i> <span>Add to Cart</span>
-                            </button>
-                            {% else %}
-                            <button type="button" class="quick-add-btn" disabled>
-                                <i class="bi bi-x-circle"></i> <span>Out of Stock</span>
-                            </button>
-                            {% endif %}
-                        </div>
                     </div>
                     
                     <div class="product-content">
