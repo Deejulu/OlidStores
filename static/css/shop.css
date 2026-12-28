@@ -1663,6 +1663,14 @@ body .main-content .shop-container .shop-toolbar .toolbar-results {
     }
 
     body .main-content .product-card .add-to-cart-btn {
+        color: #fff;
+        background: var(--pg-accent, #8B7355);
+        border: none;
+        font-weight: 600;
+    }
+    .add-to-cart-btn:hover { filter: brightness(0.92); color: #fff; }
+    .add-to-cart-btn:disabled { background: #94a3b8; color: #fff; }
+.add-to-cart-btn {
         width: auto;
         min-height: 40px;
         padding: 0.45rem 1rem;
