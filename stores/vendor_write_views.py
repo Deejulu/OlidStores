@@ -264,46 +264,6 @@ def vendor_product_bulk_create(request):
 		'selected_category': selected_category,
 		'count': count,
 	})
-@vendor_scope()
-def vendor_product_edit(request, product_id):
-	"""Edit one of the vendor's own products. Another shop's product is a 404."""
-	store = request.store
-	product = get_object_or_404(
-		Product.objects.select_related('category'),
-		id=product_id,
-		store=store,
-	)
-
-	if request.method == 'POST':
-		cleaned, rejected = reject_admin_only_fields(request.POST)
-		# Captured BEFORE the form binds: binding a ModelForm over an instance
-		# already clears an absent checkbox, so reading it afterwards would
-		# restore the cleared value rather than the original.
-		original_editable = product.is_editable
-		form = ProductForm(cleaned, instance=product, files=request.FILES, store=store)
-		if form.is_valid():
-			product = form.save(commit=False)
-			product.store = store
-			_restore_protected_fields(product, original_editable=original_editable)
-			product.save()
-			if rejected:
-				messages.warning(
-					request,
-					'Some settings can only be changed by the platform and were '
-					'ignored.',
-				)
-			messages.success(request, f'{product.name} updated.')
-			return redirect('stores_vendor:products')
-	else:
-		form = ProductForm(instance=product, store=store)
-
-	return render(request, 'stores/vendor/product_form.html', {
-		'store': store,
-		'form': form,
-		'product': product,
-		'creating': False,
-		'categories': store.categories.order_by('name'),
-	})
 
 
 @vendor_scope()

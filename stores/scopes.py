@@ -117,11 +117,9 @@ def vendor_scope(*, role=None, allow_superuser=False, store_slug_kwarg=None, fal
 				named = vendor_store_for(request.user)
 
 			if named is not None:
-				membership_store = vendor_store_for(request.user)
+				membership_store = vendor_store_for(request.user, store_id=named.pk)
 				if membership_store is not None:
-					# A real member: their own shop only, whatever the URL said.
-					if named.pk != membership_store.pk:
-						raise VendorScopeError('No vendor access to this store.')
+					# A real member of the named shop (supports multi-store owners).
 					store = membership_store
 				elif request.user.is_authenticated and request.user.is_superuser and allow_superuser:
 					store = named

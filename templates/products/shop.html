@@ -3835,12 +3835,32 @@ function showToast(message, type = 'success') {
     toast.setAttribute('aria-live', 'assertive');
     toast.setAttribute('aria-atomic', 'true');
 
-    toast.innerHTML = `
-        <div class="toast-icon"><i class="bi bi-${icon}"></i></div>
-        <div class="toast-body">${message}</div>
-        <button type="button" class="toast-close" data-bs-dismiss="toast" aria-label="Close"><i class="bi bi-x-lg"></i></button>
-        <div class="toast-progress"></div>
-    `;
+    const iconEl = document.createElement('i');
+    iconEl.className = `bi bi-${icon}`;
+    const iconWrap = document.createElement('div');
+    iconWrap.className = 'toast-icon';
+    iconWrap.appendChild(iconEl);
+
+    const bodyEl = document.createElement('div');
+    bodyEl.className = 'toast-body';
+    bodyEl.textContent = String(message ?? '');
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'toast-close';
+    closeBtn.setAttribute('data-bs-dismiss', 'toast');
+    closeBtn.setAttribute('aria-label', 'Close');
+    const closeIcon = document.createElement('i');
+    closeIcon.className = 'bi bi-x-lg';
+    closeBtn.appendChild(closeIcon);
+
+    const progressEl = document.createElement('div');
+    progressEl.className = 'toast-progress';
+
+    toast.appendChild(iconWrap);
+    toast.appendChild(bodyEl);
+    toast.appendChild(closeBtn);
+    toast.appendChild(progressEl);
 
     container.appendChild(toast);
     const bsToast = new bootstrap.Toast(toast, { delay: 3000 });

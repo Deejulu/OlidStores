@@ -171,9 +171,18 @@ def dismiss_draft_popup(request):
 	if store is None:
 		return redirect("stores_vendor:home")
 	request.session[f"draft_popup_dismissed_{store.pk}"] = timezone.now().timestamp()
-	return redirect(request.POST.get("next") or "stores_vendor:home")
+	from django.utils.http import url_has_allowed_host_and_scheme
+	next_url = request.POST.get("next") or ""
+	if next_url and url_has_allowed_host_and_scheme(
+		url=next_url,
+		allowed_hosts={request.get_host()},
+		require_https=request.is_secure(),
+	):
+		return redirect(next_url)
+	return redirect("stores_vendor:home")
 
 
+@vendor_scope()
 def vendor_notifications(request):
 	"""Vendor notifications inbox."""
 	store = request.store

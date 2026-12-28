@@ -406,7 +406,17 @@ def resolve_bank_account(request):
     """Resolve an account holder name from account number + bank code (Paystack).
 
     Read-only lookup only. Never creates a Paystack subaccount.
+    Rate-limited per IP/user to protect Paystack API quota without breaking signup.
     """
+    from django.core.cache import cache
+    client_ip = (request.META.get('HTTP_X_FORWARDED_FOR') or '').split(',')[0].strip() or request.META.get('REMOTE_ADDR') or 'unknown'
+    rl_actor = f'u:{request.user.pk}' if request.user.is_authenticated else f'ip:{client_ip}'
+    rl_key = f'resolve_bank_rl:{rl_actor}'
+    attempts = cache.get(rl_key, 0)
+    if attempts >= 20:
+        return JsonResponse({'ok': False, 'error': 'Too many lookup attempts. Please wait a few minutes and try again.'}, status=429)
+    cache.set(rl_key, attempts + 1, 600)
+
     account_number = (request.GET.get('account_number') or '').strip()
     bank_code = (request.GET.get('bank_code') or '').strip()
     if len(account_number) != 10 or not account_number.isdigit():

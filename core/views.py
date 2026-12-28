@@ -383,13 +383,13 @@ def _get_conversation(request, conv_id):
     return qs.filter(user__isnull=True, session_key=session_key).first()
 
 
-@require_POST
 def _vendor_chat_present(store_id):
     """True if the vendor who owns this shop is currently on their chat inbox."""
     from django.core.cache import cache
     return bool(cache.get(f'vendor_chat_present_{store_id}'))
 
 
+@require_POST
 def chat_start(request):
     """Start a new chat conversation and post the first customer message."""
     from core.models import ChatConversation, ChatMessage

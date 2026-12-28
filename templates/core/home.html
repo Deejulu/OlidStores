@@ -1264,7 +1264,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     {% if hero_images %}
                         {% for image in hero_images|slice:":3" %}
                         <div class="floating-product" style="--rotation: {% cycle '5' '-3' '2' %}deg">
-                            <img src="{{ image.image.url }}" alt="{{ image.alt_text|default:image.title }}" class="img-fluid" loading="lazy">
+                            <img src="{{ image.image.url }}" alt="{{ image.alt_text|default:image.title }}" class="img-fluid" loading="eager"{% if forloop.first %} fetchpriority="high"{% endif %}>
                         </div>
                         {% endfor %}
                     {% endif %}

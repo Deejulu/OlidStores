@@ -962,7 +962,11 @@
             function showPaystackDebug(message, isWarning) {
                 if (!paystackDebugAlert) return;
                 paystackDebugAlert.className = 'alert rounded-4 mb-4 ' + (isWarning ? 'alert-warning' : 'alert-danger');
-                paystackDebugAlert.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-2"></i>' + message;
+                paystackDebugAlert.textContent = '';
+                const iconEl = document.createElement('i');
+                iconEl.className = 'bi bi-exclamation-triangle-fill me-2';
+                paystackDebugAlert.appendChild(iconEl);
+                paystackDebugAlert.appendChild(document.createTextNode(String(message ?? '')));
                 paystackDebugAlert.classList.remove('d-none');
                 paystackDebugAlert.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }

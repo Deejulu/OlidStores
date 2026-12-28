@@ -52,6 +52,18 @@ def cms_delivery_settings(request):
     settings_obj = StoreDeliverySettings.for_store(None)
     recalc = False
 
+    from django.utils.http import url_has_allowed_host_and_scheme
+
+    def _safe_next():
+        next_url = (request.POST.get('next') or '').strip()
+        if next_url and url_has_allowed_host_and_scheme(
+            url=next_url,
+            allowed_hosts={request.get_host()},
+            require_https=request.is_secure(),
+        ):
+            return next_url
+        return 'admin_dashboard:content_manage'
+
     if request.method == 'POST':
         if 'save_delivery_states' in request.POST:
             wanted = set(request.POST.getlist('delivery_states'))
@@ -64,7 +76,7 @@ def cms_delivery_settings(request):
                         is_active=True,
                     )
             messages.success(request, 'Saved. Your additional delivery states are updated.')
-            return redirect(request.POST.get('next') or 'admin_dashboard:content_manage')
+            return redirect(_safe_next())
 
         if 'save_delivery_towns' in request.POST:
             coverage_states = set(
@@ -98,7 +110,7 @@ def cms_delivery_settings(request):
                     'Choose at least one town or LGA in each additional state before saving: '
                     f'{", ".join(missing_states)}.',
                 )
-                return redirect(request.POST.get('next') or 'admin_dashboard:content_manage')
+                return redirect(_safe_next())
 
             StoreTownDelivery.objects.filter(store=settings_obj.store).delete()
             StoreTownDelivery.objects.bulk_create([
@@ -106,7 +118,7 @@ def cms_delivery_settings(request):
                 for town in allowed
             ])
             messages.success(request, 'Saved. Your covered towns are updated.')
-            return redirect(request.POST.get('next') or 'admin_dashboard:content_manage')
+            return redirect(_safe_next())
 
         base_state = (request.POST.get('base_state') or '').strip()
         base_lga = (request.POST.get('base_lga') or '').strip()
@@ -183,7 +195,7 @@ def cms_delivery_settings(request):
                     request,
                     f'Saved. {active} state{"s" if active != 1 else ""} now showing at checkout.',
                 )
-            return redirect(request.POST.get('next') or 'admin_dashboard:content_manage')
+            return redirect(_safe_next())
 
     states = sorted(NIGERIA_STATES.keys())
     active = set(

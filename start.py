@@ -71,12 +71,18 @@ threading.Thread(target=_run_seed_towns, daemon=True).start()
 from django.core.wsgi import get_wsgi_application
 app = get_wsgi_application()
 
-from wsgiref.simple_server import make_server
+from socketserver import ThreadingMixIn
+from wsgiref.simple_server import WSGIServer, WSGIRequestHandler
+
+class ThreadingWSGIServer(ThreadingMixIn, WSGIServer):
+    daemon_threads = True
+    allow_reuse_address = True
 
 print(f"[start] Binding WSGI server to 0.0.0.0:{port}", flush=True)
 sys.stdout.flush()
 
-httpd = make_server("0.0.0.0", port, app)
+httpd = ThreadingWSGIServer(("0.0.0.0", port), WSGIRequestHandler)
+httpd.set_app(app)
 print(f"[start] Listening on 0.0.0.0:{port}", flush=True)
 sys.stdout.flush()
 httpd.serve_forever()

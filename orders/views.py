@@ -6,6 +6,7 @@ import logging
 from decimal import Decimal
 from django.core.cache import cache
 from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
 from django.conf import settings
 from django.utils import timezone
 from django.contrib import messages
@@ -429,50 +430,53 @@ def checkout_view(request):
 				return redirect('orders:checkout')
 			data = resp.get('data', {})
 			# Check transaction status and amount
-			if data.get('status') == 'success':
-				# Reject non-NGN transactions (e.g. USD multi-currency)
-				tx_currency = (data.get('currency') or 'NGN').upper()
-				if tx_currency != 'NGN':
-					messages.error(request, f'This store only accepts Nigerian Naira (\u20a6). Your payment was charged in {tx_currency}. Please contact support for a refund.')
-					return redirect('orders:checkout')
-				# Verify payment amount matches expected total (products + delivery)
-				amount_kobo = int(data.get('amount', 0))
-				expected_total = total + (delivery_fee or Decimal('0.00'))
-				expected_kobo = int(round(float(expected_total) * 100))
-				if amount_kobo != expected_kobo:
-					messages.error(request, 'Payment amount mismatch. Please contact support.')
-					# Was redirect('checkout') — unnamespaced. It resolved only
-					# because a top-level route happens to share that name, so the
-					# error path depended on a coincidence.
-					return redirect('orders:checkout')
-				# Idempotency: skip if this reference already produced a complete order set.
-				existing = PaymentTransaction.objects.filter(reference=paystack_reference).first()
-				if existing and existing.order_group:
-					group_orders = existing.order_group.orders.all()
-					if group_orders.exists() and all(o.status != 'Pending' for o in group_orders):
-						messages.success(request, 'Payment already processed. Thank you!')
-						return redirect('orders:cart')
-				elif existing and existing.order and existing.order.status != 'Pending':
+			if data.get('status') != 'success':
+				messages.error(request, 'Payment was not successful. Please try again or contact support.')
+				return redirect('orders:checkout')
+			# Reject non-NGN transactions (e.g. USD multi-currency)
+			tx_currency = (data.get('currency') or 'NGN').upper()
+			if tx_currency != 'NGN':
+				messages.error(request, f'This store only accepts Nigerian Naira (\u20a6). Your payment was charged in {tx_currency}. Please contact support for a refund.')
+				return redirect('orders:checkout')
+			# Verify payment amount matches expected total (products + delivery)
+			from decimal import ROUND_HALF_UP
+			amount_kobo = int(data.get('amount', 0))
+			expected_total = total + (delivery_fee or Decimal('0.00'))
+			expected_kobo = int((expected_total * Decimal('100')).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
+			if amount_kobo != expected_kobo:
+				messages.error(request, 'Payment amount mismatch. Please contact support.')
+				# Was redirect('checkout') — unnamespaced. It resolved only
+				# because a top-level route happens to share that name, so the
+				# error path depended on a coincidence.
+				return redirect('orders:checkout')
+			# Idempotency: skip if this reference already produced a complete order set.
+			existing = PaymentTransaction.objects.filter(reference=paystack_reference).first()
+			if existing and existing.order_group:
+				group_orders = existing.order_group.orders.all()
+				if group_orders.exists() and all(o.status != 'Pending' for o in group_orders):
 					messages.success(request, 'Payment already processed. Thank you!')
 					return redirect('orders:cart')
-				try:
-					result = place_order_group(
-						**order_fields,
-						payment_method='paystack',
-						status='Processing',
-						payment_reference=paystack_reference,
-						payment_amount=float(data.get('amount', 0)) / 100.0,
-						payment_currency=data.get('currency', 'NGN'),
-						payment_channel=data.get('channel') or (data.get('authorization') or {}).get('channel') or '',
-						payment_raw=data,
-					)
-					group, created_orders = result if isinstance(result, tuple) else (result, [result])
-				except InsufficientStockError as exc:
-					messages.error(request, exc.message)
-					return redirect('orders:cart')
-				except (StoreNotPurchasable, ProductUnavailable) as exc:
-					messages.error(request, exc.message)
-					return redirect('orders:cart')
+			elif existing and existing.order and existing.order.status != 'Pending':
+				messages.success(request, 'Payment already processed. Thank you!')
+				return redirect('orders:cart')
+			try:
+				result = place_order_group(
+					**order_fields,
+					payment_method='paystack',
+					status='Processing',
+					payment_reference=paystack_reference,
+					payment_amount=(Decimal(amount_kobo) / Decimal('100')).quantize(Decimal('0.01')),
+					payment_currency=data.get('currency', 'NGN'),
+					payment_channel=data.get('channel') or (data.get('authorization') or {}).get('channel') or '',
+					payment_raw=data,
+				)
+				group, created_orders = result if isinstance(result, tuple) else (result, [result])
+			except InsufficientStockError as exc:
+				messages.error(request, exc.message)
+				return redirect('orders:cart')
+			except (StoreNotPurchasable, ProductUnavailable) as exc:
+				messages.error(request, exc.message)
+				return redirect('orders:cart')
 			messages.success(request, 'Payment verified and order created. Thank you!')
 			if created_orders:
 				return redirect('orders:order_confirmation', order_id=created_orders[0].id, token=created_orders[0].confirmation_token)
@@ -609,24 +613,36 @@ def checkout_split_preview(request):
 
 
 @csrf_exempt
+@require_POST
 def paystack_webhook(request):
+	# Reject webhooks when Paystack secret is not configured.
+	secret = (getattr(settings, 'PAYSTACK_SECRET', '') or '').strip()
+	if not secret:
+		return HttpResponse(status=503)
 	# Validate signature
 	sig = request.headers.get('x-paystack-signature', '')
 	body = request.body
-	computed = hmac.new(settings.PAYSTACK_SECRET.encode(), body, hashlib.sha512).hexdigest()
-	if not hmac.compare_digest(computed, sig):
+	computed = hmac.new(secret.encode(), body, hashlib.sha512).hexdigest()
+	if not sig or not hmac.compare_digest(computed, sig):
 		return HttpResponse(status=400)
-	payload = json.loads(body)
+	try:
+		payload = json.loads(body)
+	except (ValueError, TypeError):
+		return HttpResponse(status=400)
+	if not isinstance(payload, dict):
+		return HttpResponse(status=400)
 	event = payload.get('event')
-	data = payload.get('data', {})
-	# persist webhook for reliable processing and observability
+	data = payload.get('data') if isinstance(payload.get('data'), dict) else {}
+	# Persist webhook for reliable processing without storing sensitive headers.
+	_SAFE_HEADERS = {'content-type', 'user-agent', 'x-forwarded-for', 'x-paystack-signature'}
+	safe_headers = {k: v for k, v in request.headers.items() if k.lower() in _SAFE_HEADERS}
 	from .models import WebhookEvent
 	ev = WebhookEvent.objects.create(
 		provider='paystack',
 		event_type=event or '',
 		reference=data.get('reference'),
 		payload=payload,
-		headers={k: v for k, v in request.headers.items()},
+		headers=safe_headers,
 	)
 	# Process synchronously (safe) but allow reprocessing via management command when needed
 	from .utils import process_paystack_webhook
@@ -1043,8 +1059,17 @@ def cart_update_view(request):
 			if cart:
 				items_removed = cart.items.filter(product__store_id=vendor_id).count()
 				cart.items.filter(product__store_id=vendor_id).delete()
-				# Recompute cart totals
-				items = cart.items.all()
+				# Recompute cart totals and keep cart.store accurate
+				items = list(cart.items.select_related('product').all())
+				remaining_store_ids = {i.product.store_id for i in items if i.product_id}
+				if not remaining_store_ids:
+					cart.store = None
+					cart.save(update_fields=['store'])
+				elif len(remaining_store_ids) == 1:
+					only_store_id = next(iter(remaining_store_ids))
+					if cart.store_id != only_store_id:
+						cart.store_id = only_store_id
+						cart.save(update_fields=['store'])
 				total = sum(i.subtotal() for i in items) if items else 0
 				cart_count = sum(i.quantity for i in items) if items else 0
 				is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.META.get('HTTP_X_REQUESTED_WITH') == 'XMLHttpRequest'
@@ -1063,8 +1088,10 @@ def cart_update_view(request):
 			item = _owned_cart_item(request, item_id)
 			# Perform action
 			if action == 'increment':
-				item.quantity += 1
-				item.save()
+				available_stock = item.variant.stock if item.variant else item.product.stock
+				if item.quantity < available_stock:
+					item.quantity += 1
+					item.save()
 			elif action == 'decrement':
 				if item.quantity > 1:
 					item.quantity -= 1
@@ -1265,7 +1292,7 @@ def order_confirmation_view(request, order_id, token):
             pass
         else:
             return redirect('core:home')
-    if request.user.is_authenticated and order.user and order.user != order.user:
+    if request.user.is_authenticated and order.user and order.user != request.user:
         return redirect('core:home')
     items = order.items.select_related('product', 'variant').all()
     payment_method = order.payment_method
@@ -1421,18 +1448,19 @@ def download_order_pdf(request, order_id, token):
     story.append(meta_tbl)
     story.append(Spacer(1, 8))
 
+    from xml.sax.saxutils import escape as xml_escape
     story.append(Paragraph('Order Items', h_style))
     data = [['Product', 'Qty', 'Unit Price', 'Subtotal']]
     for it in items:
-        name = it.product.name
+        name = it.product.name if it.product else 'Deleted product'
         if it.variant:
             name += ' (%s)' % it.variant.name
         unit = money(it.subtotal() / it.quantity) if it.quantity else money(it.subtotal())
         data.append([
-            Paragraph(name, cell),
+            Paragraph(xml_escape(name), cell),
             str(it.quantity),
-            Paragraph(unit, cell),
-            Paragraph(money(it.subtotal()), cell),
+            Paragraph(xml_escape(unit), cell),
+            Paragraph(xml_escape(money(it.subtotal())), cell),
         ])
     items_tbl = Table(data, colWidths=[90 * mm, 18 * mm, 33 * mm, 33 * mm], repeatRows=1)
     items_tbl.setStyle(TableStyle([

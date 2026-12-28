@@ -148,6 +148,7 @@ def place_order_group(
 			payment_raw=payment_raw,
 			split_code=split_code,
 			cart=cart,
+			items=items,
 			unit_prices=unit_prices,
 			order_group=order_group,
 		)
@@ -287,6 +288,7 @@ def _place_multi_vendor_order_group(
 	payment_raw=None,
 	split_code='',
 	cart=None,
+	items=None,
 	unit_prices=None,
 	order_group=None,
 ):
@@ -312,6 +314,25 @@ def _place_multi_vendor_order_group(
 					f'{store.name} is no longer accepting orders.'
 				)
 
+	# Re-check every item for paused/unavailable products across all vendors.
+	all_vendor_items = [item for gd in vendor_groups.values() for item in gd['items']]
+	paused = _unavailable_names(all_vendor_items)
+	if paused:
+		raise ProductUnavailable(
+			'No longer available: ' + ', '.join(paused)
+			+ '. Remove it from your basket to continue.'
+		)
+
+	# Map flat cart-level unit_prices to each line item so every store receives
+	# only the prices for its own items instead of the whole cart's list.
+	price_by_obj_id = {}
+	price_by_pk = {}
+	if unit_prices is not None and items is not None and len(items) == len(unit_prices):
+		for cart_item, price in zip(items, unit_prices):
+			price_by_obj_id[id(cart_item)] = price
+			if cart_item.pk:
+				price_by_pk[cart_item.pk] = price
+
 	with transaction.atomic():
 		group = order_group or OrderGroup.objects.create(
 			user=user if (user and user.is_authenticated) else None,
@@ -333,9 +354,20 @@ def _place_multi_vendor_order_group(
 			store_delivery_town = group_data.get('delivery_town', '')
 			store_delivery_lga_source = group_data.get('delivery_lga_source', '')
 
-			store_unit_prices = (
-				authoritative_prices(store_items) if unit_prices is None else unit_prices
-			)
+			if unit_prices is not None and len(store_items) > 0:
+				mapped = []
+				can_map = True
+				for item in store_items:
+					if id(item) in price_by_obj_id:
+						mapped.append(price_by_obj_id[id(item)])
+					elif item.pk and item.pk in price_by_pk:
+						mapped.append(price_by_pk[item.pk])
+					else:
+						can_map = False
+						break
+				store_unit_prices = mapped if can_map else authoritative_prices(store_items)
+			else:
+				store_unit_prices = authoritative_prices(store_items)
 			store_goods_total = authoritative_total(store_items, store_unit_prices)
 			total_goods += store_goods_total
 			total_delivery += store_delivery_fee

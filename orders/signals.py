@@ -110,11 +110,14 @@ def reduce_stock_on_payment_confirmation(order, old_status, new_status):
     if OrderAuditLog.objects.filter(order=order, action='stock_reduction').exists():
         return
     
-    # Reduce stock atomically
+    # Reduce stock atomically, guarding against double reduction inside the lock.
     try:
         with transaction.atomic():
+            Order.objects.select_for_update().filter(pk=order.pk).first()
+            if OrderAuditLog.objects.filter(order=order, action='stock_reduction').exists():
+                return
             from products.models import Product, ProductVariant
-            
+
             for item in order.items.all():
                 if item.variant:
                     variant = ProductVariant.objects.select_for_update().get(id=item.variant.id)
@@ -129,8 +132,8 @@ def reduce_stock_on_payment_confirmation(order, old_status, new_status):
                         continue
                     variant.stock -= item.quantity
                     variant.save(update_fields=['stock'])
-                else:
-                    product = Product.objects.select_for_update().get(id=item.product.id)
+                elif item.product_id:
+                    product = Product.objects.select_for_update().get(id=item.product_id)
                     if product.stock < item.quantity:
                         # Log insufficient stock but continue with other items
                         import logging
@@ -174,7 +177,7 @@ def notify_new_order(order):
             title="Order Placed Successfully!",
             message=f"Your order #{order.id} for ₦{order.grand_total():,.2f} has been placed and is being processed.",
             order_id=order.id,
-            action_url=f"/users/order-history/",
+            action_url="/accounts/orders/",
             is_important=True
         )
     
@@ -246,7 +249,7 @@ def notify_order_status_change(order, old_status, new_status):
             title=notification_data['title'],
             message=notification_data['message'],
             order_id=order.id,
-            action_url=f"/users/order-history/",
+            action_url="/accounts/orders/",
             is_important=notification_data['important']
         )
 
@@ -262,25 +265,14 @@ def reverse_stock_on_order_delete(sender, instance, **kwargs):
 def reverse_stock_for_cancelled_order(order):
     """
     Reverse stock for a cancelled or deleted order.
-    Calls the utility function and logs the result.
+    Calls the utility function (which writes its own audit log on reversal).
     """
     from .utils import reverse_order_stock
-    
+
     result = reverse_order_stock(order)
-    
-    if result['success']:
-        # Log success in audit trail
-        OrderAuditLog.objects.create(
-            order=order,
-            action='stock_reversal',
-            changes={
-                'reversed': True,
-                'item_count': len(result['reversed_items']),
-                'message': result['message']
-            }
-        )
-    else:
-        # Log failure in audit trail
+
+    if not result['success']:
+        # Log failure in audit trail (avoid duplicate success markers)
         OrderAuditLog.objects.create(
             order=order,
             action='stock_reversal',

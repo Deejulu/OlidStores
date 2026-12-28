@@ -48,10 +48,13 @@ def process_paystack_webhook(payload):
             return (False, 'unsupported event')
         
         reference = data.get('reference')
-        
-        # idempotent: if a PaymentTransaction with this reference exists and has
-        # an order group whose orders are all non-pending, nothing to do.
+        if not reference:
+            return (False, 'missing reference')
+
+        from django.db import transaction
         from .models import PaymentTransaction, Order, OrderGroup
+
+        # Fast-path idempotency check before making the network call.
         existing = PaymentTransaction.objects.filter(reference=reference).first()
         if existing and existing.order_group:
             group_orders = existing.order_group.orders.all()
@@ -59,123 +62,130 @@ def process_paystack_webhook(payload):
                 return (True, 'already processed')
         elif existing and existing.order and existing.order.status != 'Pending':
             return (True, 'already processed')
-        
-        # verify via API for extra safety
+
+        # Verify via Paystack API outside any DB lock.
         resp = verify_paystack_reference(reference)
         if not resp or not resp.get('status'):
             return (False, 'verify failed')
-        
+
         txdata = resp.get('data', {})
         amount_kobo = int(txdata.get('amount', 0))
-        amount_value = float(amount_kobo) / 100.0
-        
-        # Find associated orders: use the existing PaymentTransaction link only.
-        # We never guess by amount+timestamp — that can silently pay the wrong order.
-        order = None
-        orders = []
-        if existing and existing.order_group:
-            orders = list(existing.order_group.orders.all())
-            order = orders[0] if orders else None
-        elif existing and existing.order:
-            order = existing.order
-            orders = [order]
-        else:
-            # No existing transaction for this reference — transaction will be saved
-            # without an order link and can be reconciled manually in the admin.
-            logger.warning(
-                'Paystack webhook: no order found for reference %s (amount=%.2f). '
-                'PaymentTransaction saved without order link for manual reconciliation.',
-                reference, amount_value
-            )
-        
+        amount_value = (Decimal(amount_kobo) / Decimal('100')).quantize(Decimal('0.01'))
+
         # Extract payment method from Paystack response
         payment_method = txdata.get('channel', '')
         if not payment_method and 'authorization' in txdata:
             payment_method = txdata['authorization'].get('channel', '')
-        
-        # Create or update PaymentTransaction
-        # The store comes from the linked order. A webhook can arrive for a
-        # reference we never linked to an order (the handler deliberately does
-        # not guess), in which case the transaction is parked against the
-        # platform store for manual reconciliation.
-        payment_store = order.store if order else get_default_store()
-        if existing:
-            existing.status = txdata.get('status', existing.status)
-            existing.amount = amount_value
-            existing.currency = txdata.get('currency', existing.currency)
-            existing.payment_method = payment_method
-            existing.raw_response = txdata
-            if order:
-                existing.order = order
-                existing.store = order.store
-            existing.save()
-            pt = existing
-        else:
-            pt = PaymentTransaction.objects.create(
-                reference=reference,
-                store=payment_store,
-                order=order,
-                amount=amount_value,
-                currency=txdata.get('currency', 'NGN'),
-                status=txdata.get('status', ''),
-                payment_method=payment_method,
-                raw_response=txdata
+
+        emails_to_send = []
+        with transaction.atomic():
+            # Lock the existing PaymentTransaction row so concurrent webhooks
+            # cannot double-process the same reference.
+            existing = (
+                PaymentTransaction.objects.select_for_update()
+                .filter(reference=reference)
+                .first()
             )
-        
-# AUTO-UPDATE ORDER STATUS when payment succeeds.
-        #
-        # The webhook is the SECOND door onto this order, so it owes the customer
-        # the same checks the checkout door applies. It previously verified
-        # neither amount nor currency, which meant a payment for the wrong sum
-        # could still advance the order to Processing through here.
-        if orders and txdata.get('status') == 'success':
-            webhook_currency = (txdata.get('currency') or 'NGN').upper()
-            if webhook_currency != 'NGN':
-                logger.warning(
-                    'Paystack webhook: order group charged in %s, not NGN. Not '
-                    'advancing status.', webhook_currency
-                )
-                return (False, f'order group was charged in {webhook_currency}, not NGN')
-
-            expected_value = sum(
-                (o.total + (o.delivery_fee or Decimal('0.00')) for o in orders),
-                Decimal('0.00'),
-            )
-            if abs(Decimal(amount_value) - expected_value) > Decimal('0.01'):
-                logger.warning(
-                    'Paystack webhook: order group expected %.2f but Paystack '
-                    'confirmed %.2f. Not advancing status.',
-                    expected_value, amount_value
-                )
-                return (
-                    False,
-                    f'order group amount mismatch: expected {expected_value}, '
-                    f'charged {amount_value}',
-                )
-
-            # Update all orders in the group to Processing (payment confirmed)
-            pending_orders = [o for o in orders if o.status == 'Pending']
-            if pending_orders:
-                for o in pending_orders:
-                    o.status = 'Processing'
-                    o.save()
-                    _send_order_confirmation_email(o)
-
-                # Invalidate cached order tab counts
-                from django.core.cache import cache
-                cache.delete('order_tab_counts')
-
-                return (True, f'payment confirmed, {len(pending_orders)} order(s) updated to Processing')
+            if existing and existing.order_group:
+                group_orders = list(existing.order_group.orders.select_for_update().all())
+                if group_orders and all(o.status != 'Pending' for o in group_orders):
+                    return (True, 'already processed')
+                orders = group_orders
+                order = orders[0] if orders else None
+            elif existing and existing.order:
+                order = Order.objects.select_for_update().filter(pk=existing.order_id).first()
+                if order and order.status != 'Pending':
+                    return (True, 'already processed')
+                orders = [order] if order else []
             else:
-                return (True, f'payment confirmed, order group already processed')
-        elif orders:
-            return (True, f'transaction created/updated for {len(orders)} order(s)')
-        else:
-            return (True, 'transaction created without order link')
-            
+                order = None
+                orders = []
+                # No existing transaction for this reference — transaction will be saved
+                # without an order link and can be reconciled manually in the admin.
+                logger.warning(
+                    'Paystack webhook: no order found for reference %s (amount=%s). '
+                    'PaymentTransaction saved without order link for manual reconciliation.',
+                    reference, amount_value
+                )
+
+            # Create or update PaymentTransaction
+            payment_store = order.store if order else get_default_store()
+            if existing:
+                existing.status = txdata.get('status', existing.status)
+                existing.amount = amount_value
+                existing.currency = txdata.get('currency', existing.currency)
+                existing.payment_method = payment_method
+                existing.raw_response = txdata
+                if order:
+                    existing.order = order
+                    existing.store = order.store
+                existing.save()
+                pt = existing
+            else:
+                pt = PaymentTransaction.objects.create(
+                    reference=reference,
+                    store=payment_store,
+                    order=order,
+                    amount=amount_value,
+                    currency=txdata.get('currency', 'NGN'),
+                    status=txdata.get('status', ''),
+                    payment_method=payment_method,
+                    raw_response=txdata
+                )
+
+            # AUTO-UPDATE ORDER STATUS when payment succeeds.
+            if orders and txdata.get('status') == 'success':
+                webhook_currency = (txdata.get('currency') or 'NGN').upper()
+                if webhook_currency != 'NGN':
+                    logger.warning(
+                        'Paystack webhook: order group charged in %s, not NGN. Not '
+                        'advancing status.', webhook_currency
+                    )
+                    return (False, f'order group was charged in {webhook_currency}, not NGN')
+
+                expected_value = sum(
+                    (o.total + (o.delivery_fee or Decimal('0.00')) for o in orders),
+                    Decimal('0.00'),
+                )
+                if abs(amount_value - expected_value) > Decimal('0.01'):
+                    logger.warning(
+                        'Paystack webhook: order group expected %s but Paystack '
+                        'confirmed %s. Not advancing status.',
+                        expected_value, amount_value
+                    )
+                    return (
+                        False,
+                        f'order group amount mismatch: expected {expected_value}, '
+                        f'charged {amount_value}',
+                    )
+
+                # Update all orders in the group to Processing (payment confirmed)
+                pending_orders = [o for o in orders if o.status == 'Pending']
+                if pending_orders:
+                    for o in pending_orders:
+                        o.status = 'Processing'
+                        o.save()
+                        emails_to_send.append(o)
+
+                    # Send confirmation emails & clear cache only after commit
+                    def _after_commit():
+                        for ord_obj in emails_to_send:
+                            _send_order_confirmation_email(ord_obj)
+                        from django.core.cache import cache
+                        cache.delete('order_tab_counts')
+
+                    transaction.on_commit(_after_commit)
+                    return (True, f'payment confirmed, {len(pending_orders)} order(s) updated to Processing')
+                else:
+                    return (True, 'payment confirmed, order group already processed')
+            elif orders:
+                return (True, f'transaction created/updated for {len(orders)} order(s)')
+            else:
+                return (True, 'transaction created without order link')
+
     except Exception as e:
-        import traceback
-        return (False, f'{str(e)}: {traceback.format_exc()}')
+        logger.exception('Paystack webhook processing error')
+        return (False, f'webhook error: {type(e).__name__}: {str(e)[:200]}')
 
 
 def stock_was_reserved(order):

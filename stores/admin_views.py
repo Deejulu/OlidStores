@@ -14,6 +14,7 @@ What must still hold:
 
 from decimal import Decimal, DecimalException
 import logging
+import time
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
@@ -718,6 +719,147 @@ def store_reset_payout(request, store_slug):
 	return redirect('stores_admin:admin_store', store.slug)
 	
 	
+def _hard_delete_store_sql(store_id):
+	"""Permanently delete a store and all attached rows using parameterized SQL.
+
+	Bypasses Django's ORM Collector and per-row delete signals so removing a shop
+	with thousands of delivery coverage/location/order/product rows runs in
+	constant memory and avoids OOM kills and single-threaded request timeouts.
+	Works on both PostgreSQL and SQLite.
+	"""
+	from core.models import ChatConversation
+	from delivery.models import (
+		StoreDeliveryBand,
+		StoreDeliverySettings,
+		StoreDeliveryState,
+		StoreLocationBand,
+		StoreTownDelivery,
+	)
+	from orders.models import (
+		Cart,
+		CartItem,
+		Order,
+		OrderAuditLog,
+		OrderItem,
+		PaymentTransaction,
+	)
+	from products.models import (
+		Category,
+		Product,
+		ProductImage,
+		ProductReview,
+		ProductVariant,
+		ReviewHelpful,
+	)
+	from stores.models import ShopShowcase
+	from users.models import Wishlist
+	from users.models_activity import Activity
+	from users.models_notification import Notification
+
+	qn = connection.ops.quote_name
+
+	t_store = qn(Store._meta.db_table)
+	t_adj = qn(StoreAdjustment._meta.db_table)
+	t_refund = qn(Refund._meta.db_table)
+	t_payout = qn(Payout._meta.db_table)
+	t_vmsg = qn(VendorMessage._meta.db_table)
+	t_vconv = qn(VendorConversation._meta.db_table)
+	t_member = qn(StoreMembership._meta.db_table)
+	t_event = qn(StoreStatusEvent._meta.db_table)
+	t_showcase = qn(ShopShowcase._meta.db_table)
+
+	t_order = qn(Order._meta.db_table)
+	t_order_item = qn(OrderItem._meta.db_table)
+	t_order_audit = qn(OrderAuditLog._meta.db_table)
+	t_payment = qn(PaymentTransaction._meta.db_table)
+	t_cart = qn(Cart._meta.db_table)
+	t_cart_item = qn(CartItem._meta.db_table)
+
+	t_cat = qn(Category._meta.db_table)
+	t_prod = qn(Product._meta.db_table)
+	t_var = qn(ProductVariant._meta.db_table)
+	t_img = qn(ProductImage._meta.db_table)
+	t_review = qn(ProductReview._meta.db_table)
+	t_helpful = qn(ReviewHelpful._meta.db_table)
+	t_wish_prod = qn(Wishlist.products.through._meta.db_table)
+
+	t_dset = qn(StoreDeliverySettings._meta.db_table)
+	t_dband = qn(StoreDeliveryBand._meta.db_table)
+	t_lband = qn(StoreLocationBand._meta.db_table)
+	t_town = qn(StoreTownDelivery._meta.db_table)
+	t_dstate = qn(StoreDeliveryState._meta.db_table)
+
+	t_chat = qn(ChatConversation._meta.db_table)
+	t_activity = qn(Activity._meta.db_table)
+	t_notif = qn(Notification._meta.db_table)
+
+	# Order subqueries are evaluated BEFORE orders are deleted.
+	order_ids_sql = f'SELECT id FROM {t_order} WHERE store_id = %s'
+	prod_ids_sql = f'SELECT id FROM {t_prod} WHERE store_id = %s'
+	var_ids_sql = f'SELECT id FROM {t_var} WHERE product_id IN ({prod_ids_sql})'
+	band_ids_sql = f'SELECT id FROM {t_dband} WHERE store_id = %s'
+
+	counts = {}
+	statements = [
+		# Append-only and order-child tables first.
+		('store_adjustments_by_store', f'DELETE FROM {t_adj} WHERE store_id = %s'),
+		('store_adjustments_by_order', f'DELETE FROM {t_adj} WHERE order_id IN ({order_ids_sql})'),
+		('vendor_messages', f'DELETE FROM {t_vmsg} WHERE conversation_id IN (SELECT id FROM {t_vconv} WHERE store_id = %s)'),
+		('refunds_by_store', f'DELETE FROM {t_refund} WHERE store_id = %s'),
+		('refunds_by_order', f'DELETE FROM {t_refund} WHERE order_id IN ({order_ids_sql})'),
+		('payouts', f'DELETE FROM {t_payout} WHERE store_id = %s'),
+		('payment_order_unlinks', f'UPDATE {t_payment} SET order_id = NULL WHERE order_id IN ({order_ids_sql})'),
+		('payments', f'DELETE FROM {t_payment} WHERE store_id = %s'),
+		('vendor_conversations', f'DELETE FROM {t_vconv} WHERE store_id = %s'),
+		('order_audit_logs', f'DELETE FROM {t_order_audit} WHERE order_id IN ({order_ids_sql})'),
+		('order_items_by_order', f'DELETE FROM {t_order_item} WHERE order_id IN ({order_ids_sql})'),
+		('order_items_unlink_variant', f'UPDATE {t_order_item} SET variant_id = NULL WHERE variant_id IN ({var_ids_sql})'),
+		('order_items_unlink_product', f'UPDATE {t_order_item} SET product_id = NULL WHERE product_id IN ({prod_ids_sql})'),
+		# Delete ALL orders for this store, including soft-deleted (is_deleted=True).
+		('orders', f'DELETE FROM {t_order} WHERE store_id = %s'),
+		# Detach any remaining orders referencing this store's delivery bands.
+		('orders_unlink_band', f'UPDATE {t_order} SET delivery_band_id = NULL WHERE delivery_band_id IN ({band_ids_sql})'),
+		# Carts and cart items.
+		('cart_items_by_cart', f'DELETE FROM {t_cart_item} WHERE cart_id IN (SELECT id FROM {t_cart} WHERE store_id = %s)'),
+		('cart_items_by_variant', f'DELETE FROM {t_cart_item} WHERE variant_id IN ({var_ids_sql})'),
+		('cart_items_by_product', f'DELETE FROM {t_cart_item} WHERE product_id IN ({prod_ids_sql})'),
+		('carts', f'DELETE FROM {t_cart} WHERE store_id = %s'),
+		# Product children, wishlist M2M, products, then protected categories.
+		('showcase', f'DELETE FROM {t_showcase} WHERE store_id = %s'),
+		('showcase_by_product', f'DELETE FROM {t_showcase} WHERE product_id IN ({prod_ids_sql})'),
+		('wishlist_products', f'DELETE FROM {t_wish_prod} WHERE product_id IN ({prod_ids_sql})'),
+		('activities_unlink_product', f'UPDATE {t_activity} SET product_id = NULL WHERE product_id IN ({prod_ids_sql})'),
+		('review_helpful', f'DELETE FROM {t_helpful} WHERE review_id IN (SELECT id FROM {t_review} WHERE product_id IN ({prod_ids_sql}))'),
+		('product_reviews', f'DELETE FROM {t_review} WHERE product_id IN ({prod_ids_sql})'),
+		('product_images', f'DELETE FROM {t_img} WHERE product_id IN ({prod_ids_sql})'),
+		('product_variants', f'DELETE FROM {t_var} WHERE product_id IN ({prod_ids_sql})'),
+		('products', f'DELETE FROM {t_prod} WHERE store_id = %s'),
+		('categories', f'DELETE FROM {t_cat} WHERE store_id = %s'),
+		# Delivery configuration (location bands protect delivery bands).
+		('location_bands_by_store', f'DELETE FROM {t_lband} WHERE store_id = %s'),
+		('location_bands_by_band', f'DELETE FROM {t_lband} WHERE band_id IN ({band_ids_sql})'),
+		('delivery_bands', f'DELETE FROM {t_dband} WHERE store_id = %s'),
+		('town_delivery', f'DELETE FROM {t_town} WHERE store_id = %s'),
+		('delivery_states', f'DELETE FROM {t_dstate} WHERE store_id = %s'),
+		('delivery_settings', f'DELETE FROM {t_dset} WHERE store_id = %s'),
+		# Store memberships, status audit events, and SET_NULL references.
+		('memberships', f'DELETE FROM {t_member} WHERE store_id = %s'),
+		('status_events', f'DELETE FROM {t_event} WHERE store_id = %s'),
+		('chat_conversations_unlink', f'UPDATE {t_chat} SET store_id = NULL WHERE store_id = %s'),
+		('activities_unlink_store', f'UPDATE {t_activity} SET store_id = NULL WHERE store_id = %s'),
+		('notifications_unlink_store', f'UPDATE {t_notif} SET store_id = NULL WHERE store_id = %s'),
+		# Finally remove the store row itself.
+		('store', f'DELETE FROM {t_store} WHERE id = %s'),
+	]
+
+	with connection.cursor() as cursor:
+		for label, sql in statements:
+			cursor.execute(sql, [store_id])
+			if cursor.rowcount and cursor.rowcount > 0:
+				counts[label] = cursor.rowcount
+	return counts
+
+
 @superuser_required
 def store_delete(request, store_slug):
 	"""Delete a shop and its owner account, with a confirmation step.
@@ -734,7 +876,7 @@ def store_delete(request, store_slug):
 	if request.method == 'GET' or request.POST.get('action') not in ('confirm', 'hard_delete'):
 		# Confirmation screen, with the records that would block a normal delete.
 		record_counts = {
-			'orders': Order.objects.filter(store=store).count(),
+			'orders': Order.all_objects.filter(store=store).count(),
 			'payments': PaymentTransaction.objects.filter(store=store).count(),
 			'adjustments': StoreAdjustment.objects.filter(store=store).count(),
 			'payouts': Payout.objects.filter(store=store).count(),
@@ -747,33 +889,50 @@ def store_delete(request, store_slug):
 		)
 
 	owner = store.owner
+	store_id = store.pk
 	store_name = store.name
 	store_slug = store.slug
 	hard_delete = request.POST.get('action') == 'hard_delete'
+	started_at = time.monotonic()
 	logger.info(
 		'Vendor shop deletion requested: shop_id=%s shop_slug=%s owner_id=%s '
 		'owner_username=%s action=%s',
-		store.pk, store_slug, owner.pk, owner.username, 'hard_delete' if hard_delete else 'normal_delete',
+		store_id, store_slug, owner.pk, owner.username, 'hard_delete' if hard_delete else 'normal_delete',
 	)
 
 	# Clear any Paystack payout state first so we never leave dangling codes.
 	if store.paystack_subaccount_code or store.paystack_split_code:
+		paystack_started = time.monotonic()
+		logger.info(
+			'Vendor shop deletion Paystack cleanup started: shop_id=%s split_code=%s subaccount_code=%s',
+			store_id, bool(store.paystack_split_code), bool(store.paystack_subaccount_code),
+		)
 		try:
 			from paystack.client import PaystackClient
 			from django.conf import settings as _settings
-			client = PaystackClient(secret_key=_settings.PAYSTACK_SECRET)
+			client = PaystackClient(secret_key=_settings.PAYSTACK_SECRET, timeout=8.0)
 			if store.paystack_split_code:
 				try:
 					client.delete_split_group(store.paystack_split_code)
 				except Exception:
-					pass
+					logger.warning(
+						'Paystack delete_split_group failed during deletion: shop_id=%s',
+						store_id,
+					)
 			if store.paystack_subaccount_code:
 				try:
 					client.update_subaccount(store.paystack_subaccount_code, active=False)
 				except Exception:
-					pass
+					logger.warning(
+						'Paystack update_subaccount failed during deletion: shop_id=%s',
+						store_id,
+					)
 		except Exception:
-			pass
+			logger.warning('Paystack client setup failed during deletion: shop_id=%s', store_id)
+		logger.info(
+			'Vendor shop deletion Paystack cleanup finished: shop_id=%s elapsed=%.2fs',
+			store_id, time.monotonic() - paystack_started,
+		)
 		store.paystack_subaccount_code = ''
 		store.paystack_split_code = ''
 		store.paystack_split_commission_rate = None
@@ -781,7 +940,7 @@ def store_delete(request, store_slug):
 	if not hard_delete:
 		# Regular delete: refuse if commercial records exist (never destroy them).
 		blocked = (
-			Order.objects.filter(store=store).exists()
+			Order.all_objects.filter(store=store).exists()
 			or PaymentTransaction.objects.filter(store=store).exists()
 			or StoreAdjustment.objects.filter(store=store).exists()
 			or Payout.objects.filter(store=store).exists()
@@ -791,7 +950,7 @@ def store_delete(request, store_slug):
 				'Normal vendor shop deletion refused: shop_id=%s shop_slug=%s '
 				'owner_id=%s orders=%s payments=%s adjustments=%s payouts=%s',
 				store.pk, store_slug, owner.pk,
-				Order.objects.filter(store=store).count(),
+				Order.all_objects.filter(store=store).count(),
 				PaymentTransaction.objects.filter(store=store).count(),
 				StoreAdjustment.objects.filter(store=store).count(),
 				Payout.objects.filter(store=store).count(),
@@ -840,48 +999,43 @@ def store_delete(request, store_slug):
 		return redirect('stores_admin:admin_business_owners')
 
 	# Hard delete: remove the shop and every commercial/audit record attached to
-	# it, then the owner account, so their email and bank account become reusable.
-	# Ledger and payment records use PROTECT relations, so remove those records
-	# explicitly in dependency order. Keep this database-independent: production
-	# may use PostgreSQL while local development commonly uses SQLite.
-	other_store_exists = Store.objects.filter(owner=owner).exclude(pk=store.pk).exists()
-	other_membership_exists = StoreMembership.objects.filter(user=owner).exclude(store=store).exists()
+	# it via parameterized SQL in dependency order (O(1) memory, no per-row ORM
+	# cascade/signals, includes soft-deleted orders), then delete the owner
+	# account if it is not shared with another shop.
+	other_store_exists = Store.objects.filter(owner=owner).exclude(pk=store_id).exists()
+	other_membership_exists = StoreMembership.objects.filter(user=owner).exclude(store_id=store_id).exists()
+	owner_deleted = False
+	owner_delete_warning = None
+	deleted_counts = {}
 	try:
 		with transaction.atomic():
-			# These relations protect the store and must be removed first.
-			# StoreAdjustment and VendorMessage reject normal ORM deletes because
-			# they are append-only during normal operation. Hard delete is the
-			# explicit administrative escape hatch, so remove those rows with
-			# parameterized SQL inside this transaction.
-			with connection.cursor() as cursor:
-				adjustment_table = connection.ops.quote_name(StoreAdjustment._meta.db_table)
-				message_table = connection.ops.quote_name(VendorMessage._meta.db_table)
-				conversation_table = connection.ops.quote_name(VendorConversation._meta.db_table)
-				cursor.execute(
-					f'DELETE FROM {adjustment_table} WHERE store_id = %s',
-					[store.pk],
-				)
-				cursor.execute(
-					f'DELETE FROM {message_table} WHERE conversation_id IN '
-					f'(SELECT id FROM {conversation_table} WHERE store_id = %s)',
-					[store.pk],
-				)
-			Refund.objects.filter(store=store).delete()
-			Payout.objects.filter(store=store).delete()
-			PaymentTransaction.objects.filter(store=store).delete()
-			VendorConversation.objects.filter(store=store).delete()
-			Order.objects.filter(store=store).delete()
-			# Store.delete() then cascades products, carts, delivery settings/bands,
-			# memberships, status events, and showcase rows, while SET_NULL chat
-			# references safely lose their store.
-			store.delete()
+			logger.info('Hard delete SQL phase started: shop_id=%s shop_slug=%s', store_id, store_slug)
+			deleted_counts = _hard_delete_store_sql(store_id)
+			logger.info(
+				'Hard delete SQL phase finished: shop_id=%s elapsed=%.2fs counts=%s',
+				store_id, time.monotonic() - started_at, deleted_counts,
+			)
 			if not other_store_exists and not other_membership_exists:
-				owner.delete()
+				try:
+					with transaction.atomic():
+						owner.delete()
+					owner_deleted = True
+				except ProtectedError:
+					logger.exception(
+						'Owner account deletion blocked by protected relation after hard shop deletion: '
+						'shop_id=%s shop_slug=%s owner_id=%s',
+						store_id, store_slug, owner.pk,
+					)
+					owner_delete_warning = (
+						f'Shop "{store_name}" and all attached records were permanently deleted, '
+						f'but the owner account "{owner.username}" could not be removed because '
+						f'it is still referenced by another record.'
+					)
 	except Exception as exc:
 		logger.exception(
 			'Hard vendor shop deletion failed: shop_id=%s shop_slug=%s owner_id=%s '
-			'owner_username=%s',
-			store.pk, store_slug, owner.pk, owner.username,
+			'owner_username=%s elapsed=%.2fs',
+			store_id, store_slug, owner.pk, owner.username, time.monotonic() - started_at,
 		)
 		messages.error(
 			request,
@@ -889,7 +1043,24 @@ def store_delete(request, store_slug):
 		)
 		return redirect('stores_admin:admin_store', store_slug)
 
-	if other_store_exists or other_membership_exists:
+	# Raw SQL deletes bypass post_delete signals, so invalidate caches explicitly.
+	try:
+		from .directory_views import invalidate_directory_cache
+		from products.context_processors import invalidate_category_caches
+		invalidate_directory_cache()
+		invalidate_category_caches(store_id)
+	except Exception:
+		logger.warning('Cache invalidation after hard delete failed: shop_id=%s', store_id)
+
+	logger.info(
+		'Hard vendor shop deletion completed: shop_id=%s shop_slug=%s owner_id=%s '
+		'owner_deleted=%s elapsed=%.2fs',
+		store_id, store_slug, owner.pk, owner_deleted, time.monotonic() - started_at,
+	)
+
+	if owner_delete_warning:
+		messages.warning(request, owner_delete_warning)
+	elif other_store_exists or other_membership_exists:
 		messages.success(request, f'Shop "{store_name}" and all attached records were permanently deleted. The shared owner account was retained.')
 	else:
 		messages.success(request, f'Shop "{store_name}", its attached records, and its owner account were permanently deleted.')
@@ -898,6 +1069,7 @@ def store_delete(request, store_slug):
 
 
 
+@superuser_required
 def store_edit(request, store_slug):
 	"""Edit a vendor's shop profile (and owner contact details) as the admin."""
 	store = get_object_or_404(Store, slug=store_slug)
@@ -1047,6 +1219,8 @@ def create_vendor(request):
 	})
 
 
+@superuser_required
+@require_POST
 def store_set_commission(request, store_slug):
 	"""Set this shop's own commission and rebuild its payout if needed.
 
@@ -1107,6 +1281,8 @@ def store_set_commission(request, store_slug):
 	return redirect('stores_admin:admin_store', store.slug)
 
 
+@superuser_required
+@require_POST
 def store_setup_payout(request, store_slug):
 	"""Wire the vendor's payout: subaccount, then split group.
 

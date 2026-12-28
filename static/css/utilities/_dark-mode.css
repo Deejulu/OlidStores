@@ -43,10 +43,10 @@
   --color-surface-4: #2a2a2a;
 
   /* ----- Text ----- */
-  --color-text-primary: var(--color-ink-50);
-  --color-text-secondary: var(--color-ink-200);
-  --color-text-tertiary: var(--color-ink-300);
-  --color-text-inverse: var(--color-ink-900);
+  --color-text-primary: var(--color-ink-950);
+  --color-text-secondary: var(--color-ink-700);
+  --color-text-tertiary: var(--color-ink-600);
+  --color-text-inverse: var(--color-ink-50);
 
   /* ----- Borders ----- */
   --color-border-subtle: rgba(255, 255, 255, 0.06);
@@ -291,6 +291,5 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-}
-}
+  }
 }

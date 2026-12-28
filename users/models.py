@@ -141,8 +141,9 @@ class OTPVerification(models.Model):
 
 	@classmethod
 	def generate_otp(cls):
-		"""Generate a 6-digit OTP code."""
-		return ''.join(random.choices(string.digits, k=6))
+		"""Generate a cryptographically secure 6-digit OTP code."""
+		import secrets
+		return ''.join(secrets.choice(string.digits) for _ in range(6))
 
 	@classmethod
 	def create_otp(cls, otp_type, email=None, phone=None, user=None, expiry_minutes=10):
@@ -194,19 +195,28 @@ class OTPVerification(models.Model):
 		return not self.is_verified and not self.is_expired() and self.attempts < 5
 
 	def verify(self, code):
-		"""Attempt to verify the OTP code."""
-		self.attempts += 1
-		self.save()
+		"""Attempt to verify the OTP code atomically."""
+		from django.db import transaction
 
-		if not self.is_valid():
-			return False, 'OTP expired or too many attempts'
+		with transaction.atomic():
+			otp = OTPVerification.objects.select_for_update().get(pk=self.pk)
+			if not otp.is_valid():
+				self.attempts = otp.attempts
+				self.is_verified = otp.is_verified
+				return False, 'OTP expired or too many attempts'
 
-		if self._check_otp(code, self.otp_code_hash):
-			self.is_verified = True
-			self.save()
-			return True, 'Verified successfully'
+			otp.attempts += 1
+			if otp._check_otp(code, otp.otp_code_hash):
+				otp.is_verified = True
+				otp.save(update_fields=['attempts', 'is_verified'])
+				self.attempts = otp.attempts
+				self.is_verified = True
+				return True, 'Verified successfully'
 
-		return False, f'Invalid OTP. {5 - self.attempts} attempts remaining'
+			otp.save(update_fields=['attempts'])
+			self.attempts = otp.attempts
+			remaining = max(0, 5 - otp.attempts)
+			return False, f'Invalid OTP. {remaining} attempts remaining'
 
 
 class SecurityQuestion(models.Model):

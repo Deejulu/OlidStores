@@ -195,7 +195,7 @@ if DATABASES['default']['ENGINE'] != 'django.db.backends.sqlite3':
 
     if DATABASE_SSL_MODE:
         DATABASES['default']['OPTIONS']['sslmode'] = DATABASE_SSL_MODE
-    elif not os.getenv('DJANGO_DEBUG', 'True').lower() in ('1', 'true', 'yes'):
+    elif not DEBUG:
         DATABASES['default']['OPTIONS']['sslmode'] = 'require'
 else:
     # SQLite allows exactly one writer at a time. With the default rollback
@@ -517,27 +517,27 @@ LOGGING = {
         },
         'django.core.files.storage': {
             'handlers': ['console'],
-            'level': 'DEBUG',
+            'level': os.getenv('STORAGE_LOG_LEVEL', 'WARNING'),
             'propagate': False,
         },
         'storages': {
             'handlers': ['console'],
-            'level': 'DEBUG',
+            'level': os.getenv('STORAGE_LOG_LEVEL', 'WARNING'),
             'propagate': False,
         },
         'boto3': {
             'handlers': ['console'],
-            'level': 'DEBUG',
+            'level': os.getenv('STORAGE_LOG_LEVEL', 'WARNING'),
             'propagate': False,
         },
         'botocore': {
             'handlers': ['console'],
-            'level': 'DEBUG',
+            'level': os.getenv('STORAGE_LOG_LEVEL', 'WARNING'),
             'propagate': False,
         },
         's3transfer': {
             'handlers': ['console'],
-            'level': 'DEBUG',
+            'level': os.getenv('STORAGE_LOG_LEVEL', 'WARNING'),
             'propagate': False,
         },
         'security': {
@@ -640,51 +640,12 @@ class FastTestPBKDF2PasswordHasher:
 
 
 if 'test' not in sys.argv:
-    class ProductionPBKDF2PasswordHasher:
-        algorithm = 'pbkdf2_sha256'
-        iterations = 390000
-        salt_entropy = 20
+    from django.contrib.auth.hashers import PBKDF2PasswordHasher
 
-        def salt(self):
-            import secrets
-
-            return secrets.choice('abcdefghijklmnopqrstuvwxyz0123456789') * self.salt_entropy
-
-        def encode(self, password, salt):
-            import hashlib
-
-            h = hashlib.pbkdf2_hmac('sha256', password.encode(), salt.encode(), self.iterations)
-            return f'pbkdf2_sha256${self.iterations}${salt}${h.hex()}'
-
-        def verify(self, password, encoded):
-            import hashlib
-
-            try:
-                algorithm, iterations, salt, _ = encoded.split('$', 3)
-            except ValueError:
-                return False
-            if algorithm != self.algorithm:
-                return False
-            h = hashlib.pbkdf2_hmac(
-                'sha256', password.encode(), salt.encode(), int(iterations)
-            )
-            return h.hex() == encoded.split('$', 3)[3]
-
-        def safe_summary(self, encoded):
-            import hashlib
-
-            _, iterations, salt, _ = encoded.split('$', 3)
-            return {
-                'algorithm': self.algorithm,
-                'iterations': int(iterations),
-                'salt': salt[:6] + '...',
-                'hash': hashlib.sha256(salt.encode()).hexdigest()[:6] + '...',
-            }
-
-        def must_update(self, encoded):
-            return False
-
-        def harden_runtime(self, password, encoded):
-            return False
+    class ProductionPBKDF2PasswordHasher(PBKDF2PasswordHasher):
+        """Standard Django PBKDF2 hasher (constant-time compare, auto-upgrade)."""
+        # Inherits Django 6's secure default iteration count, random salt,
+        # constant-time verification, and automatic hash upgrades on login.
+        pass
 
     PASSWORD_HASHERS = ['e_stores.settings.ProductionPBKDF2PasswordHasher']
