@@ -206,40 +206,40 @@ Uses the shared .vendors-page design system from _vendors_style.html.
           <div class="mb-3">
             <dt class="fw-bold">Also delivers to</dt>
             {% if vendor_coverage_groups %}
-            <div class="accordion accordion-flush" id="deliveryCoverageAccordion">
+            <div class="row g-2">
               {% for group in vendor_coverage_groups %}
-              <div class="accordion-item border-0 rounded">
-                <h2 class="accordion-header" id="heading-{{ forloop.counter }}">
-                  <button class="accordion-button collapsed p-2" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-{{ forloop.counter }}" aria-expanded="false" aria-controls="collapse-{{ forloop.counter }}">
-                    {{ group.state }} <span class="badge bg-light text-dark ms-2">{{ group.lgas|length }} LGA{{ group.lgas|length|pluralize }}</span>
-                  </button>
-                </h2>
-                <div id="collapse-{{ forloop.counter }}" class="accordion-collapse collapse" data-bs-parent="#deliveryCoverageAccordion">
-                  <div class="accordion-body p-2">
-                    <div class="dlv-states" style="flex-wrap: wrap;">
+              <div class="col-12 col-md-6 col-xl-4">
+                <div class="border rounded-3 p-3 h-100 bg-white shadow-sm">
+                  <div class="d-flex align-items-center justify-content-between mb-2">
+                    <h6 class="mb-0 fw-semibold">{{ group.state }}</h6>
+                    <span class="badge rounded-pill text-bg-light border">{{ group.lgas|length }} LGA{{ group.lgas|length|pluralize }}</span>
+                  </div>
+                  <details class="mt-2">
+                    <summary class="small fw-semibold text-secondary" style="cursor:pointer;">View LGAs and towns</summary>
+                    <div class="mt-2" style="max-height:260px; overflow:auto;">
                       {% for lga_group in group.lgas %}
-                      <div class="dlv-fold-lga border rounded-2 mb-2 p-2" style="min-width: 48%;">
-                        <div class="d-flex justify-content-between align-items-start mb-2">
-                          <strong>{{ lga_group.lga }}</strong>
+                      <div class="border rounded-2 p-2 mb-2">
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                          <span class="fw-semibold small">{{ lga_group.lga }}</span>
                           {% if lga_group.all_towns_covered %}
-                            <span class="badge bg-success text-white small">All {{ lga_group.total_count }} towns</span>
+                            <span class="badge text-bg-success small">All {{ lga_group.total_count }}</span>
                           {% else %}
-                            <span class="badge bg-info text-dark small">{{ lga_group.covered_count }} of {{ lga_group.total_count }} towns</span>
+                            <span class="badge text-bg-info small">{{ lga_group.covered_count }}/{{ lga_group.total_count }}</span>
                           {% endif %}
                         </div>
-                        <div class="small text-muted">
+                        <div class="d-flex flex-wrap gap-1">
                           {% for town in lga_group.towns %}
                             {% if town.id in vendor_covered_towns %}
-                              <span class="badge bg-light text-dark border m-1">{{ town.name }}</span>
+                              <span class="badge text-bg-light border small">{{ town.name }}</span>
                             {% else %}
-                              <span class="badge bg-white text-muted border m-1">{{ town.name }}</span>
+                              <span class="badge text-bg-white border small text-muted">{{ town.name }}</span>
                             {% endif %}
                           {% endfor %}
                         </div>
                       </div>
                       {% endfor %}
                     </div>
-                  </div>
+                  </details>
                 </div>
               </div>
               {% endfor %}
