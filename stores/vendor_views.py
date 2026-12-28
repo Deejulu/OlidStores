@@ -947,7 +947,11 @@ def vendor_delivery_settings(request):
 			# Check if town catalog is sufficiently populated (needs ~5000+ towns
 			# for full Nigeria coverage). If not, the background seed may still
 			# be running; reject the save to avoid silently dropping selections.
-			town_catalog_count = Town.objects.filter(is_active=True).count()
+			from django.core.cache import cache
+			town_catalog_count = cache.get('town_catalog_count')
+			if town_catalog_count is None:
+				town_catalog_count = Town.objects.filter(is_active=True).count()
+				cache.set('town_catalog_count', town_catalog_count, 300)
 			if town_catalog_count < 5000:
 				messages.error(
 					request,
@@ -1152,20 +1156,24 @@ def vendor_delivery_settings(request):
 			messages.success(request, 'Shop colour updated.')
 
 		if recalc:
-			summary = reassign_bands_from_base(settings_obj.store)
-			if not summary['ok']:
-				messages.warning(
-					request,
-					f'Saved, but zones were not recalculated: '
-					f'{summary.get("error", "")}',
-				)
-			else:
-				messages.success(
-					request,
-					f'Saved. {summary["processed"]} locations recalculated '
-					f'from {base_location_label(settings_obj)} '
-					f'({summary["skipped_manual"]} kept your manual zone).',
-				)
+			import threading
+
+			def _recalc():
+				try:
+					reassign_bands_from_base(settings_obj.store)
+				except Exception:
+					import logging
+					logging.getLogger(__name__).exception(
+						'Background band recalc failed for store %s',
+						getattr(settings_obj.store, 'pk', None),
+					)
+
+			threading.Thread(target=_recalc, daemon=True).start()
+			messages.success(
+				request,
+				f'Saved. Delivery zones are being recalculated in the background '
+				f'from {base_location_label(settings_obj)}.',
+			)
 		if location_saved:
 			if recalc:
 				pass
