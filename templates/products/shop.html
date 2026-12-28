@@ -2621,6 +2621,10 @@ body .main-content .shop-container .product-card .product-category {
     .shop-page .shop-product-card .card-title,
     body .main-content .shop-container .product-card .product-title { font-size: 0.88rem; }
 }
+
+/* Scroll reveal */
+.shop-reveal { opacity: 0; transform: translateY(24px); transition: opacity .6s ease, transform .6s ease; }
+.shop-reveal.is-visible { opacity: 1; transform: none; }
 </style>
 {% endblock %}
 
@@ -3049,7 +3053,7 @@ body .main-content .shop-container .product-card .product-category {
                 {% if products %}
                 <div class="products-grid">
                     {% for product in products %}
-                <div class="product-card" data-product-id="{{ product.id }}" data-stock="{{ product.display_stock|default:product.stock|default:0 }}">
+                <div class="product-card shop-reveal" data-product-id="{{ product.id }}" data-stock="{{ product.display_stock|default:product.stock|default:0 }}">
                     <a href="{{ product.get_absolute_url|default:'/shop/' }}" class="product-card-link" aria-label="View {{ product.name }}"></a>
                     <div class="product-badges">
                         {% if product.is_new %}
@@ -4169,5 +4173,15 @@ function query_string(params) {
 })();
 
 
+</script>
+
+<script>
+(function(){
+  if(!('IntersectionObserver' in window)) return;
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('is-visible'); io.unobserve(e.target); } });
+  }, {threshold: 0.12, rootMargin: '0px 0px -40px 0px'});
+  document.querySelectorAll('.shop-reveal').forEach(function(el){ io.observe(el); });
+})();
 </script>
 {% endblock %}
