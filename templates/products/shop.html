@@ -383,11 +383,11 @@
     }
 
     body .main-content .shop-container .category-card.active {
-        background: linear-gradient(135deg, rgba(193,90,60,0.14), rgba(201,138,45,0.06));
-        border-color: rgba(212,160,23,0.45);
-        color: var(--as-ochre);
-        font-weight: 600;
-        box-shadow: 0 4px 16px rgba(193,90,60,0.12);
+        background: color-mix(in srgb, var(--pg-accent, #8B7355) 14%, transparent);
+        border-color: color-mix(in srgb, var(--pg-accent, #8B7355) 45%, transparent);
+        color: var(--pg-accent-deep, #6b5a44);
+        font-weight: 700;
+        box-shadow: 0 4px 16px color-mix(in srgb, var(--pg-accent, #8B7355) 18%, transparent);
     }
 
     body .main-content .shop-container .category-card.active::before {
@@ -502,16 +502,16 @@
     }
 
     body .main-content .shop-container .category-card--all .category-icon {
-        background: linear-gradient(135deg, rgba(193,90,60,0.1), rgba(201,138,45,0.06));
-        border-color: rgba(212,160,23,0.2);
-        color: var(--as-ochre);
+        background: color-mix(in srgb, var(--pg-accent, #8B7355) 10%, transparent);
+        border-color: color-mix(in srgb, var(--pg-accent, #8B7355) 20%, transparent);
+        color: var(--pg-accent, #8B7355);
     }
 
     body .main-content .shop-container .category-card--all.active .category-icon,
     body .main-content .shop-container .category-card--all:hover .category-icon {
-        background: linear-gradient(135deg, var(--as-clay), var(--as-ochre));
-        color: var(--as-ivory);
-        border-color: var(--as-gold);
+        background: var(--pg-accent, #8B7355);
+        color: #fff;
+        border-color: var(--pg-accent, #8B7355);
     }
 
     /* ── Enhanced Search Bar - African Theme ───────────────────────────────── */
