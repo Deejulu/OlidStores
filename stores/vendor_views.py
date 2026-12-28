@@ -967,6 +967,8 @@ def vendor_delivery_settings(request):
 				return redirect('stores_vendor:delivery_settings')
 
 			wanted_ids = set(request.POST.getlist('delivery_towns'))
+			_log.info('delivery_settings: wanted_ids=%d', len(wanted_ids))
+			_log.info('delivery_settings: querying allowed towns')
 			allowed = Town.objects.filter(
 				pk__in=wanted_ids,
 				city__state__in=coverage_states,
@@ -987,6 +989,7 @@ def vendor_delivery_settings(request):
 				if name.strip().lower() != (settings_obj.base_state or '').strip().lower()
 				and name.strip().lower() not in selected_states
 			)
+			_log.info('delivery_settings: missing_states=%s', missing_states)
 			if missing_states:
 				messages.error(
 					request,
@@ -1005,7 +1008,10 @@ def vendor_delivery_settings(request):
 			# Replace coverage in one pass: wipe this store's town rows and
 			# recreate from the allowed set. This avoids huge NOT-IN lists and
 			# per-row updates that made large selections (entire states) hang.
+			_log.info('delivery_settings: deleting existing town rows')
 			StoreTownDelivery.objects.filter(store=settings_obj.store).delete()
+			_log.info('delivery_settings: delete done')
+			_log.info('delivery_settings: bulk_create start (allowed=%d)', allowed.count())
 			StoreTownDelivery.objects.bulk_create(
 				[StoreTownDelivery(store=settings_obj.store, town=town, is_active=True)
 				 for town in allowed],
@@ -1038,6 +1044,7 @@ def vendor_delivery_settings(request):
 					)
 
 			_log.info('delivery_settings: saved covered towns (allowed=%d) for store=%s', allowed.count() if hasattr(allowed,'count') else len(list(allowed)), settings_obj.store_id)
+			_log.info('delivery_settings: bulk_create done, success')
 			messages.success(request, 'Saved. Your covered towns are updated.')
 			_url = reverse('stores_vendor:delivery_settings')
 			if request.POST.get('next') == 'application':
