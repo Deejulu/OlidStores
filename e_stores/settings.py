@@ -640,12 +640,83 @@ class FastTestPBKDF2PasswordHasher:
 
 
 if 'test' not in sys.argv:
+    import hashlib
+    import re
+
     from django.contrib.auth.hashers import PBKDF2PasswordHasher
+    from django.utils.crypto import constant_time_compare
+
+    # The project's previous hasher stored the PBKDF2 digest as hex; Django's
+    # stock hasher uses base64. This subclass keeps verifying legacy hex hashes
+    # (so existing accounts keep logging in) and re-encodes them to base64 on a
+    # successful login (must_update -> setter).
+    _LEGACY_HEX_DIGEST = re.compile(r'^[0-9a-f]{64}$')
 
     class ProductionPBKDF2PasswordHasher(PBKDF2PasswordHasher):
-        """Standard Django PBKDF2 hasher (constant-time compare, auto-upgrade)."""
-        # Inherits Django 6's secure default iteration count, random salt,
-        # constant-time verification, and automatic hash upgrades on login.
-        pass
+        """PBKDF2 hasher that accepts legacy hex digests and migrates them."""
+
+        algorithm = 'pbkdf2_sha256'
+        iterations = 1_200_000
+        digest = hashlib.sha256
+
+        def _is_legacy(self, digest):
+            return bool(_LEGACY_HEX_DIGEST.match(digest or ''))
+
+        def encode(self, password, salt, iterations=None):
+            # New passwords always use Django's base64 format.
+            return super().encode(password, salt, iterations)
+
+        def verify(self, password, encoded):
+            try:
+                algorithm, iterations, salt, digest = encoded.split('$', 3)
+            except ValueError:
+                return False
+            if algorithm != self.algorithm:
+                return False
+            try:
+                iterations = int(iterations)
+            except (TypeError, ValueError):
+                return False
+            if self._is_legacy(digest):
+                h = hashlib.pbkdf2_hmac(
+                    'sha256', password.encode(), salt.encode(), iterations,
+                )
+                return constant_time_compare(h.hex(), digest)
+            encoded_2 = self.encode(password, salt, iterations)
+            return constant_time_compare(encoded, encoded_2)
+
+        def must_update(self, encoded):
+            try:
+                algorithm, iterations, salt, digest = encoded.split('$', 3)
+            except ValueError:
+                return True
+            if self._is_legacy(digest):
+                return True
+            try:
+                iterations = int(iterations)
+            except (TypeError, ValueError):
+                return True
+            if iterations != self.iterations:
+                return True
+            from django.contrib.auth.hashers import must_update_salt
+            return must_update_salt(salt, self.salt_entropy)
+
+        def decode(self, encoded):
+            algorithm, iterations, salt, digest = encoded.split('$', 3)
+            return {
+                'algorithm': algorithm,
+                'iterations': int(iterations),
+                'salt': salt,
+                'hash': digest,
+            }
+
+        def safe_summary(self, encoded):
+            decoded = self.decode(encoded)
+            return {
+                'algorithm': decoded['algorithm'],
+                'iterations': decoded['iterations'],
+                'salt': decoded['salt'][:6] + '...',
+                'hash': decoded['hash'][:6] + '...',
+            }
 
     PASSWORD_HASHERS = ['e_stores.settings.ProductionPBKDF2PasswordHasher']
