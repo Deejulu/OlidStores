@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Reconcile Payment{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h2 class="mb-3">Reconcile Payment</h2>
+  <p class="text-muted small">Paste a Paystack reference to verify whether the payment actually went through and record it in our system.</p>
+  <form method="post" class="mb-4" style="max-width:480px;">
+    {% csrf_token %}
+    <div class="input-group">
+      <input type="text" name="reference" class="form-control" placeholder="Paystack reference (e.g. xxxxxxxx)" value="{{ reference }}" required>
+      <button type="submit" class="btn btn-primary">Verify</button>
+    </div>
+  </form>
+  {% if error %}
+    <div class="alert alert-danger">{{ error }}</div>
+  {% endif %}
+  {% if result %}
+    <div class="card">
+      <div class="card-body">
+        <h5 class="card-title">Paystack result</h5>
+        <table class="table table-sm mb-0">
+          <tr><th>Reference</th><td>{{ result.reference }}</td></tr>
+          <tr><th>Status</th><td>{{ result.status }}</td></tr>
+          <tr><th>Amount</th><td>{{ result.currency }} {{ result.amount }}</td></tr>
+          <tr><th>Channel</th><td>{{ result.channel }}</td></tr>
+          <tr><th>Customer</th><td>{{ result.email }}</td></tr>
+          <tr><th>Paid at</th><td>{{ result.paid_at }}</td></tr>
+          <tr><th>PaymentTransaction</th><td>{% if result.created_pt %}Created (new){% else %}Already existed{% endif %} — {{ result.existing_pt }}</td></tr>
+          <tr><th>Linked order</th><td>{% if result.existing_order %}{{ result.existing_order }}{% else %}None — create the order manually and link it{% endif %}</td></tr>
+        </table>
+        {% if not result.existing_order %}
+          <p class="text-muted small mt-3 mb-0">Payment confirmed. Create the order in admin (Orders → Add) using the customer's cart, then link this PaymentTransaction to it.</p>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

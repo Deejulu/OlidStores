@@ -35,6 +35,7 @@ admin_patterns = [
 	path('admin/stores/<slug:store_slug>/commission/', admin_views.store_set_commission, name='admin_store_commission'),
 	path('admin/stores/<slug:store_slug>/reset-payout/', admin_views.store_reset_payout, name='admin_reset_payout'),
 	path('admin/commission/', admin_views.admin_commission_settings, name='admin_commission'),
+path('admin/reconcile-payment/', admin_views.admin_reconcile_payment, name='admin_reconcile_payment'),
 	path('admin/activity/', activity_views.platform_activity, name='admin_activity'),
 	path('admin/adjustments/', communication_views.admin_adjustments, name='admin_adjustments'),
 	path('admin/messages/', communication_views.admin_vendor_conversations, name='admin_vendor_messages'),

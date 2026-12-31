@@ -1934,3 +1934,87 @@ def _store_coverage_groups(store):
 				'total_town_count': sum(lg['total_count'] for lg in lga_list),
 			})
 	return result
+
+
+@superuser_required
+def admin_reconcile_payment(request):
+	"""Verify a Paystack reference and reconcile it into our records.
+
+	Paste a Paystack reference (from the Paystack dashboard) to confirm whether
+	the payment actually went through, and, if it did, create a
+	PaymentTransaction (linked to nothing if no order exists yet) so the admin
+	can finish reconciliation. Idempotent: re-running with the same reference
+	does not create duplicates.
+	"""
+	from django.shortcuts import render
+	from decimal import Decimal
+	from orders.utils import verify_paystack_reference
+	from orders.models import PaymentTransaction, Order
+	from stores.models import Store
+	from django.utils import timezone
+
+	result = None
+	error = None
+	reference = (request.POST.get('reference') or request.GET.get('reference') or '').strip()
+
+	if request.method == 'POST' and reference:
+		resp = verify_paystack_reference(reference)
+		if not resp or not resp.get('status'):
+			error = 'Paystack did not confirm this reference. It may be invalid or the payment did not succeed.'
+		else:
+			data = resp.get('data', {}) or {}
+			status = data.get('status', '')
+			amount_kobo = int(data.get('amount', 0) or 0)
+			amount = (Decimal(amount_kobo) / Decimal('100')).quantize(Decimal('0.01'))
+			currency = (data.get('currency') or 'NGN').upper()
+			channel = data.get('channel') or (data.get('authorization') or {}).get('channel') or ''
+			customer = data.get('customer') or {}
+			email = customer.get('email') or ''
+			paid_at = data.get('paid_at') or data.get('created_at') or ''
+			metadata = data.get('metadata') or {}
+
+			# Try to find an existing transaction / order.
+			existing_pt = PaymentTransaction.objects.filter(reference=reference).first()
+			existing_order = existing_pt.order if (existing_pt and existing_pt.order) else None
+
+			# Create a PaymentTransaction if none exists.
+			created_pt = False
+			if not existing_pt:
+				store = None
+				# Prefer store from metadata, else default store.
+				store_id = metadata.get('store_id') if isinstance(metadata, dict) else None
+				if store_id:
+					store = Store.objects.filter(pk=store_id).first()
+				if store is None:
+					from stores.utils import get_default_store
+					store = get_default_store()
+				existing_pt = PaymentTransaction.objects.create(
+					reference=reference,
+					store=store,
+					order=existing_order,
+					amount=amount,
+					currency=currency,
+					status=status,
+					payment_method=channel,
+					raw_response=data,
+				)
+				created_pt = True
+
+			result = {
+				'reference': reference,
+				'status': status,
+				'amount': amount,
+				'currency': currency,
+				'channel': channel,
+				'email': email,
+				'paid_at': paid_at,
+				'created_pt': created_pt,
+				'existing_pt': existing_pt,
+				'existing_order': existing_order,
+			}
+
+	return render(request, 'stores/admin/reconcile_payment.html', {
+		'reference': reference,
+		'result': result,
+		'error': error,
+	})
