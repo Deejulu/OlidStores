@@ -55,7 +55,7 @@ class Store(models.Model):
 	)
 	description = models.TextField(blank=True, default='')
 	is_listed_in_directory = models.BooleanField(
-		default=False,
+		default=True,
 		db_index=True,
 		help_text='Opt in to appearing on the public /shops/ directory.',
 	)

@@ -568,6 +568,12 @@ def setup_payout(store, client=None):
 		)
 
 	ensure_owner_membership(store)
+	try:
+		from .directory_views import invalidate_directory_cache
+		invalidate_directory_cache()
+	except Exception:
+		import logging
+		logging.getLogger(__name__).warning('Directory cache invalidation failed: shop_id=%s', store.pk)
 	return {'subaccount_code': subaccount, 'split_code': split_code}
 
 

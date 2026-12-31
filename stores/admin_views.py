@@ -668,6 +668,13 @@ def store_status_change(request, store_slug):
 		note=note or f'{action} by {request.user}',
 	)
 
+	# Keep the public /shops/ directory cache in sync with status changes.
+	try:
+		from .directory_views import invalidate_directory_cache
+		invalidate_directory_cache()
+	except Exception:
+		logger.warning('Directory cache invalidation failed: shop_id=%s', store.pk)
+
 	messages.success(request, f'{store.name} {verb}')
 	return redirect('stores_admin:admin_store', store.slug)
 
