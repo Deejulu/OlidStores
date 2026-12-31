@@ -2008,7 +2008,14 @@
 
         /* tighter card content */
         .product-content {
-            padding: 0.5rem 0.5rem 0.4rem;
+            padding: 0.4rem 0.5rem 0.35rem;
+        }
+
+        /* shorter product image on phones */
+        .product-image-container,
+        .product-image,
+        .product-card img {
+            aspect-ratio: 4 / 3;
         }
 
         /* keep category label visible on all screen sizes */
@@ -2020,8 +2027,8 @@
         .product-title {
             font-size: 0.75rem;
             -webkit-line-clamp: 2;
-            margin-bottom: 0.15rem;
-            line-height: 1.25;
+            margin-bottom: 0.1rem;
+            line-height: 1.2;
         }
 
         /* hide star ratings — too cramped at this width */
@@ -2035,7 +2042,7 @@
             align-items: center;
             justify-content: space-between;
             gap: 0.25rem;
-            margin-top: 0.25rem;
+            margin-top: 0.2rem;
         }
 
         .product-price {
@@ -2586,7 +2593,7 @@ body .main-content .shop-container .product-card img {
 }
 .shop-page .shop-product-card .card-body,
 body .main-content .shop-container .product-card .product-content {
-    padding: 1rem 1.1rem;
+    padding: 0.85rem 1rem;
 }
 .shop-page .shop-product-card .card-title,
 body .main-content .shop-container .product-card .product-title {
@@ -2594,7 +2601,7 @@ body .main-content .shop-container .product-card .product-title {
     font-weight: 700;
     color: #0f172a;
     line-height: 1.35;
-    margin-bottom: 0.35rem;
+    margin-bottom: 0.4rem;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -2606,6 +2613,7 @@ body .main-content .shop-container .product-card .product-price {
     font-weight: 800;
     color: var(--primary-dark, #1e293b);
     letter-spacing: -0.01em;
+    margin-top: 0.2rem;
 }
 body .main-content .shop-container .product-card .product-category {
     font-size: 0.7rem;
@@ -2613,7 +2621,7 @@ body .main-content .shop-container .product-card .product-category {
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: var(--pg-accent, #8B7355);
-    margin-bottom: 0.35rem;
+    margin-bottom: 0.25rem;
 }
 @media (max-width: 575.98px) {
     .shop-page .shop-product-card .card-body,
@@ -3123,15 +3131,15 @@ body .main-content .shop-container .product-card .product-category {
                         </div>
                         {% endif %}
                         
+                        <div class="product-price">
+                            {% if product.discount_price %}
+                            <span class="product-price-old">₦{{ product.price }}</span>
+                            <span>₦{{ product.discount_price }}</span>
+                            {% else %}
+                            <span>₦{{ product.price }}</span>
+                            {% endif %}
+                        </div>
                         <div class="product-footer">
-                            <div class="product-price">
-                                {% if product.discount_price %}
-                                <span class="product-price-old">₦{{ product.price }}</span>
-                                <span>₦{{ product.discount_price }}</span>
-                                {% else %}
-                                <span>₦{{ product.price }}</span>
-                                {% endif %}
-                            </div>
                             <button class="add-to-cart-btn btn-add-to-cart" data-product-id="{{ product.id }}">
                                 <i class="bi bi-cart-plus"></i>
                                 <span>Add to Cart</span>
