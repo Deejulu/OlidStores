@@ -1941,22 +1941,128 @@ def admin_reconcile_payment(request):
 	"""Verify a Paystack reference and reconcile it into our records.
 
 	Paste a Paystack reference (from the Paystack dashboard) to confirm whether
-	the payment actually went through, and, if it did, create a
-	PaymentTransaction (linked to nothing if no order exists yet) so the admin
-	can finish reconciliation. Idempotent: re-running with the same reference
-	does not create duplicates.
+	the payment actually went through. If it did, click "Add to record" to
+	automatically create the order (from the customer's cart) + PaymentTransaction
+	+ receipt, so nothing has to be done manually.
 	"""
-	from django.shortcuts import render
+	from django.shortcuts import render, redirect
+	from django.contrib import messages
 	from decimal import Decimal
 	from orders.utils import verify_paystack_reference
-	from orders.models import PaymentTransaction, Order
+	from orders.models import PaymentTransaction, Order, OrderItem, Cart, CartItem
 	from stores.models import Store
 	from django.utils import timezone
+	from django.contrib.auth import get_user_model
+
+	User = get_user_model()
 
 	result = None
 	error = None
 	reference = (request.POST.get('reference') or request.GET.get('reference') or '').strip()
+	action = request.POST.get('action', '')
 
+	# Handle "Add to record" action.
+	if request.method == 'POST' and action == 'add_to_record' and reference:
+		resp = verify_paystack_reference(reference)
+		if not resp or not resp.get('status'):
+			messages.error(request, 'Paystack did not confirm this reference.')
+			return redirect('stores_admin:admin_reconcile_payment')
+		data = resp.get('data', {}) or {}
+		if data.get('status') != 'success':
+			messages.error(request, 'Payment was not successful at Paystack.')
+			return redirect('stores_admin:admin_reconcile_payment')
+
+		amount_kobo = int(data.get('amount', 0) or 0)
+		amount = (Decimal(amount_kobo) / Decimal('100')).quantize(Decimal('0.01'))
+		currency = (data.get('currency') or 'NGN').upper()
+		channel = data.get('channel') or (data.get('authorization') or {}).get('channel') or ''
+		customer = data.get('customer') or {}
+		email = (customer.get('email') or '').strip().lower()
+
+		existing_pt = PaymentTransaction.objects.filter(reference=reference).first()
+		if existing_pt and existing_pt.order:
+			messages.info(request, 'This reference already has an order. Nothing to do.')
+			return redirect('stores_admin:admin_reconcile_payment')
+
+		# Find user by email.
+		user = User.objects.filter(email__iexact=email).first() if email else None
+
+		# Find cart with items for this user.
+		cart = None
+		if user:
+			cart = Cart.objects.filter(user=user).order_by('-updated_at').first()
+		cart_items = list(cart.items.all()) if (cart and cart.items.exists()) else []
+
+		if not cart_items:
+			messages.error(request, 'No cart items found for this customer. Create the order manually.')
+			return redirect('stores_admin:admin_reconcile_payment')
+
+		store = cart.store
+		if store is None:
+			from stores.utils import get_default_store
+			store = get_default_store()
+
+		# Verify amount matches cart total.
+		cart_total = sum((ci.subtotal() for ci in cart_items), Decimal('0.00'))
+		if abs(amount - cart_total) > Decimal('0.01'):
+			messages.warning(request, f'Amount mismatch: Paystack {amount} vs cart {cart_total}. Proceeding anyway.')
+
+		# Create the order.
+		from orders.services import place_order_group
+		items = cart_items
+		try:
+			result = place_order_group(
+				items=items,
+				payment_method='paystack',
+				status='Processing',
+				store=store,
+				user=user,
+				full_name=(user.get_full_name() if user else '') or (user.username if user else ''),
+				email=email,
+				delivery_address='Reconciled from Paystack',
+				delivery_fee=Decimal('0.00'),
+				payment_reference=reference,
+				payment_amount=amount,
+				payment_currency=currency,
+				payment_channel=channel,
+				payment_raw=data,
+				unit_prices=[ci.price for ci in cart_items],
+			)
+			group, created_orders = result if isinstance(result, tuple) else (result, [result])
+		except Exception as exc:
+			messages.error(request, f'Order creation failed: {exc}')
+			return redirect('stores_admin:admin_reconcile_payment')
+
+		order = created_orders[0] if created_orders else (group.orders.first() if hasattr(group, 'orders') else None)
+
+		# Create or link PaymentTransaction.
+		if existing_pt:
+			existing_pt.order = order
+			existing_pt.store = store
+			existing_pt.status = 'success'
+			existing_pt.save()
+		else:
+			PaymentTransaction.objects.create(
+				reference=reference,
+				store=store,
+				order=order,
+				amount=amount,
+				currency=currency,
+				status='success',
+				payment_method=channel,
+				raw_response=data,
+			)
+
+		# Clear the cart.
+		try:
+			cart.items.all().delete()
+		except Exception:
+			pass
+
+		messages.success(request, f'Payment recorded. Order created: {order.number if order else "n/a"}.')
+		return redirect('stores_admin:admin_reconcile_payment')
+
+	# Verify (default POST action).
 	if request.method == 'POST' and reference:
 		resp = verify_paystack_reference(reference)
 		if not resp or not resp.get('status'):
@@ -1973,32 +2079,15 @@ def admin_reconcile_payment(request):
 			paid_at = data.get('paid_at') or data.get('created_at') or ''
 			metadata = data.get('metadata') or {}
 
-			# Try to find an existing transaction / order.
 			existing_pt = PaymentTransaction.objects.filter(reference=reference).first()
 			existing_order = existing_pt.order if (existing_pt and existing_pt.order) else None
 
-			# Create a PaymentTransaction if none exists.
-			created_pt = False
-			if not existing_pt:
-				store = None
-				# Prefer store from metadata, else default store.
-				store_id = metadata.get('store_id') if isinstance(metadata, dict) else None
-				if store_id:
-					store = Store.objects.filter(pk=store_id).first()
-				if store is None:
-					from stores.utils import get_default_store
-					store = get_default_store()
-				existing_pt = PaymentTransaction.objects.create(
-					reference=reference,
-					store=store,
-					order=existing_order,
-					amount=amount,
-					currency=currency,
-					status=status,
-					payment_method=channel,
-					raw_response=data,
-				)
-				created_pt = True
+			# Check if there's a cart for this customer.
+			user = User.objects.filter(email__iexact=email).first() if email else None
+			cart = None
+			if user:
+				cart = Cart.objects.filter(user=user).order_by('-updated_at').first()
+			has_cart = bool(cart and cart.items.exists())
 
 			result = {
 				'reference': reference,
@@ -2008,9 +2097,10 @@ def admin_reconcile_payment(request):
 				'channel': channel,
 				'email': email,
 				'paid_at': paid_at,
-				'created_pt': created_pt,
 				'existing_pt': existing_pt,
 				'existing_order': existing_order,
+				'has_cart': has_cart,
+				'cart_total': cart.total_price() if has_cart else None,
 			}
 
 	return render(request, 'stores/admin/reconcile_payment.html', {
