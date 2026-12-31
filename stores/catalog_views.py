@@ -37,7 +37,7 @@ def _catalog_queryset():
 	)
 
 
-def _category_cards(query=''):
+def _category_cards(query='', sort='name'):
 	"""Distinct (store, category) groups among published products.
 
 	Each group becomes one card on the catalog landing page, mirroring the
@@ -49,12 +49,19 @@ def _category_cards(query=''):
 		.values('store__id', 'store__name', 'store__slug',
 				'category__id', 'category__name', 'category__slug')
 		.annotate(product_count=Count('id'))
-		.order_by('store__name', 'category__name')
 	)
 	if query:
 		qs = qs.filter(
 			Q(category__name__icontains=query) | Q(store__name__icontains=query)
 		)
+	if sort == 'name_desc':
+		qs = qs.order_by('-category__name', 'store__name')
+	elif sort == 'count_desc':
+		qs = qs.order_by('-product_count', 'category__name', 'store__name')
+	elif sort == 'vendor':
+		qs = qs.order_by('store__name', 'category__name')
+	else:
+		qs = qs.order_by('category__name', 'store__name')
 	return list(qs)
 
 
@@ -71,6 +78,7 @@ def catalog(request):
 
 	query = (request.GET.get('q') or '').strip()
 	category_param = (request.GET.get('category') or '').strip()
+	sort = (request.GET.get('sort') or 'name').strip()
 
 	products = _catalog_queryset()
 	if query:
@@ -93,7 +101,7 @@ def catalog(request):
 	except EmptyPage:
 		page = paginator.page(paginator.num_pages)
 
-	category_cards = _category_cards(query)
+	category_cards = _category_cards(query, sort)
 
 	return render(request, 'stores/catalog.html', {
 		'products': page.object_list,
@@ -104,4 +112,5 @@ def catalog(request):
 		'category_cards': category_cards,
 		'selected_category': selected_category,
 		'category_param': category_param,
+		'sort': sort,
 	})

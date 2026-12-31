@@ -34,6 +34,17 @@
 	</p>
 
 	{% if category_cards %}
+	<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+		<span class="small text-muted">Sort categories:</span>
+		<a href="{% url 'stores_platform:catalog' %}?sort=name{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if category_param %}&amp;category={{ category_param }}{% endif %}"
+		   class="btn btn-sm {% if sort == 'name' %}btn-primary{% else %}btn-outline-secondary{% endif %}">A–Z</a>
+		<a href="{% url 'stores_platform:catalog' %}?sort=name_desc{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if category_param %}&amp;category={{ category_param }}{% endif %}"
+		   class="btn btn-sm {% if sort == 'name_desc' %}btn-primary{% else %}btn-outline-secondary{% endif %}">Z–A</a>
+		<a href="{% url 'stores_platform:catalog' %}?sort=vendor{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if category_param %}&amp;category={{ category_param }}{% endif %}"
+		   class="btn btn-sm {% if sort == 'vendor' %}btn-primary{% else %}btn-outline-secondary{% endif %}">Vendor</a>
+		<a href="{% url 'stores_platform:catalog' %}?sort=count_desc{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if category_param %}&amp;category={{ category_param }}{% endif %}"
+		   class="btn btn-sm {% if sort == 'count_desc' %}btn-primary{% else %}btn-outline-secondary{% endif %}">Most products</a>
+	</div>
 	<section class="category-section mb-4">
 		<div class="category-grid">
 		{% for card in category_cards %}
