@@ -188,14 +188,16 @@ class HomeView(TemplateView):
             hero_images = list(HeroImage.objects.filter(is_active=True).order_by('order', '-created_at'))
             cache.set('homepage_hero_images', hero_images, 1800)
         context['hero_images'] = hero_images
-        # Show every current category; the homepage must not depend on a fixed
-        # slug list. Scoped to the platform's own store: the homepage is the
-        # platform's storefront, and listing every shop's categories here would
-        # surface a shop that has opted out of both the directory and the
-        # catalog, as well as duplicating names two shops share.
+        # Show the categories belonging to the shop being viewed on the
+        # homepage (the vendor's own shop, or the shop a customer entered),
+        # so the "Explore Collections" section reflects that shop rather
+        # than always the platform default store.
         from products.models import Category
-        from stores.utils import get_default_store
-        categories = Category.objects.filter(store=get_default_store()).prefetch_related(
+        _category_store = _homepage_store
+        if _category_store is None:
+            from stores.utils import get_default_store
+            _category_store = get_default_store()
+        categories = Category.objects.filter(store=_category_store).prefetch_related(
             Prefetch('products', queryset=Product.objects.filter(image__isnull=False).only('id', 'image'), to_attr='image_products')
         ).annotate(product_count=Count('products'))
         previews = []
