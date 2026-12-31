@@ -14,7 +14,7 @@ from products.models import Product, ProductVariant
 from stores.ledger import current_commission_rate
 from stores.utils import get_default_store
 
-from .models import CartItem, Order, OrderAuditLog, OrderItem, PaymentTransaction
+from .models import CartItem, Order, OrderAuditLog, OrderItem, OrderNumberSequence, PaymentTransaction
 
 
 class InsufficientStockError(Exception):
@@ -173,6 +173,11 @@ def place_order_group(
 			+ '. Remove it from your basket to continue.'
 		)
 
+	# Allocate the order number OUTSIDE the transaction so a collision cannot
+	# leave the transaction in a rollback-only state (which previously caused
+	# the retry to reuse the same number and 500).
+	order_number = OrderNumberSequence.allocate()
+
 	with transaction.atomic():
 		unit_prices = (
 			authoritative_prices(items) if unit_prices is None else unit_prices
@@ -183,6 +188,7 @@ def place_order_group(
 				_reserve_stock(item)
 
 		order = Order.objects.create(
+			number=order_number,
 			store=order_store,
 			user=user if (user and user.is_authenticated) else None,
 			full_name=full_name,
@@ -333,6 +339,10 @@ def _place_multi_vendor_order_group(
 			if cart_item.pk:
 				price_by_pk[cart_item.pk] = price
 
+	# Pre-allocate one order number per vendor OUTSIDE the transaction, so a
+	# collision cannot leave the transaction rollback-only.
+	order_numbers = {store: OrderNumberSequence.allocate() for store in vendor_groups}
+
 	with transaction.atomic():
 		group = order_group or OrderGroup.objects.create(
 			user=user if (user and user.is_authenticated) else None,
@@ -377,6 +387,7 @@ def _place_multi_vendor_order_group(
 					_reserve_stock(item)
 
 			order = Order.objects.create(
+				number=order_numbers[store],
 				store=store,
 				order_group=group,
 				user=user if (user and user.is_authenticated) else None,

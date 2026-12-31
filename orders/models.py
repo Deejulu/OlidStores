@@ -1,7 +1,7 @@
 import uuid
 from decimal import Decimal
 
-from django.db import models, transaction
+from django.db import models, transaction, IntegrityError
 from django.conf import settings
 from django.core.validators import FileExtensionValidator
 from stores.scopes import StoreScopedManager
@@ -43,17 +43,52 @@ class OrderNumberSequence(models.Model):
 
 	@classmethod
 	def allocate(cls, year=None):
-		"""Atomically reserve and return the next order number for the given year."""
+		"""Atomically reserve and return the next order number for the given year.
+
+		Self-healing: the counter is reconciled with the highest order number
+		already present for that year, so a stale/missing counter (for example
+		after a restore or a migration that ran before orders existed) can never
+		reissue an existing number. Soft-deleted orders still count, so their
+		numbers are never reused.
+		"""
 		if year is None:
 			year = timezone.now().year
-		with transaction.atomic():
-			sequence, _ = cls.objects.select_for_update().get_or_create(
-				year=year,
-				defaults={'last_value': 0},
-			)
-			sequence.last_value += 1
-			sequence.save(update_fields=['last_value'])
-			value = sequence.last_value
+		import re
+		prefix = f'EST-{year}-'
+		pattern = re.compile(rf'^EST-{year}-(\d+)$')
+
+		def _max_existing():
+			Order = apps.get_model('orders', 'Order') if False else None
+			from django.apps import apps as _apps
+			Order = _apps.get_model('orders', 'Order')
+			highest = 0
+			for number in Order.all_objects.filter(number__startswith=prefix).values_list('number', flat=True):
+				match = pattern.match(number or '')
+				if match:
+					highest = max(highest, int(match.group(1)))
+			return highest
+
+		for attempt in range(5):
+			try:
+				with transaction.atomic():
+					sequence, _ = cls.objects.select_for_update().get_or_create(
+						year=year,
+						defaults={'last_value': 0},
+					)
+					sequence.last_value = max(sequence.last_value, _max_existing())
+					sequence.last_value += 1
+					sequence.save(update_fields=['last_value'])
+					value = sequence.last_value
+				return f'EST-{year}-{value:04d}'
+			except IntegrityError:
+				# Concurrent insert of the sequence row or a stale counter;
+				# retry the allocation.
+				continue
+		# Final fallback: scan-based unique number.
+		existing = set(Order.all_objects.filter(number__startswith=prefix).values_list('number', flat=True))
+		value = _max_existing() + 1
+		while f'EST-{year}-{value:04d}' in existing:
+			value += 1
 		return f'EST-{year}-{value:04d}'
 
 
