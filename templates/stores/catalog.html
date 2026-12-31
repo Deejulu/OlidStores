@@ -1,71 +1,114 @@
 {% extends "base.html" %}
+{% load static %}
 
-{% block title %}Catalog{% if query %} &middot; {{ query }}{% endif %}{% endblock %}
+{% block title %}Catalog{% if query %} &middot; {{ query }}{% endif %}{% if selected_category %} &middot; {{ selected_category.name }}{% endif %}{% endblock %}
 
 {% block content %}
 <div class="container py-4 platform-catalog">
-	<h1 class="h3 mb-1">Catalog</h1>
-	<p class="text-muted mb-4">
-		{% if total_products == 1 %}1 product{% else %}{{ total_products }} products{% endif %}
-		across the shops on Olid Stores. Opening a product takes you to that
-		shop&rsquo;s own store.
-	</p>
-
-	<form method="get" action="{% url 'stores_platform:catalog' %}" class="mb-4" role="search">
-		<div class="input-group">
-			<input type="search" name="q" value="{{ query }}" class="form-control"
+	<!-- Safety bar for easy access -->
+	<div class="catalog-safety-bar sticky-top mb-3 py-2 px-3 d-flex align-items-center gap-2 flex-wrap"
+		 style="top: 0; z-index: 1020; background: var(--bs-body-bg, #fff); border-bottom: 1px solid rgba(0,0,0,.08);">
+		<a href="#catalog-top" class="btn btn-sm btn-outline-secondary">&uarr; Top</a>
+		<a href="{% url 'stores_platform:catalog' %}" class="btn btn-sm btn-outline-secondary">All categories</a>
+		<form method="get" action="{% url 'stores_platform:catalog' %}" class="d-flex gap-2 flex-grow-1" role="search">
+			<input type="search" name="q" value="{{ query }}" class="form-control form-control-sm"
 				   placeholder="Search all shops" aria-label="Search all shops">
-			<button class="btn btn-outline-secondary" type="submit">Search</button>
-			{% if query %}
-				<a href="{% url 'stores_platform:catalog' %}" class="btn btn-outline-secondary">Clear</a>
+			<button class="btn btn-sm btn-outline-secondary" type="submit">Search</button>
+			{% if query or category_param %}
+				<a href="{% url 'stores_platform:catalog' %}" class="btn btn-sm btn-outline-secondary">Clear</a>
 			{% endif %}
-		</div>
-	</form>
-
-	{% if products %}
-	<div class="row g-3">
-		{% for product in products %}
-		<div class="col-6 col-md-4 col-lg-3">
-			<div class="card h-100 border-0 shadow-sm">
-				<a href="{% url 'stores:shop_product_detail' product.store.slug product.slug %}"
-				   class="text-decoration-none text-dark">
-					{% if product.image %}
-						<img src="{{ product.image.url }}" class="card-img-top" alt="{{ product.name }}" loading="lazy">
-					{% else %}
-						<div class="card-img-top shop-product-placeholder d-flex align-items-center justify-content-center">
-							<i class="bi bi-image"></i>
-						</div>
-					{% endif %}
-					<div class="card-body">
-						<p class="small text-muted mb-1">{{ product.store.name }}</p>
-						<h2 class="h6 card-title mb-1">{{ product.name }}</h2>
-						<p class="mb-0 fw-semibold">&#8358;{{ product.price }}</p>
-					</div>
-				</a>
-			</div>
-		</div>
-		{% endfor %}
+		</form>
+		<a href="{% url 'orders:cart' %}" class="btn btn-sm btn-outline-primary">Cart</a>
 	</div>
 
-	{% if page_obj.has_other_pages %}
-	<nav class="mt-4" aria-label="Pagination">
-		<ul class="pagination">
-			{% if page_obj.has_previous %}
-				<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}">Previous</a></li>
-			{% endif %}
-			<li class="page-item active"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
-			{% if page_obj.has_next %}
-				<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}">Next</a></li>
-			{% endif %}
-		</ul>
-	</nav>
+	<div id="catalog-top"></div>
+	<h1 class="h3 mb-1">Catalog</h1>
+	<p class="text-muted mb-4">
+		{% if selected_category %}
+			Products in <strong>{{ selected_category.name }}</strong>
+			by {{ selected_category.store.name }}.
+		{% else %}
+			{% if total_products == 1 %}1 product{% else %}{{ total_products }} products{% endif %}
+			across the shops on Olid Stores. Pick a category to browse its products.
+		{% endif %}
+	</p>
+
+	{% if category_cards %}
+	<div class="category-grid mb-4">
+		{% for card in category_cards %}
+		<a href="{% url 'stores_platform:catalog' %}?category={{ card.category__id }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}"
+		   class="category-card{% if category_param == card.category__id|stringformat:'s' %} active{% endif %}" data-reveal="fade-up">
+			<div class="category-image-wrap">
+				<div class="category-placeholder">
+					<span class="category-initial">{{ card.category__name|slice:":1"|upper }}</span>
+				</div>
+			</div>
+			<div class="category-image-overlay">
+				<span class="category-icon-badge">
+					<span class="category-initial-badge">{{ card.category__name|slice:":1"|upper }}</span>
+				</span>
+				<span class="category-arrow"><i class="bi bi-arrow-up-right"></i></span>
+				<span class="category-vendor small d-block">{{ card.store__name }}</span>
+				<span class="category-badge">{{ card.category__name }}</span>
+				<span class="category-count-badge">{{ card.product_count }} Product{{ card.product_count|pluralize }}</span>
+			</div>
+		</a>
+		{% endfor %}
+	</div>
 	{% endif %}
+
+	{% if selected_category or query %}
+		{% if products %}
+		<div class="row g-3">
+			{% for product in products %}
+			<div class="col-6 col-md-4 col-lg-3">
+				<div class="card h-100 border-0 shadow-sm">
+					<a href="{% url 'stores:shop_product_detail' product.store.slug product.slug %}"
+					   class="text-decoration-none text-dark">
+						{% if product.image %}
+							<img src="{{ product.image.url }}" class="card-img-top" alt="{{ product.name }}" loading="lazy">
+						{% else %}
+							<div class="card-img-top shop-product-placeholder d-flex align-items-center justify-content-center">
+								<i class="bi bi-image"></i>
+							</div>
+						{% endif %}
+						<div class="card-body">
+							<p class="small text-muted mb-1">{{ product.store.name }}</p>
+							<h2 class="h6 card-title mb-1">{{ product.name }}</h2>
+							<p class="mb-0 fw-semibold">&#8358;{{ product.price }}</p>
+						</div>
+					</a>
+				</div>
+			</div>
+			{% endfor %}
+		</div>
+
+		{% if page_obj.has_other_pages %}
+		<nav class="mt-4" aria-label="Pagination">
+			<ul class="pagination">
+				{% if page_obj.has_previous %}
+				<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if category_param %}&amp;category={{ category_param }}{% endif %}">Previous</a></li>
+				{% endif %}
+				<li class="page-item active"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+				{% if page_obj.has_next %}
+				<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if category_param %}&amp;category={{ category_param }}{% endif %}">Next</a></li>
+				{% endif %}
+			</ul>
+		</nav>
+		{% endif %}
+		{% else %}
+		{% if query %}
+			<p class="text-muted">No products match "{{ query }}".</p>
+		{% else %}
+			<p class="text-muted">No products in this category.</p>
+		{% endif %}
+		{% endif %}
 	{% else %}
-	{% if query %}
-		<p class="text-muted">No products match "{{ query }}".</p>
-	{% else %}
+		{% if query %}
+		<p class="text-muted">No categories match "{{ query }}".</p>
+		{% else %}
 		<p class="text-muted">No products are listed in the catalog yet.</p>
-	{% endif %}
+		{% endif %}
 	{% endif %}
 </div>
 {% endblock %}

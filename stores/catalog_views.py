@@ -17,10 +17,11 @@ another's page.
 """
 
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
-from django.db.models import Q
+from django.db.models import Q, Count
 from django.http import Http404
 from django.shortcuts import render
 
+from products.models import Category
 from .publication import catalog_published_products
 from .scopes import vendor_mode_enabled
 
@@ -28,14 +29,7 @@ PER_PAGE = 24
 
 
 def _catalog_queryset():
-	"""Every product eligible to appear in the platform catalog.
-
-	The eligibility rule itself lives in stores/publication.py, because the
-	cross-store opt-in is also what a paused product has to clear: a product the
-	operator has paused is not offered anywhere, including here, even though the
-	shop is active and opted in. This only adds the shaping - the joins the
-	template needs and the order the page is presented in.
-	"""
+	"""Every product eligible to appear in the platform catalog."""
 	return (
 		catalog_published_products()
 		.select_related('store', 'category')
@@ -43,18 +37,52 @@ def _catalog_queryset():
 	)
 
 
+def _category_cards(query=''):
+	"""Distinct (store, category) groups among published products.
+
+	Each group becomes one card on the catalog landing page, mirroring the
+	"Explore Collections" section on the home page. The card carries the
+	vendor's name, the category name and the product count for that group.
+	"""
+	qs = (
+		catalog_published_products()
+		.values('store__id', 'store__name', 'store__slug',
+				'category__id', 'category__name', 'category__slug')
+		.annotate(product_count=Count('id'))
+		.order_by('store__name', 'category__name')
+	)
+	if query:
+		qs = qs.filter(
+			Q(category__name__icontains=query) | Q(store__name__icontains=query)
+		)
+	return list(qs)
+
+
 def catalog(request):
-	"""Every listed product from every opted-in shop."""
+	"""The marketplace catalog, grouped by category.
+
+	Landing view (no ``category`` param): a grid of category cards, one per
+	(store, category) group, each linking to the products under it. Selecting
+	a card (or passing ``?category=<pk>``) renders the products in that
+	category. Search (``q``) filters both surfaces.
+	"""
 	if not vendor_mode_enabled():
 		raise Http404('Vendor features are not enabled.')
 
 	query = (request.GET.get('q') or '').strip()
+	category_param = (request.GET.get('category') or '').strip()
 
 	products = _catalog_queryset()
 	if query:
 		products = products.filter(
 			Q(name__icontains=query) | Q(description__icontains=query)
 		)
+
+	selected_category = None
+	if category_param.isdigit():
+		selected_category = Category.objects.filter(pk=int(category_param)).select_related('store').first()
+		if selected_category is not None:
+			products = products.filter(category__pk=selected_category.pk)
 
 	page_number = request.GET.get('page') or 1
 	paginator = Paginator(products, PER_PAGE)
@@ -65,10 +93,15 @@ def catalog(request):
 	except EmptyPage:
 		page = paginator.page(paginator.num_pages)
 
+	category_cards = _category_cards(query)
+
 	return render(request, 'stores/catalog.html', {
 		'products': page.object_list,
 		'page_obj': page,
 		'paginator': paginator,
 		'query': query,
 		'total_products': paginator.count,
-		})
+		'category_cards': category_cards,
+		'selected_category': selected_category,
+		'category_param': category_param,
+	})
