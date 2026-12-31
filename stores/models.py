@@ -62,7 +62,7 @@ class Store(models.Model):
 	# Independent of the directory toggle: a vendor can hide from /shops/ and
 	# still be reachable through /catalog/, or the reverse. Both are opt in.
 	is_listed_in_catalog = models.BooleanField(
-		default=False,
+		default=True,
 		db_index=True,
 		help_text='Opt in to having this shop\'s products appear in the '
 			'platform catalog at /catalog/.',
