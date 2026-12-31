@@ -34,7 +34,8 @@
 	</p>
 
 	{% if category_cards %}
-	<div class="category-grid mb-4">
+	<section class="category-section mb-4">
+		<div class="category-grid">
 		{% for card in category_cards %}
 		<a href="{% url 'stores_platform:catalog' %}?category={{ card.category__id }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}"
 		   class="category-card{% if category_param == card.category__id|stringformat:'s' %} active{% endif %}" data-reveal="fade-up">
@@ -48,13 +49,14 @@
 					<span class="category-initial-badge">{{ card.category__name|slice:":1"|upper }}</span>
 				</span>
 				<span class="category-arrow"><i class="bi bi-arrow-up-right"></i></span>
-				<span class="category-vendor small d-block">{{ card.store__name }}</span>
+				<span class="category-vendor small d-block" style="color: rgba(255,255,255,.85); text-shadow: 0 1px 6px rgba(0,0,0,.6);">{{ card.store__name }}</span>
 				<span class="category-badge">{{ card.category__name }}</span>
 				<span class="category-count-badge">{{ card.product_count }} Product{{ card.product_count|pluralize }}</span>
 			</div>
 		</a>
 		{% endfor %}
-	</div>
+		</div>
+	</section>
 	{% endif %}
 
 	{% if selected_category or query %}
