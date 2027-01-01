@@ -49,7 +49,7 @@
 				</thead>
 				<tbody>
 					{% for order in page_obj %}
-					<tr>
+					<tr class="vd-clickable-row" data-href="{% url 'stores_admin:admin_store_order' store.slug order.pk %}" style="cursor:pointer;">
 						<td>
 							<a class="vd-row-title"
 							   href="{% url 'stores_admin:admin_store_order' store.slug order.pk %}">
@@ -90,4 +90,12 @@
 	</nav>
 	{% endif %}
 </div>
+<script>
+document.querySelectorAll('.vd-clickable-row').forEach(function(row){
+  row.addEventListener('click', function(e){
+    if(e.target.closest('a,button,input,select')) return;
+    window.location.href = row.dataset.href;
+  });
+});
+</script>
 {% endblock %}
