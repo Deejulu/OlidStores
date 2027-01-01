@@ -200,17 +200,38 @@ def dismiss_draft_popup(request):
 
 @vendor_scope()
 def vendor_notifications(request):
-	"""Vendor notifications inbox."""
+	"""Vendor notifications inbox.
+
+	Only store-scoped and user-specific notifications are shown. General
+	broadcasts (user=None, store=None) are excluded so a vendor never sees
+	announcements meant for other shops or the platform at large.
+	"""
 	store = request.store
-	unread_count = 0
-	counts = {'order': 0, 'chat': 0, 'vendor': 0}
-	notifications = []
+	from users.models_notification import Notification
+	from django.core.paginator import Paginator
+	from django.db import models as _m
+
+	qs = Notification.objects.filter(
+		_m.Q(store=store) | _m.Q(user=request.user)
+	).select_related('user', 'store').order_by('-created_at')
+
+	paginator = Paginator(qs, 20)
+	page_number = request.GET.get('page', 1)
+	page_obj = paginator.get_page(page_number)
+
+	unread_count = qs.filter(is_read=False).count()
+	counts = {
+		'order': qs.filter(notification_type='order', is_read=False).count(),
+		'chat': qs.filter(notification_type='chat', is_read=False).count(),
+		'vendor': qs.filter(notification_type='vendor', is_read=False).count(),
+	}
+
 	return render(request, 'stores/vendor/notifications.html', {
 		'store': store,
 		'unread_count': unread_count,
 		'counts': counts,
-		'notifications': notifications,
-		'page_obj': None,
+		'notifications': page_obj,
+		'page_obj': page_obj,
 	})
 
 
