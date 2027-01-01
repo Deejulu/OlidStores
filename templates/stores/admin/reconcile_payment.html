@@ -33,14 +33,22 @@
             {% csrf_token %}
             <input type="hidden" name="reference" value="{{ result.reference }}">
             <input type="hidden" name="action" value="add_to_record">
-            <div class="mb-2" style="max-width:360px;">
-              <label class="form-label small fw-semibold">Shop (vendor) for this order</label>
-              <select name="store_id" class="form-select" required>
-                {% for st in result.all_stores %}
-                  <option value="{{ st.pk }}" {% if st.pk == result.default_store_pk %}selected{% endif %}>{{ st.name }} ({{ st.slug }})</option>
-                {% endfor %}
-              </select>
-            </div>
+            {% if result.auto_store_pk %}
+              <input type="hidden" name="store_id" value="{{ result.auto_store_pk }}">
+              <div class="mb-2 small text-muted">
+                <i class="bi bi-check-circle-fill text-success me-1"></i>
+                Shop auto-traced: <strong>{{ result.auto_store_name }}</strong>
+              </div>
+            {% else %}
+              <div class="mb-2" style="max-width:360px;">
+                <label class="form-label small fw-semibold">Shop (vendor) for this order</label>
+                <select name="store_id" class="form-select" required>
+                  {% for st in result.all_stores %}
+                    <option value="{{ st.pk }}">{{ st.name }} ({{ st.slug }})</option>
+                  {% endfor %}
+                </select>
+              </div>
+            {% endif %}
             <button type="submit" class="btn btn-success">
               <i class="bi bi-plus-circle me-1"></i>Add to record (create receipt for {{ result.currency }} {{ result.amount }})
             </button>

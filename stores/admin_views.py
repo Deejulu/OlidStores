@@ -1990,11 +1990,23 @@ def admin_reconcile_payment(request):
 
 		# Store: prefer metadata, else default store.
 		store = None
-		store_id = request.POST.get('store_id') or (metadata.get('store_id') if isinstance(metadata, dict) else None)
+		# Auto-trace first.
+		store_id = (metadata.get('store_id') if isinstance(metadata, dict) else None)
+		if not store_id:
+			if email:
+				u = User.objects.filter(email__iexact=email).first()
+				if u:
+					cart = Cart.objects.filter(user=u).order_by('-updated_at').first()
+					if cart and cart.store_id:
+						store_id = cart.store_id
+		if not store_id and existing_pt and existing_pt.store_id:
+			store_id = existing_pt.store_id
+		# Manual override (if provided) takes precedence.
+		manual = request.POST.get('store_id')
+		if manual:
+			store_id = manual
 		if store_id:
 			store = Store.objects.filter(pk=store_id).first()
-		if store is None and existing_pt:
-			store = existing_pt.store
 		if store is None:
 			from stores.utils import get_default_store
 			store = get_default_store()
@@ -2060,6 +2072,22 @@ def admin_reconcile_payment(request):
 			existing_pt = PaymentTransaction.objects.filter(reference=reference).first()
 			existing_order = existing_pt.order if (existing_pt and existing_pt.order) else None
 
+			# Auto-trace the store from the payment: prefer metadata, then the
+			# customer's cart (which still holds the shop), then an existing
+			# PaymentTransaction. Falls back to None (manual selection).
+			auto_store = None
+			store_id = (metadata.get('store_id') if isinstance(metadata, dict) else None)
+			if store_id:
+				auto_store = Store.objects.filter(pk=store_id).first()
+			if auto_store is None and email:
+				u = User.objects.filter(email__iexact=email).first()
+				if u:
+					cart = Cart.objects.filter(user=u).order_by('-updated_at').first()
+					if cart and cart.store_id:
+						auto_store = cart.store
+			if auto_store is None and existing_pt and existing_pt.store_id:
+				auto_store = existing_pt.store
+
 			all_stores = list(Store.objects.order_by('name').values('pk', 'name', 'slug'))
 			result = {
 				'reference': reference,
@@ -2072,7 +2100,9 @@ def admin_reconcile_payment(request):
 				'existing_pt': existing_pt,
 				'existing_order': existing_order,
 				'all_stores': all_stores,
-				'default_store_pk': (existing_pt.store_id if existing_pt else None),
+				'auto_store_pk': (auto_store.pk if auto_store else None),
+				'auto_store_name': (auto_store.name if auto_store else None),
+				'default_store_pk': (auto_store.pk if auto_store else (existing_pt.store_id if existing_pt else None)),
 			}
 
 	return render(request, 'stores/admin/reconcile_payment.html', {
