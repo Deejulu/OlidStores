@@ -1981,39 +1981,43 @@ def admin_reconcile_payment(request):
 		email = (customer.get('email') or '').strip().lower()
 
 		existing_pt = PaymentTransaction.objects.filter(reference=reference).first()
-		if existing_pt and existing_pt.order:
-			messages.info(request, 'This reference already has an order. Nothing to do.')
-			return redirect('stores_admin:admin_reconcile_payment')
+		existing_order = existing_pt.order if (existing_pt and existing_pt.order) else None
 
-		# Find user by email (optional).
+		# Auto-trace the store (no manual dropdown).
 		user = User.objects.filter(email__iexact=email).first() if email else None
-
-		# Store: prefer metadata, else default store.
 		store = None
-		# Auto-trace first.
 		store_id = (metadata.get('store_id') if isinstance(metadata, dict) else None)
-		if not store_id:
-			if email:
-				u = User.objects.filter(email__iexact=email).first()
-				if u:
-					cart = Cart.objects.filter(user=u).order_by('-updated_at').first()
-					if cart and cart.store_id:
-						store_id = cart.store_id
+		if not store_id and user:
+			cart = Cart.objects.filter(user=user).order_by('-updated_at').first()
+			if cart and cart.store_id:
+				store_id = cart.store_id
 		if not store_id and existing_pt and existing_pt.store_id:
 			store_id = existing_pt.store_id
-		# Manual override (if provided) takes precedence.
-		manual = request.POST.get('store_id')
-		if manual:
-			store_id = manual
+		if not store_id and user:
+			from stores.models import StoreMembership
+			mem = StoreMembership.objects.filter(user=user).select_related('store').first()
+			if mem:
+				store_id = mem.store_id
 		if store_id:
 			store = Store.objects.filter(pk=store_id).first()
 		if store is None:
 			from stores.utils import get_default_store
 			store = get_default_store()
 
-		# Create the order for the PAID amount (not the cart total), so the
-		# receipt reflects what Paystack actually charged. No cart items are
-		# pulled in; the admin can edit items later if needed.
+		# If an order already exists but is on the wrong store, reassign it.
+		if existing_order is not None and store is not None and existing_order.store_id != store.pk:
+			existing_order.store = store
+			existing_order.save(update_fields=['store'])
+			if existing_pt:
+				existing_pt.store = store
+				existing_pt.save(update_fields=['store'])
+			messages.success(request, f'Order {existing_order.number} reassigned to {store.name}.')
+			return redirect('stores_admin:admin_reconcile_payment')
+		if existing_pt and existing_pt.order:
+			messages.info(request, 'This reference already has an order. Nothing to do.')
+			return redirect('stores_admin:admin_reconcile_payment')
+
+		# Create the order for the paid amount.
 		try:
 			order = Order.objects.create(
 				store=store,
@@ -2051,6 +2055,7 @@ def admin_reconcile_payment(request):
 
 		messages.success(request, f'Payment recorded. Order created: {order.number}.')
 		return redirect('stores_admin:admin_reconcile_payment')
+		return redirect('stores_admin:admin_reconcile_payment')
 
 	# Verify (default POST action).
 	if request.method == 'POST' and reference:
@@ -2087,6 +2092,14 @@ def admin_reconcile_payment(request):
 						auto_store = cart.store
 			if auto_store is None and existing_pt and existing_pt.store_id:
 				auto_store = existing_pt.store
+			# Last resort: stores where this customer is a member/owner.
+			if auto_store is None and email:
+				u = User.objects.filter(email__iexact=email).first()
+				if u:
+					from stores.models import StoreMembership
+					mem = StoreMembership.objects.filter(user=u).select_related('store').first()
+					if mem:
+						auto_store = mem.store
 
 			all_stores = list(Store.objects.order_by('name').values('pk', 'name', 'slug'))
 			result = {

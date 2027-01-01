@@ -28,33 +28,42 @@
           <tr><th>PaymentTransaction</th><td>{{ result.existing_pt }}</td></tr>
           <tr><th>Linked order</th><td>{% if result.existing_order %}{{ result.existing_order }}{% else %}None — create the order manually and link it{% endif %}</td></tr>
         </table>
-        {% if not result.existing_order %}
-          <form method="post" class="mt-3">
-            {% csrf_token %}
-            <input type="hidden" name="reference" value="{{ result.reference }}">
-            <input type="hidden" name="action" value="add_to_record">
-            {% if result.auto_store_pk %}
-              <input type="hidden" name="store_id" value="{{ result.auto_store_pk }}">
-              <div class="mb-2 small text-muted">
-                <i class="bi bi-check-circle-fill text-success me-1"></i>
-                Shop auto-traced: <strong>{{ result.auto_store_name }}</strong>
-              </div>
+        {% if result.existing_order %}
+          <div class="alert alert-info mt-3">
+            Linked order: <strong>{{ result.existing_order }}</strong>
+            {% if result.existing_order.store != result.auto_store_name %}
+              (store: {{ result.existing_order.store.name }} — does not match auto-traced {{ result.auto_store_name }}).
             {% else %}
-              <div class="mb-2" style="max-width:360px;">
-                <label class="form-label small fw-semibold">Shop (vendor) for this order</label>
-                <select name="store_id" class="form-select" required>
-                  {% for st in result.all_stores %}
-                    <option value="{{ st.pk }}">{{ st.name }} ({{ st.slug }})</option>
-                  {% endfor %}
-                </select>
-              </div>
+              (store: {{ result.existing_order.store.name }} — matches).
             {% endif %}
-            <button type="submit" class="btn btn-success">
-              <i class="bi bi-plus-circle me-1"></i>Add to record (create receipt for {{ result.currency }} {{ result.amount }})
-            </button>
-          </form>
-          <p class="text-muted small mt-2 mb-0">Creates an order + payment record for the Paystack amount. Items/delivery can be edited afterwards.</p>
+          </div>
         {% endif %}
+        <form method="post" class="mt-3">
+          {% csrf_token %}
+          <input type="hidden" name="reference" value="{{ result.reference }}">
+          <input type="hidden" name="action" value="add_to_record">
+          {% if result.auto_store_pk %}
+            <input type="hidden" name="store_id" value="{{ result.auto_store_pk }}">
+            <div class="mb-2 small text-muted">
+              <i class="bi bi-check-circle-fill text-success me-1"></i>
+              Shop auto-traced: <strong>{{ result.auto_store_name }}</strong>
+            </div>
+          {% else %}
+            <div class="mb-2" style="max-width:360px;">
+              <label class="form-label small fw-semibold">Shop (vendor) for this order</label>
+              <select name="store_id" class="form-select" required>
+                {% for st in result.all_stores %}
+                  <option value="{{ st.pk }}">{{ st.name }} ({{ st.slug }})</option>
+                {% endfor %}
+              </select>
+            </div>
+          {% endif %}
+          <button type="submit" class="btn btn-success">
+            <i class="bi bi-plus-circle me-1"></i>
+            {% if result.existing_order %}Fix store / Re-record{% else %}Add to record (create receipt for {{ result.currency }} {{ result.amount }}){% endif %}
+          </button>
+        </form>
+        <p class="text-muted small mt-2 mb-0">Creates/reassigns an order + payment record for the Paystack amount. Items/delivery can be edited afterwards.</p>
       </div>
     </div>
   {% endif %}
