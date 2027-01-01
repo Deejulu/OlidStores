@@ -1984,62 +1984,48 @@ def admin_reconcile_payment(request):
 			messages.info(request, 'This reference already has an order. Nothing to do.')
 			return redirect('stores_admin:admin_reconcile_payment')
 
-		# Find user by email.
+		# Find user by email (optional).
 		user = User.objects.filter(email__iexact=email).first() if email else None
 
-		# Find cart with items for this user.
-		cart = None
-		if user:
-			cart = Cart.objects.filter(user=user).order_by('-updated_at').first()
-		cart_items = list(cart.items.all()) if (cart and cart.items.exists()) else []
-
-		if not cart_items:
-			messages.error(request, 'No cart items found for this customer. Create the order manually.')
-			return redirect('stores_admin:admin_reconcile_payment')
-
-		store = cart.store
+		# Store: prefer metadata, else default store.
+		store = None
+		store_id = (metadata.get('store_id') if isinstance(metadata, dict) else None)
+		if store_id:
+			store = Store.objects.filter(pk=store_id).first()
 		if store is None:
 			from stores.utils import get_default_store
 			store = get_default_store()
 
-		# Verify amount matches cart total.
-		cart_total = sum((ci.subtotal() for ci in cart_items), Decimal('0.00'))
-		if abs(amount - cart_total) > Decimal('0.01'):
-			messages.warning(request, f'Amount mismatch: Paystack {amount} vs cart {cart_total}. Proceeding anyway.')
-
-		# Create the order.
-		from orders.services import place_order_group
-		items = cart_items
+		# Create the order for the PAID amount (not the cart total), so the
+		# receipt reflects what Paystack actually charged. No cart items are
+		# pulled in; the admin can edit items later if needed.
 		try:
-			result = place_order_group(
-				items=items,
-				payment_method='paystack',
-				status='Processing',
+			order = Order.objects.create(
 				store=store,
-				user=user,
+				user=user if (user and user.is_authenticated) else None,
 				full_name=(user.get_full_name() if user else '') or (user.username if user else ''),
 				email=email,
-				delivery_address='Reconciled from Paystack',
+				total=amount,
 				delivery_fee=Decimal('0.00'),
+				status='Processing',
+				payment_method='paystack',
 				payment_reference=reference,
 				payment_amount=amount,
 				payment_currency=currency,
 				payment_channel=channel,
 				payment_raw=data,
-				unit_prices=[ci.price for ci in cart_items],
+				delivery_address='Reconciled from Paystack',
 			)
-			group, created_orders = result if isinstance(result, tuple) else (result, [result])
 		except Exception as exc:
 			messages.error(request, f'Order creation failed: {exc}')
 			return redirect('stores_admin:admin_reconcile_payment')
-
-		order = created_orders[0] if created_orders else (group.orders.first() if hasattr(group, 'orders') else None)
 
 		# Create or link PaymentTransaction.
 		if existing_pt:
 			existing_pt.order = order
 			existing_pt.store = store
 			existing_pt.status = 'success'
+			existing_pt.amount = amount
 			existing_pt.save()
 		else:
 			PaymentTransaction.objects.create(
@@ -2053,13 +2039,7 @@ def admin_reconcile_payment(request):
 				raw_response=data,
 			)
 
-		# Clear the cart.
-		try:
-			cart.items.all().delete()
-		except Exception:
-			pass
-
-		messages.success(request, f'Payment recorded. Order created: {order.number if order else "n/a"}.')
+		messages.success(request, f'Payment recorded. Order created: {order.number}.')
 		return redirect('stores_admin:admin_reconcile_payment')
 
 	# Verify (default POST action).
@@ -2082,13 +2062,6 @@ def admin_reconcile_payment(request):
 			existing_pt = PaymentTransaction.objects.filter(reference=reference).first()
 			existing_order = existing_pt.order if (existing_pt and existing_pt.order) else None
 
-			# Check if there's a cart for this customer.
-			user = User.objects.filter(email__iexact=email).first() if email else None
-			cart = None
-			if user:
-				cart = Cart.objects.filter(user=user).order_by('-updated_at').first()
-			has_cart = bool(cart and cart.items.exists())
-
 			result = {
 				'reference': reference,
 				'status': status,
@@ -2099,8 +2072,6 @@ def admin_reconcile_payment(request):
 				'paid_at': paid_at,
 				'existing_pt': existing_pt,
 				'existing_order': existing_order,
-				'has_cart': has_cart,
-				'cart_total': cart.total_price() if has_cart else None,
 			}
 
 	return render(request, 'stores/admin/reconcile_payment.html', {
