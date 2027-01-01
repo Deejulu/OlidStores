@@ -2010,11 +2010,6 @@ def admin_reconcile_payment(request):
 				delivery_fee=Decimal('0.00'),
 				status='Processing',
 				payment_method='paystack',
-				payment_reference=reference,
-				payment_amount=amount,
-				payment_currency=currency,
-				payment_channel=channel,
-				payment_raw=data,
 				delivery_address='Reconciled from Paystack',
 			)
 		except Exception as exc:
