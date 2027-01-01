@@ -1971,6 +1971,7 @@ def admin_reconcile_payment(request):
 		if data.get('status') != 'success':
 			messages.error(request, 'Payment was not successful at Paystack.')
 			return redirect('stores_admin:admin_reconcile_payment')
+		metadata = data.get('metadata') or {}
 
 		amount_kobo = int(data.get('amount', 0) or 0)
 		amount = (Decimal(amount_kobo) / Decimal('100')).quantize(Decimal('0.01'))
