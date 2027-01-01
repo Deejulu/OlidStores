@@ -204,6 +204,24 @@ def notify_new_order(order):
             is_important=True
         )
 
+    # Notify the vendor (store owner) so the order shows up in their
+    # notifications bell, not just in the orders list.
+    try:
+        store_owner = getattr(order.store, 'owner', None)
+        if store_owner and store_owner.is_active and store_owner != order.user:
+            Notification.objects.create(
+                user=store_owner,
+                store=order.store,
+                notification_type=Notification.TYPE_ORDER,
+                title=f"New Order #{order.id}",
+                message=f"New order from {customer_name}: \u20a6{order.grand_total():,.2f} ({payment_info}).",
+                order_id=order.id,
+                action_url="/vendor/orders/",
+                is_important=True
+            )
+    except Exception:
+        pass
+
 
 def notify_order_status_change(order, old_status, new_status):
     """
