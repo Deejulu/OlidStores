@@ -25,7 +25,7 @@
           <tr><th>Channel</th><td>{{ result.channel }}</td></tr>
           <tr><th>Customer</th><td>{{ result.email }}</td></tr>
           <tr><th>Paid at</th><td>{{ result.paid_at }}</td></tr>
-          <tr><th>PaymentTransaction</th><td>{% if result.created_pt %}Created (new){% else %}Already existed{% endif %} — {{ result.existing_pt }}</td></tr>
+          <tr><th>PaymentTransaction</th><td>{{ result.existing_pt }}</td></tr>
           <tr><th>Linked order</th><td>{% if result.existing_order %}{{ result.existing_order }}{% else %}None — create the order manually and link it{% endif %}</td></tr>
         </table>
         {% if not result.existing_order %}
@@ -33,6 +33,14 @@
             {% csrf_token %}
             <input type="hidden" name="reference" value="{{ result.reference }}">
             <input type="hidden" name="action" value="add_to_record">
+            <div class="mb-2" style="max-width:360px;">
+              <label class="form-label small fw-semibold">Shop (vendor) for this order</label>
+              <select name="store_id" class="form-select" required>
+                {% for st in result.all_stores %}
+                  <option value="{{ st.pk }}" {% if st.pk == result.default_store_pk %}selected{% endif %}>{{ st.name }} ({{ st.slug }})</option>
+                {% endfor %}
+              </select>
+            </div>
             <button type="submit" class="btn btn-success">
               <i class="bi bi-plus-circle me-1"></i>Add to record (create receipt for {{ result.currency }} {{ result.amount }})
             </button>

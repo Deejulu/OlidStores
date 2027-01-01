@@ -1990,9 +1990,11 @@ def admin_reconcile_payment(request):
 
 		# Store: prefer metadata, else default store.
 		store = None
-		store_id = (metadata.get('store_id') if isinstance(metadata, dict) else None)
+		store_id = request.POST.get('store_id') or (metadata.get('store_id') if isinstance(metadata, dict) else None)
 		if store_id:
 			store = Store.objects.filter(pk=store_id).first()
+		if store is None and existing_pt:
+			store = existing_pt.store
 		if store is None:
 			from stores.utils import get_default_store
 			store = get_default_store()
@@ -2058,6 +2060,7 @@ def admin_reconcile_payment(request):
 			existing_pt = PaymentTransaction.objects.filter(reference=reference).first()
 			existing_order = existing_pt.order if (existing_pt and existing_pt.order) else None
 
+			all_stores = list(Store.objects.order_by('name').values('pk', 'name', 'slug'))
 			result = {
 				'reference': reference,
 				'status': status,
@@ -2068,6 +2071,8 @@ def admin_reconcile_payment(request):
 				'paid_at': paid_at,
 				'existing_pt': existing_pt,
 				'existing_order': existing_order,
+				'all_stores': all_stores,
+				'default_store_pk': (existing_pt.store_id if existing_pt else None),
 			}
 
 	return render(request, 'stores/admin/reconcile_payment.html', {
